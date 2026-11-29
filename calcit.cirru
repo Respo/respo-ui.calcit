@@ -108,7 +108,7 @@
                 (:none) ret
           :examples $ [] $ quote
             comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ [] (:: :attr |Name |Respo) (:: :attr-span |Description "|A virtual DOM library in Calcit" 2)
-          :schema $ quote $ Fn (schema/AttributesOptions Item) (-> respo.schema/Component) (:generics Item)
+          :schema $ quote $ Fn (schema/AttributesOptions Item) (-> respo.schema/Component) (:generics Item) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let
                 render $ fn (items)
@@ -1188,7 +1188,7 @@
               (:bool _) true
               _ false
           :examples $ []
-          :schema $ quote $ Fn Value (-> Bool) (:generics Value)
+          :schema $ quote $ Fn Value (-> Bool) (:generics Value) (:open :reflect)
         'pagination-pages $ %{} 'CodeEntry
           :doc "|Page numbers shown by comp-pagination for a 1-based page, the total page count, and how many siblings sit beside the current page. 0 marks a collapsed gap."
           :code $ quote $ defn pagination-pages (page total siblings)
@@ -5614,7 +5614,7 @@
           :schema $ quote StructDef
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-metadata)
             :code $ quote $ do (assert-type Store StructDef) (assert-type store Store)
-              assert= :struct-def $ type-of Store
+              assert= :struct-def $ struct-definition-kind Store
               assert=
                 Store :router (respo-router.parser/parse-address-typed |/ dict) :states $ {}
                 , store
@@ -5647,7 +5647,7 @@
           :code $ quote $ defenum TabRoute
             [] $ quote Value
             :tab Value String
-          :examples $ [] $ quote (%:: TabRoute :tab :book |Book)
+          :examples $ [] $ quote (TabRoute :tab :book |Book)
           :schema $ quote EnumDef
         'TabsOptions $ %{} 'CodeEntry
           :doc "|Typed visual and selection options for comp-tabs with a generic selected value."
@@ -5819,6 +5819,10 @@
             Store :router (respo-router.parser/parse-address-typed |/ dict) :states $ {}
           :examples $ []
           :schema $ quote Store
+        'struct-definition-kind $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn struct-definition-kind (definition) (type-of definition)
+          :examples $ []
+          :schema $ quote $ Fn StructDef (-> Tag) (:open :reflect)
         'with-class-name $ %{} 'CodeEntry
           :doc "|Append the caller's optional :class-name to a component's own classes; without one the classes stay as they are."
           :code $ quote $ defn with-class-name (base class-name)
