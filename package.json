@@ -1,5 +1,5 @@
 {
-  "version": "0.16.9",
+  "version": "0.16.10",
   "scripts": {
     "test:js": "node scripts/test-ui-js.mjs"
   },
