@@ -2,7 +2,11 @@
 Respo UI for calcit-js
 ----
 
-### 0.16.9 候选 / Calcit 0.52.0
+### 0.16.10 候选 / Calcit 0.52.0
+
+配对正式 Calcit / `@calcit/procs` 0.52.0、Respo 0.20.4、Router 0.12.22 和 JS-FFI 0.2.30。升级后统一依赖图、重新安装依赖并生成 JS；组件 API、反射边界与样式保持不变。
+
+### 0.16.9 / Calcit 0.52.0
 
 配对正式 Calcit / `@calcit/procs` 0.52.0，使用已发布的 Respo 0.20.3、Router 0.12.21 和 JS-FFI 0.2.29。升级后重新安装依赖并生成 JS；组件 API、反射边界与样式保持不变。
 
