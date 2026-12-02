@@ -1144,10 +1144,10 @@
         'format-time-mark $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn format-time-mark (time)
             let
-                factory $ unsafe-coerce dayjs DayjsFactoryHost
+                factory $ js-cast dayjs 'DayjsFactoryHost
                 plugin $ unsafe-coerce is-today JsObject
                 _ $ factory.extend! plugin
-                now $ unsafe-coerce (dayjs time) DayjsHost
+                now $ js-cast (dayjs time) 'DayjsHost
               if (now.is-today?)
                 str "|Today " $ now.format |HH:mm
                 now.format "|MM-DD ddd"
