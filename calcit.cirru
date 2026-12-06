@@ -5199,7 +5199,7 @@
           :schema $ quote $ Fn (-> respo-router.schema/ParsedRouter) (:features :js-ffi)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             render-router!
             add-watch! *store :changes $ fn (store prev)
@@ -6582,7 +6582,7 @@
           :code $ quote $ defn tab-echo! (data format)
             match (.unwrap-or format :viewer)
               :json $ let
-                  content $ js-ffi.contract/expect-string |JSON.stringify $ js/JSON.stringify (to-js-data data) js/undefined 2
+                  content $ js-ffi.contract/expect-string |JSON.stringify $ js/JSON.stringify (calcit.js/to-js-data data) js/undefined 2
                 .fold (browser/window-open |about:blank)
                   fn () &unit
                   fn (window)
