@@ -511,7 +511,7 @@
             comp-field |Email
               comp-input | $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |you@example.com
               Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? $ Some true
-          :schema $ quote $ Fn String Control (Option schema/FieldOptions) (-> respo.schema/Component) (:generics Control)
+          :schema $ quote $ Fn String respo.schema/ChildPresent (Option schema/FieldOptions) (-> respo.schema/Component)
           :tests $ []
             %{} 'TestEntry (:name |render-options)
               :code $ quote $ let
@@ -5779,22 +5779,22 @@
             match
               first $ :path router
               (:none) (PageRoute :index)
-              (:some route)
-                match route
-                  (:index) (PageRoute :index)
-                  (:widgets) (PageRoute :widgets)
-                  (:layouts) (PageRoute :layouts)
-                  (:fonts) (PageRoute :fonts)
-                  (:design) (PageRoute :design)
-                  (:components) (PageRoute :components)
-                  (:component name)
-                    match (try-decode-map-as name 'String)
-                      (:ok id) (PageRoute :component id)
-                      (:err message) (raise message)
-                  (:utils) (PageRoute :utils)
-                  (:404 path)
-                    PageRoute :not-found $ .join-string (respo-router.schema/path-segments path) |/
-                  _ $ PageRoute :index
+              (:some step)
+                match step
+                  (:unmatched path)
+                    PageRoute :not-found $ .join-string path |/
+                  (:matched entry)
+                    match (:name entry)
+                      :index $ PageRoute :index
+                      :widgets $ PageRoute :widgets
+                      :layouts $ PageRoute :layouts
+                      :fonts $ PageRoute :fonts
+                      :design $ PageRoute :design
+                      :components $ PageRoute :components
+                      :component $ PageRoute :component $ .unwrap
+                        first $ :params entry
+                      :utils $ PageRoute :utils
+                      _ $ PageRoute :index
           :examples $ []
           :schema $ quote $ Fn respo-router.schema/Router (-> PageRoute)
           :tests $ []
@@ -5823,19 +5823,6 @@
             %{} 'TestEntry (:name |published-router-unicode-404)
               :code $ quote $ assert= (PageRoute :not-found "|missing/中文😀")
                 route-from-router $ parse-address "|/missing/中文😀" dict
-              :tags $ #{} :boundary :router
-            %{} 'TestEntry (:name |reject-wrong-404-container)
-              :code $ quote $ assert= "|[respo-router/path-segments] expected List"
-                try
-                  route-from-router $ respo-router.schema/Router :query ({}) :path $ [] (:: :404 |wrong)
-                  fn (error) error
-              :tags $ #{} :boundary :router
-            %{} 'TestEntry (:name |reject-wrong-404-element)
-              :code $ quote $ assert= "|[respo-router/path-segments] expected String segment"
-                try
-                  route-from-router $ respo-router.schema/Router :query ({}) :path $ []
-                    :: :404 $ [] 1
-                  fn (error) error
               :tags $ #{} :boundary :router
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
