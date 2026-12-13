@@ -81,7 +81,9 @@
                     , ret
                 (:none) ret
           :examples $ [] $ quote
-            comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ [] (:: :attr |Name |Respo) (:: :attr-span |Description "|A virtual DOM library in Calcit" 2)
+            comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ []
+              respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+              respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
           :schema $ quote $ Fn schema/AttributesOptions (-> respo.schema/Component)
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let

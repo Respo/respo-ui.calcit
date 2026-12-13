@@ -194,34 +194,40 @@ try {
       assert.ok(declared.has(name), `${file} reads undeclared token --rui-${name}`);
     }
   }
+  const core = await import(pathToFileURL(path.join(output, "calcit.core.mjs")).href);
   const components = await import(pathToFileURL(path.join(output, "respo-ui.comp.mjs")).href);
   // Handlers receive respo.schema/RespoEvent; build one from a Cirru EDN map of the fields under test.
   const { RespoEvent, EffectParams } = await import(pathToFileURL(path.join(output, "respo.schema.mjs")).href);
   const respoEvent = (source) => {
-    const fields = c.parse_cirru_edn(source);
-    return c._$n__PCT__$M_(RespoEvent, ...RespoEvent.fields.flatMap((tag) => {
+    const fields = core.parse_cirru_edn(source);
+    return core._$n__PCT__$M_(RespoEvent, ...RespoEvent.fields.flatMap((name) => {
+      const tag = typeof name === "string" ? core.newTag(name) : name;
+      const key = typeof name === "string" ? name : name.value;
       const found = fields.get(tag);
-      const fallback = tag.value === "type" ? c.newTag("input") : null;
+      const fallback = key === "type" ? core.newTag("input") : null;
       return [tag, found == null ? fallback : found];
     }));
   };
-  const field = (value, name) => value.get(c.newTag(name));
+  const tagName = (value) => typeof value === "symbol"
+    ? value.description.replace(/^:/, "")
+    : (typeof value === "string" ? value : value?.value);
+  const field = (value, name) => value instanceof Map ? value.get(core.newTag(name)) : value[name];
+  const enumPayload = (value) => Array.isArray(value.fields) ? value.fields[0] : value.get(1);
   const elements = (option) => {
-    if (option.tag.value === "none") return [];
-    assert.equal(option.tag.value, "some");
-    const node = option.get(1);
-    if (node.tag.value === "component") return elements(field(node.get(1), "tree"));
-    assert.equal(node.tag.value, "element");
-    const element = node.get(1);
-    const children = field(element, "children");
-    return [element, ...Array.from({ length: children.len() }, (_, i) =>
-      elements(field(children.get(i), "node"))).flat()];
+    if (tagName(option.tag) === "none") return [];
+    assert.equal(tagName(option.tag), "some");
+    const node = enumPayload(option);
+    if (tagName(node.tag) === "component") return elements(field(enumPayload(node), "tree"));
+    assert.equal(tagName(node.tag), "element");
+    const element = enumPayload(node);
+    const children = core.listToArray(field(element, "children"));
+    return [element, ...children.flatMap((child) => elements(field(child, "node")))];
   };
   const eventHandler = (name, elementName, eventName) => {
     const component = components[`replay_${name}_event`]();
-    const element = elements(field(component, "tree")).find(element => field(element, "name").value === elementName);
+    const element = elements(field(component, "tree")).find(element => tagName(field(element, "name")) === elementName);
     assert.ok(element, `${name} must render its native ${elementName}`);
-    const handler = field(element, "event").get(c.newTag(eventName));
+    const handler = field(element, "event").get(core.newTag(eventName));
     assert.equal(typeof handler, "function", `${name} must expose its DOM event handler`);
     return handler;
   };
@@ -260,22 +266,22 @@ try {
   assert.throws(() => select(respoEvent("{} (:value |a)"), () => { throw failure; }), error => error === failure);
   // Radio inputs dispatch their own item value, whatever the host event carries.
   const radios = elements(field(components.replay_radio_group_event(), "tree"))
-    .filter(element => field(element, "name").value === "input");
+    .filter(element => tagName(field(element, "name")) === "input");
   assert.equal(radios.length, 2, "radio group must render one input per item");
   for (const [index, expected] of [[0, "a"], [1, "b"]]) {
     const dispatched = [];
-    const handler = field(radios[index], "event").get(c.newTag("change"));
+    const handler = field(radios[index], "event").get(core.newTag("change"));
     assert.equal(handler(respoEvent("{}"), value => { dispatched.push(value); }), undefined);
     assert.deepEqual(dispatched, [expected], `radio-group: item ${index}`);
   }
   // Page buttons dispatch their target page; the current page does not dispatch.
   const pageButtons = elements(field(components.replay_pagination_event(), "tree"))
-    .filter(element => field(element, "name").value === "button");
+    .filter(element => tagName(field(element, "name")) === "button");
   assert.equal(pageButtons.length, 5, "pagination 2 of 3 renders prev, three pages and next");
   for (const [index, expected] of [[0, [1]], [1, [1]], [2, []], [3, [3]], [4, [3]]]) {
     const dispatched = [];
-    const handler = field(pageButtons[index], "event").get(c.newTag("click"));
-    assert.equal(handler(c.parse_cirru_edn("{}"), value => { dispatched.push(value); }), undefined);
+    const handler = field(pageButtons[index], "event").get(core.newTag("click"));
+    assert.equal(handler(core.parse_cirru_edn("{}"), value => { dispatched.push(value); }), undefined);
     assert.deepEqual(dispatched, expected, `pagination: button ${index}`);
   }
   // Preserve horizontal and vertical highlight placement through the 0.45 Bool migration.
@@ -284,9 +290,9 @@ try {
     const cursor = { style: {} };
     const root = { querySelector: selector => selector.includes("style-selected-tab") ? target : cursor };
     const effect = components.effect_tab_highlight("selected", vertical);
-    const params = c._$n__PCT__$M_(EffectParams,
-      c.newTag("action"), c.newTag("mount"), c.newTag("target"), root,
-      c.newTag("at-place?"), false);
+    const params = core._$n__PCT__$M_(EffectParams,
+      core.newTag("action"), core.newTag("mount"), core.newTag("target"), root,
+      core.newTag("at-place?"), false);
     field(effect, "method")(field(effect, "args"), params);
     assert.deepEqual(cursor.style, vertical
       ? { top: "12px", bottom: "0px", height: "14px" }

@@ -255,7 +255,9 @@ Render a responsive label/value grid from AttributesOptions :items. Each item ma
 
 ```cirru
 comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items
-  [] (:: :attr |Name |Respo) (:: :attr-span |Description "|A virtual DOM library in Calcit" 2)
+  []
+    respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+    respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
 ```
 
 ### `comp-divider (options)`

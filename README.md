@@ -2,6 +2,10 @@
 Respo UI for calcit-js
 ----
 
+### 0.16.15 候选 / Calcit 0.62.0-alpha.6
+
+配对 Calcit / `@calcit/procs` 0.62.0-alpha.6、Respo 0.20.13、Router 0.12.29 和 JS-FFI 0.2.44。`AttributeItem` 改用 nominal struct 构造，JS FFI 边界使用 `js-nullish->option` 与 typed JS FFI。升级后重新安装依赖并生成 JS。正式 tag 发布前为候选。
+
 ### 0.16.14 候选 / Calcit 0.61.0
 
 配对 Calcit / `@calcit/procs` 0.61.0、Respo 0.20.9、Router 0.12.26 和 JS-FFI 0.2.36。升级后重新安装依赖并生成 JS；组件 API、反射边界与样式保持不变。正式 tag 发布前为候选。
