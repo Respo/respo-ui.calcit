@@ -63,8 +63,8 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: Respo/respo-message.calcit
-          # Released Message source used as a compatibility fixture.
-          ref: 0.4.13
+          # Calcit 0.62 Message migration candidate (Respo/respo-message.calcit#106, unreleased); replace with its formal tag when released.
+          ref: 63fdadb57ca13ca397b9de2b6d4c2abf10d4b1ea
           path: .calcit/message-consumer
           persist-credentials: false
 
