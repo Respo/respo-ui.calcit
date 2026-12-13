@@ -49,54 +49,28 @@
                   {}
                     :class-name $ .unwrap-or (:class-name options) |
                     :style $ ui/merge-styles
-                      {} (:display :grid)
+                      {} (:display |grid)
                         :grid-template-columns $ str "|repeat(auto-fit, minmax(" item-width "|px,1fr))"
                         :gap tokens/space-2
                       if (.some? options.:style) (.unwrap options.:style) ({})
-                  -> items $ map-indexed $ fn (idx info)
-                    [] idx $ let
-                        item $ match (data-view info)
-                          (:map m) m
-                          (:enum e)
-                            match e
-                              (:attr l v)
-                                {} (:value v) (:label l)
-                              (:attr-span l v s)
-                                {} (:value v) (:label l) (:span s)
-                          _ $ raise "|unknown attribute info"
-                      div
-                        {}
-                          :style $ {} $ :grid-column
-                            match (get item :span)
-                              (:some sp)
-                                match (data-view sp)
-                                  (:nil) |
-                                  _ $ str-spaced |span sp
-                              (:none) |
-                          :class-name $ str-spaced style-item $ .unwrap-or (:css-item options) |
-                        div
-                          {} $ :class-name $ str-spaced css-item-label
-                            .unwrap-or (:css-label options) |
-                          <> $ match (get item :label)
-                            (:some label-value)
-                              match (data-view label-value)
-                                (:nil) |
-                                _ $ respo.util.format/scalar-attribute-text label-value
+                  -> items $ map-indexed $ fn (idx item)
+                    [] idx $ div
+                      {}
+                        :style $ {} $ :grid-column
+                          match (:span item)
+                            (:some sp) (str-spaced |span sp)
                             (:none) |
-                        div
-                          {} $ :class-name $ .unwrap-or (:css-value options) |
-                          match (get item :value)
-                            (:some v)
-                              Some $ match (data-view v)
-                                (:string s) (<> s)
-                                (:tag t)
-                                  <> $ to-string t
-                                (:number n)
-                                  <> $ str n
-                                (:bool b)
-                                  <> $ str b
-                                _ v
-                            (:none) None
+                        :class-name $ str-spaced style-item $ .unwrap-or (:css-item options) |
+                      div
+                        {} $ :class-name $ str-spaced css-item-label
+                          .unwrap-or (:css-label options) |
+                        <> $ .unwrap-or (:label item) |
+                      div
+                        {} $ :class-name $ .unwrap-or (:css-value options) |
+                        match (:value item)
+                          (:some v)
+                            Some $ render-content v
+                          (:none) None
               match title
                 (:some title-text)
                   div ({})
@@ -107,25 +81,29 @@
                     , ret
                 (:none) ret
           :examples $ [] $ quote
-            comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ [] (:: :attr |Name |Respo) (:: :attr-span |Description "|A virtual DOM library in Calcit" 2)
-          :schema $ quote $ Fn (schema/AttributesOptions Item) (-> respo.schema/Component) (:generics Item) (:open :reflect)
+            comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ []
+              respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+              respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
+          :schema $ quote $ Fn schema/AttributesOptions (-> respo.schema/Component)
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let
                 render $ fn (items)
-                  hint-fn $ Fn (List Item) (-> String) (:generics Item)
+                  hint-fn $ Fn (List schema/AttributeItem) (-> String)
                   respo.render.html/make-string $ comp-attributes $ respo-ui.schema/AttributesOptions :items items
-                absent-html $ render $ [] (&{})
-                nil-html $ render $ [] (&{} :span nil :label nil :value nil)
-                mixed-html $ render $ [] (&{} :span 0 :label 0 :value false) (&{} :span 2 :label |empty :value |) (&{} :span false :label false :value 0)
+                absent-html $ render $ [] (respo-ui.schema/AttributeItem :label None :value None :span None)
+                mixed-html $ render $ []
+                  respo-ui.schema/AttributeItem :label (Some |0) :value (Some false) :span $ Some 0
+                  respo-ui.schema/AttributeItem :label (Some |empty) :value (Some |) :span $ Some 2
+                  respo-ui.schema/AttributeItem :label (Some |false) :value (Some 0) :span None
                 child-html $ render $ []
-                  &{} :label |child :value $ respo.core/<> |child-boundary
-              assert= absent-html nil-html
+                  respo-ui.schema/AttributeItem :label (Some |child) :value
+                    Some $ respo.core/<> |child-boundary
+                    , :span None
               assert= true $ .includes? mixed-html "|span 0"
               assert= true $ .includes? mixed-html "|span 2"
-              assert= true $ .includes? mixed-html "|span false"
               assert= true $ .includes? mixed-html |>false<
               assert= true $ .includes? mixed-html |>0<
-              assert= false $ .includes? mixed-html |>nil<
+              assert= false $ .includes? absent-html |>nil<
               assert= true $ .includes? child-html |child-boundary
             :tags $ #{} :js-only :migration
         'comp-avatar $ %{} 'CodeEntry
@@ -377,6 +355,7 @@
             Option $ schema/SwitchOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :js-ffi
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
               assert= "|<label class=\"checkbox-label__respo-ui_css\" data-comp=\"comp-checkbox\"><input class=\"checkbox__respo-ui_css\" type=\"checkbox\" ></label>" $ respo.render.html/make-string $ comp-checkbox false None
@@ -386,17 +365,19 @@
         'comp-cirru-snippet $ %{} 'CodeEntry
           :doc "|Render Cirru code with syntax highlighting. Options: :class-name and :style."
           :code $ quote $ defcomp comp-cirru-snippet (text options)
-            div
-              {}
-                :class-name $ schema/with-class-name (str-spaced css/row css-snippet) (schema/option-field options :class-name)
-                :style $ schema/option-field options :style
-              pre $ {} (:class-name css/expand)
-                :innerHTML $ generateHtml text
-              span
-                {} $ :class-name style-copy-wrapper
-                comp-copy text
+            let
+                highlight $ js-cast generateHtml $ Fn String (-> String) (:features :js-ffi)
+              div
+                {}
+                  :class-name $ schema/with-class-name (str-spaced css/row css-snippet) (schema/option-field options :class-name)
+                  :style $ schema/option-field options :style
+                pre $ {} (:class-name css/expand)
+                  :innerHTML $ highlight text
+                span
+                  {} $ :class-name style-copy-wrapper
+                  comp-copy text
           :examples $ [] $ quote (comp-cirru-snippet "|defn f (x) x" None)
-          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :js-ffi)
         'comp-close $ %{} 'CodeEntry
           :doc "|Render a clickable close (✕) mark. ButtonOptions :on-click handles the click; :class-name and :style adjust presentation."
           :code $ quote $ defcomp comp-close (options)
@@ -532,7 +513,7 @@
             comp-field |Email
               comp-input | $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |you@example.com
               Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? $ Some true
-          :schema $ quote $ Fn String Control (Option schema/FieldOptions) (-> respo.schema/Component) (:generics Control)
+          :schema $ quote $ Fn String respo.schema/ChildPresent (Option schema/FieldOptions) (-> respo.schema/Component)
           :tests $ []
             %{} 'TestEntry (:name |render-options)
               :code $ quote $ let
@@ -753,8 +734,14 @@
                     on-change $ respo-ui.schema/option-field options :on-change
                     on-change
                       match
-                        nil->option $ :value e
-                        (:some event-value) (str event-value)
+                        js-nullish->option $ :value e
+                        (:some event-value)
+                          match event-value
+                            (String s) s
+                            (Number n) (to-string n)
+                            (Bool b) (to-string b)
+                            (Tag t) (to-string t)
+                            _ |
                         (:none) |
                       fn (op)
                         hint-fn $ Fn Op $ -> Unit
@@ -776,6 +763,7 @@
             Option $ schema/SelectOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :js-ffi
         'comp-skeleton $ %{} 'CodeEntry
           :doc "|Render an animated loading placeholder. Unlabeled skeletons are decorative; pass :label to expose role=status. Options: :kind (:text or :circle), :width, :height, :class-name, and :style."
           :code $ quote $ defcomp comp-skeleton (options)
@@ -929,6 +917,7 @@
             Option $ schema/SwitchOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :js-ffi
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
               assert= "|<label class=\"style-switch-label__respo-ui_comp\" data-comp=\"comp-switch\"><input class=\"style-switch-input__respo-ui_comp\" type=\"checkbox\" ><span class=\"style-switch-track__respo-ui_comp\"></span></label>" $ respo.render.html/make-string $ comp-switch false None
@@ -1023,7 +1012,7 @@
                   str-spaced style-tag $ match kind (:info style-tag-info) (:success style-tag-success) (:warning style-tag-warning) (:error style-tag-error) (_ |)
                   respo-ui.schema/option-field options :class-name
                 :style $ respo-ui.schema/option-field options :style
-                :on-click $ respo-ui.schema/field-or options :on-click $ fn (e d!)
+                :on-click $ respo-ui.schema/option-field options :on-click
               render-content content
           :examples $ [] $ quote (comp-tag :success |Stable None)
           :schema $ quote $ Fn Tag schema/Content (Option schema/ButtonOptions) (-> respo.schema/Component)
@@ -1078,7 +1067,9 @@
             :tags $ #{} :js-only
         'copy-handler $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn copy-handler (code)
-            fn (e d!) (copy! code) &unit
+            let
+                copy-fn $ js-cast copy! $ Fn String (-> Unit) (:features :js-ffi)
+              fn (e d!) (copy-fn code) &unit
           :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :js-ffi)
         'css-item-label $ %{} 'CodeEntry (:doc |)
@@ -1089,7 +1080,7 @@
         'css-placeholder $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-placeholder
             {} $ |$0 $ ui/merge-styles ui/center
-              {} (:padding tokens/space-4) (:font-size tokens/text-sm) (:font-style :italic) (:color tokens/color-text-muted)
+              {} (:padding tokens/space-4) (:font-size tokens/text-sm) (:font-style |italic) (:color tokens/color-text-muted)
           :examples $ []
           :schema $ quote String
         'css-snippet $ %{} 'CodeEntry (:doc |)
@@ -1145,9 +1136,10 @@
           :code $ quote $ defn format-time-mark (time)
             let
                 factory $ js-cast dayjs 'DayjsFactoryHost
+                dayjs-fn $ js-cast dayjs $ Fn String (-> JsObject) (:features :js-ffi)
                 plugin $ unsafe-coerce is-today JsObject
                 _ $ factory.extend! plugin
-                now $ js-cast (dayjs time) 'DayjsHost
+                now $ js-cast (dayjs-fn time) 'DayjsHost
               if (now.is-today?)
                 str "|Today " $ now.format |HH:mm
                 now.format "|MM-DD ddd"
@@ -1166,8 +1158,14 @@
                         -> Unit
                       on-change
                         match
-                          nil->option $ :value e
-                          (:some event-value) (str event-value)
+                          js-nullish->option $ :value e
+                          (:some event-value)
+                            match event-value
+                              (String s) s
+                              (Number n) (to-string n)
+                              (Bool b) (to-string b)
+                              (Tag t) (to-string t)
+                              _ |
                           (:none) |
                         , d!
                   (:none) o.:on-input
@@ -1179,16 +1177,17 @@
               Fn Op $ -> Unit
               -> Unit
             :generics Op
+            :features :js-ffi
         'literal? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn literal? (v)
-            match (data-view v)
-              (:string _) true
-              (:tag _) true
-              (:number _) true
-              (:bool _) true
+            match v
+              (String _) true
+              (Tag _) true
+              (Number _) true
+              (Bool _) true
               _ false
           :examples $ []
-          :schema $ quote $ Fn Value (-> Bool) (:generics Value) (:open :reflect)
+          :schema $ quote $ Fn schema/Content (-> Bool)
         'pagination-pages $ %{} 'CodeEntry
           :doc "|Page numbers shown by comp-pagination for a 1-based page, the total page count, and how many siblings sit beside the current page. 0 marks a collapsed gap."
           :code $ quote $ defn pagination-pages (page total siblings)
@@ -2535,7 +2534,10 @@
               |attributes $ demo-example $ div
                 {} $ :style $ {} (:width |560px) (:max-width |100%)
                 comp-attributes $ AttributesOptions :items
-                  [] (:: :attr |Name |Respo) (:: :attr |Language |Calcit) (:: :attr-span |Homepage |respo-mvc.org 2)
+                  []
+                    respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+                    respo-ui.schema/AttributeItem :label (Some |Language) :value (Some |Calcit) :span None
+                    respo-ui.schema/AttributeItem :label (Some |Homepage) :value (Some |respo-mvc.org) :span $ Some 2
                   , :title $ Some |Project
               |divider $ demo-example $ div
                 {} $ :class-name $ str-spaced css/row-middle css/gap8
@@ -2919,7 +2921,7 @@
                           (:component id) (comp-component-page id)
                           (:utils) (comp-utils-page)
                           (:not-found pp)
-                            <> $ to-lispy-string router
+                            respo-ui.comp/comp-empty (to-lispy-string router) None
                           _ $ do (eprintln |unknown-router router) (comp-home)
                   if dev?
                     [] $ [] 2 $ comp-inspect |Store store
@@ -2977,9 +2979,13 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn respo-ui.schema/Op $ -> Unit
+                          -> Unit
                         tab-echo! $ {} (:type :message)
                           :demo $ {} $ :a 1
                           :vv $ range $ random-count
+                        , &unit
                   comp-cirru-snippet "|respo-ui.util/tab-echo! data" None
                 div
                   {} $ :class-name $ str-spaced css/row css/gap8
@@ -2987,11 +2993,15 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn respo-ui.schema/Op $ -> Unit
+                          -> Unit
                         tab-echo!
                           {} (:type :message)
                             :demo $ {} $ :a 1
                             :html "|code <code> cc c cc </code>"
                           Some :json
+                        , &unit
                   comp-cirru-snippet "|respo-ui.util/tab-echo! data :json" None
                 div
                   {} $ :class-name $ str-spaced css/row css/gap8
@@ -2999,11 +3009,15 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn respo-ui.schema/Op $ -> Unit
+                          -> Unit
                         tab-echo!
                           {} (:type :message)
                             :demo $ {} $ :a 1
                             :html "|code <code> cc c cc </code>"
                           Some :edn
+                        , &unit
                   comp-cirru-snippet "|respo-ui.util/tab-echo! data :edn" None
           :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
@@ -3781,7 +3795,9 @@
                     {} $ :class-name $ str-spaced css/row-middle css/gap8
                     <> "|Search with"
                     comp-kbd ([] |Ctrl |K) None
-                  comp-attributes $ AttributesOptions :items $ [] (:: :attr |Name |Respo) (:: :attr |Language |Calcit)
+                  comp-attributes $ AttributesOptions :items $ []
+                    respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+                    respo-ui.schema/AttributeItem :label (Some |Language) :value (Some |Calcit) :span None
                 Some $ CardOptions :title $ Some "|Data display"
           :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
@@ -5106,12 +5122,12 @@
         'select $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle select
             {}
-              |$0 $ merge ui/select $ {} (:appearance :none) (:background-repeat :no-repeat) (:background-position "|right 10px center") (:transition tokens/transition-colors)
+              |$0 $ ui/merge-styles ui/select $ {} (:appearance |none) (:background-repeat |no-repeat) (:background-position "|right 10px center") (:transition tokens/transition-colors)
                 :padding-right $ str "|calc(" tokens/control-md-padding "| + 16px)"
                 :background-image "|url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238a93a6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-hover
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
-              |$0:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
+              |$0:disabled $ {} (:cursor |not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
           :examples $ []
           :schema $ quote String
         'split-layout $ %{} 'CodeEntry
@@ -5224,22 +5240,25 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (js-nullish? build-errors)
-              do (remove-watch! *store :changes) (remove-watch! *store :router-changes) (clear-cache!)
-                add-watch! *store :changes $ fn (store prev)
-                  hint-fn $ Fn schema/Store schema/Store $ -> Unit
+            let
+                hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :js-ffi)
+                hud-val! $ js-cast hud! $ Fn String JsValue (-> Unit) (:features :js-ffi)
+              if (js-nullish? build-errors)
+                do (remove-watch! *store :changes) (remove-watch! *store :router-changes) (clear-cache!)
+                  add-watch! *store :changes $ fn (store prev)
+                    hint-fn $ Fn schema/Store schema/Store $ -> Unit
+                    render-app!
+                    , &unit
+                  add-watch! *store :router-changes $ fn (store prev)
+                    hint-fn $ Fn schema/Store schema/Store $ -> Unit
+                    when
+                      not= (:router store) (:router prev)
+                      render-router!
+                    , &unit
                   render-app!
-                  , &unit
-                add-watch! *store :router-changes $ fn (store prev)
-                  hint-fn $ Fn schema/Store schema/Store $ -> Unit
-                  when
-                    not= (:router store) (:router prev)
-                    render-router!
-                  , &unit
-                render-app!
-                hud! |ok~ |Ok
-                println "|Code updated!"
-              hud! |error build-errors
+                  hud-str! |ok~ |Ok
+                  println "|Code updated!"
+                hud-val! |error $ js-value:from build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -5297,11 +5316,17 @@
         :code $ quote $ ns respo-ui.router
     'respo-ui.schema $ %{} 'FileEntry
       :defs $ {}
+        'AttributeItem $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct AttributeItem
+            :label $ Option String
+            :value $ Option respo-ui.schema/Content
+            :span $ Option Number
+          :examples $ []
+          :schema $ quote StructDef
         'AttributesOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-attributes. Item keeps the collection item type visible to callers."
           :code $ quote $ defstruct AttributesOptions
-            [] $ quote Item
-            :items $ :: 'List $ quote Item
+            :items $ List respo-ui.schema/AttributeItem
             :title $ Option String
             :item-width $ Option Number
             :item-height $ Option Number
@@ -5756,22 +5781,22 @@
             match
               first $ :path router
               (:none) (PageRoute :index)
-              (:some route)
-                match route
-                  (:index) (PageRoute :index)
-                  (:widgets) (PageRoute :widgets)
-                  (:layouts) (PageRoute :layouts)
-                  (:fonts) (PageRoute :fonts)
-                  (:design) (PageRoute :design)
-                  (:components) (PageRoute :components)
-                  (:component name)
-                    match (try-decode-map-as name 'String)
-                      (:ok id) (PageRoute :component id)
-                      (:err message) (raise message)
-                  (:utils) (PageRoute :utils)
-                  (:404 path)
-                    PageRoute :not-found $ .join-string (respo-router.schema/path-segments path) |/
-                  _ $ PageRoute :index
+              (:some step)
+                match step
+                  (:unmatched path)
+                    PageRoute :not-found $ .join-string path |/
+                  (:matched entry)
+                    match (:name entry)
+                      :index $ PageRoute :index
+                      :widgets $ PageRoute :widgets
+                      :layouts $ PageRoute :layouts
+                      :fonts $ PageRoute :fonts
+                      :design $ PageRoute :design
+                      :components $ PageRoute :components
+                      :component $ PageRoute :component $ .unwrap
+                        first $ :params entry
+                      :utils $ PageRoute :utils
+                      _ $ PageRoute :index
           :examples $ []
           :schema $ quote $ Fn respo-router.schema/Router (-> PageRoute)
           :tests $ []
@@ -5801,28 +5826,15 @@
               :code $ quote $ assert= (PageRoute :not-found "|missing/中文😀")
                 route-from-router $ parse-address "|/missing/中文😀" dict
               :tags $ #{} :boundary :router
-            %{} 'TestEntry (:name |reject-wrong-404-container)
-              :code $ quote $ assert= "|[respo-router/path-segments] expected List"
-                try
-                  route-from-router $ respo-router.schema/Router :query ({}) :path $ [] (:: :404 |wrong)
-                  fn (error) error
-              :tags $ #{} :boundary :router
-            %{} 'TestEntry (:name |reject-wrong-404-element)
-              :code $ quote $ assert= "|[respo-router/path-segments] expected String segment"
-                try
-                  route-from-router $ respo-router.schema/Router :query ({}) :path $ []
-                    :: :404 $ [] 1
-                  fn (error) error
-              :tags $ #{} :boundary :router
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :router (respo-router.parser/parse-address-typed |/ dict) :states $ {}
           :examples $ []
           :schema $ quote Store
         'struct-definition-kind $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn struct-definition-kind (definition) (type-of definition)
+          :code $ quote $ defn struct-definition-kind (definition) :struct-def
           :examples $ []
-          :schema $ quote $ Fn StructDef (-> Tag) (:open :reflect)
+          :schema $ quote $ Fn StructDef (-> Tag)
         'with-class-name $ %{} 'CodeEntry
           :doc "|Append the caller's optional :class-name to a component's own classes; without one the classes stay as they are."
           :code $ quote $ defn with-class-name (base class-name)

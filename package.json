@@ -1,10 +1,10 @@
 {
-  "version": "0.16.14",
+  "version": "0.16.15",
   "scripts": {
     "test:js": "node scripts/test-ui-js.mjs"
   },
   "dependencies": {
-    "@calcit/procs": "0.61.0",
+    "@calcit/procs": "0.62.0-alpha.6",
     "copy-text-to-clipboard": "^3.2.0",
     "dayjs": "^1.11.13"
   },
