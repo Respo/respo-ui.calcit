@@ -4666,7 +4666,7 @@
           :examples $ []
           :schema $ quote $ Map Tag String
         'version $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ def version |0.16.14
+          :code $ quote $ def version |0.16.17
           :examples $ []
           :schema $ quote String
       :ns $ %{} 'NsEntry (:doc |)
