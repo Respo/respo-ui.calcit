@@ -5195,10 +5195,17 @@
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ shared/console-log! $ str |Dispatch: op
-            reset! *store $ updater @*store op
+            let
+                prev @*store
+                next $ updater prev op
+              reset! *store next
+              when
+                not= (:router next) (:router prev)
+                render-router!
+              render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'get-mount-target $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn get-mount-target ()
             .unwrap $ respo-browser/query-selector |.app
@@ -5218,21 +5225,11 @@
             if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             render-router!
-            add-watch! *store :changes $ fn (store prev)
-              hint-fn $ Fn schema/Store schema/Store $ -> Unit
-              render-app!
-              , &unit
             listen-typed! router/dict
               fn (route)
                 hint-fn $ Fn respo-router.schema/ParsedRouter $ -> Unit
                 dispatch! $ schema/Op :router/route route
               , router/mode
-            add-watch! *store :router-changes $ fn (store prev)
-              hint-fn $ Fn schema/Store schema/Store $ -> Unit
-              when
-                not= (:router store) (:router prev)
-                render-router!
-              , &unit
             render-app!
             println "|App started!"
             , &unit
@@ -5244,20 +5241,7 @@
                 hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :js-ffi)
                 hud-val! $ js-cast hud! $ Fn String JsValue (-> Unit) (:features :js-ffi)
               if (js-nullish? build-errors)
-                do (remove-watch! *store :changes) (remove-watch! *store :router-changes) (clear-cache!)
-                  add-watch! *store :changes $ fn (store prev)
-                    hint-fn $ Fn schema/Store schema/Store $ -> Unit
-                    render-app!
-                    , &unit
-                  add-watch! *store :router-changes $ fn (store prev)
-                    hint-fn $ Fn schema/Store schema/Store $ -> Unit
-                    when
-                      not= (:router store) (:router prev)
-                      render-router!
-                    , &unit
-                  render-app!
-                  hud-str! |ok~ |Ok
-                  println "|Code updated!"
+                do (clear-cache!) (render-app!) (hud-str! |ok~ |Ok) (println "|Code updated!")
                 hud-val! |error $ js-value:from build-errors
             , &unit
           :examples $ []
