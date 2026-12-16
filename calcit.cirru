@@ -2907,8 +2907,8 @@
                         []
                       [] $ [] 1 $ div
                         {} $ :class-name $ if (= route-name :index) css-content-home css-content
-                        div $ {} $ :id |content-top
-                        match router
+                        respo.schema/RenderNode :element $ div $ {} (:id |content-top)
+                        respo.schema/RenderNode :component $ match router
                           (:index) (comp-home)
                           (:widgets) (comp-widgets-page)
                           (:layouts) (comp-layouts-page)
