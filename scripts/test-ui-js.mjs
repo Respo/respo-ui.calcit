@@ -52,7 +52,7 @@ try {
     const test = definitions.get(target).tests.find((test) => test.name === name);
     assert.ok(test?.code, `Missing test AST: ${id}`);
     const namespace = target.split("/")[0];
-    const helper = `replay-attached-${index}`;
+    const helper = `&calcit:test:replay-${index}`;
     operations.push(["edit", "def", `${namespace}/${helper}`, "--input-format", "json-ast", "--code",
       JSON.stringify(["defn", helper, [], test.code, "&unit"])]);
     operations.push(["edit", "schema", `${namespace}/${helper}`, "--input-format", "cirru", "--code",
