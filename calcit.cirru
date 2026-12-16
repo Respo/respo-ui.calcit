@@ -2186,8 +2186,8 @@
               hint-fn $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
-              dispatch! $ :: :states ([] :components) |
-              dispatch! $ :: :router/nav |components.html
+              dispatch! $ respo-ui.schema/Op :states ([] :components) |
+              dispatch! $ respo-ui.schema/Op :router/nav |components.html
               match
                 query-selector $ str |#category- group-id
                 (:some el) (element-scroll-into-view! el)
@@ -4435,7 +4435,7 @@
               hint-fn $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
-              dispatch! $ :: :router/nav path-name
+              dispatch! $ respo-ui.schema/Op :router/nav path-name
               match (query-selector selector)
                 (:some el) (element-scroll-into-view! el)
                 (:none) &unit
@@ -6531,9 +6531,9 @@
                   states $ {} $ :data false
                   original $ schema/Store :router route :states states
                   next-route $ parse-address-typed |/component/button router/dict
-                  routed $ updater original $ :: :router/route next-route
-                  edited $ updater original $ :: :states ([]) |new-state
-                  navigated $ updater original $ :: :router/nav |/
+                  routed $ updater original $ schema/Op :router/route next-route
+                  edited $ updater original $ schema/Op :states ([]) |new-state
+                  navigated $ updater original $ schema/Op :router/nav |/
                 assert= (schema/Store :router next-route :states states) routed
                 assert=
                   schema/Store :router route :states $ {} $ :data |new-state
@@ -6560,6 +6560,10 @@
             respo-router.parser :refer $ parse-address-typed
     'respo-ui.util $ %{} 'FileEntry
       :defs $ {}
+        'TabEcho $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum TabEcho (:generics Data) (:tab-echo Data)
+          :examples $ []
+          :schema $ quote EnumDef
         'santinize-html-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn santinize-html-text (content)
             &str:replace
@@ -6600,7 +6604,7 @@
                         str |<pre> (santinize-html-text content) |</pre>
                     , &unit
               _ $ let
-                  content $ format-cirru-edn $ :: :tab-echo data
+                  content $ format-cirru-edn $ TabEcho :tab-echo data
                   app |https://r.tiye.me/Memkits/edn-tree-viewer/?mode=dev
                 .fold (browser/window-open app)
                   fn () &unit
