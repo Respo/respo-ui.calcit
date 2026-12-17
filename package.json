@@ -4,7 +4,7 @@
     "test:js": "node scripts/test-ui-js.mjs"
   },
   "dependencies": {
-    "@calcit/procs": "0.65.0-rc.1",
+    "@calcit/procs": "0.66.0-rc.4",
     "copy-text-to-clipboard": "^3.2.0",
     "dayjs": "^1.11.13"
   },
