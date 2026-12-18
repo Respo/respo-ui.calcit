@@ -1137,7 +1137,7 @@
             let
                 factory $ js-cast dayjs 'DayjsFactoryHost
                 dayjs-fn $ js-cast dayjs $ Fn String (-> JsObject) (:features :js-ffi)
-                plugin $ unsafe-coerce is-today JsObject
+                plugin is-today
                 _ $ factory.extend! plugin
                 now $ js-cast (dayjs-fn time) 'DayjsHost
               if (now.is-today?)
@@ -3719,7 +3719,6 @@
                 keyed->
                   {} $ :class-name style-cat-grid
                   map component-groups $ fn (group)
-                    fn-type $ Fn respo-ui.comp.sidebar/ComponentGroup $ -> respo.schema/ChildPair
                     keyed-element group.:id $ render-cat-card group
               div
                 {} $ :class-name style-home-section
@@ -4261,7 +4260,6 @@
                 if (= route-name :design)
                   [] $ [] 4 $ keyed-> ({})
                     map design-sections $ fn (section)
-                      fn-type $ Fn ComponentGroup $ -> respo.schema/ChildPair
                       keyed-element section.:id $ div
                         {} (:class-name css-nav-sub)
                           :on-click $ on-jump $ str |#design- section.:id
@@ -4275,7 +4273,6 @@
                 [] $ [] 8 $ render-nav-item |components.html |Overview (= route-name :components)
                 [] $ [] 9 $ keyed-> ({})
                   map component-groups $ fn (group)
-                    fn-type $ Fn ComponentGroup $ -> respo.schema/ChildPair
                     keyed-element group.:id $ render-nav-group group active-id
                 [] $ [] 10 $ div
                   {} $ :class-name style-nav-title
@@ -4466,7 +4463,6 @@
               keyed-> ({})
                 map (group-item-ids group.:id)
                   fn (item)
-                    fn-type $ Fn String $ -> respo.schema/ChildPair
                     keyed-element item $ div
                       {}
                         :class-name $ if (= item active-id) css-nav-sub-active css-nav-sub
@@ -5227,7 +5223,6 @@
             render-router!
             listen-typed! router/dict
               fn (route)
-                fn-type $ Fn respo-router.schema/ParsedRouter $ -> Unit
                 dispatch! $ schema/Op :router/route route
               , router/mode
             render-app!
@@ -6542,16 +6537,13 @@
                 assert= (parse-address-typed |/ router/dict) (:router navigated)
                 assert= (schema/Store :router route :states states) original
               :tags $ #{} :regression :unit
-            %{} 'TestEntry (:name |invalid-cursor-remains-rejected)
+            %{} 'TestEntry
+              :expect-trap "|decode-map-as failed at $.key: expected tag, got string"
+              :name |invalid-cursor-remains-rejected
               :code $ quote $ let
                   original $ schema/Store :router (respo-router.parser/parse-address-typed |/ router/dict) :states $ {}
                   op $ schema/Op :states ([] |bad-root-key) |bad-cursor
-                assert= "|decode-map-as failed at $.key: expected tag, got string" $ try
-                  do (updater original op) |accepted
-                  fn (message) message
-                assert=
-                  schema/Store :router (respo-router.parser/parse-address-typed |/ router/dict) :states $ {}
-                  , original
+                updater original op
               :tags $ #{} :regression :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-ui.updater

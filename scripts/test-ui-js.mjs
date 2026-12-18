@@ -45,6 +45,7 @@ try {
   symlinkSync(path.join(root, ".calcit", "modules"), path.join(scratch, ".calcit", "modules"), "dir");
   const operations = [];
   const calls = [];
+  const trapTests = [];
   listed.tests.forEach(({ id }, index) => {
     const separator = id.indexOf("#");
     const target = id.slice(0, separator);
@@ -52,12 +53,17 @@ try {
     const test = definitions.get(target).tests.find((test) => test.name === name);
     assert.ok(test?.code, `Missing test AST: ${id}`);
     const namespace = target.split("/")[0];
-    const helper = `&calcit:test:replay-${index}`;
+    const hasExpectTrap = test.expect_trap != null;
+    const helper = hasExpectTrap ? `replay-trap-${index}` : `&calcit:test:replay-${index}`;
     operations.push(["edit", "def", `${namespace}/${helper}`, "--input-format", "json-ast", "--code",
       JSON.stringify(["defn", helper, [], test.code, "&unit"])]);
     operations.push(["edit", "schema", `${namespace}/${helper}`, "--input-format", "cirru", "--code",
       "quote $ Fn (-> Unit) (:features :io :state)"]);
-    calls.push([`${namespace}/${helper}`]);
+    if (hasExpectTrap) {
+      trapTests.push({ id, namespace, exportName: `replay_trap_${index}`, expectTrap: test.expect_trap });
+    } else {
+      calls.push([`${namespace}/${helper}`]);
+    }
   });
   // Styles are a JS-host API; keep these render assertions outside native tests.
   const options = (values = {}) => ["respo-ui.schema/SkeletonOptions",
@@ -185,6 +191,18 @@ try {
   const generated = await import(pathToFileURL(path.join(output, "respo-ui.util.mjs")).href);
   assert.equal(typeof generated.replay_all_attached, "function");
   generated.replay_all_attached();
+  for (const { id, namespace, exportName, expectTrap } of trapTests) {
+    const mod = await import(pathToFileURL(path.join(output, `${namespace}.mjs`)).href);
+    assert.equal(typeof mod[exportName], "function", `Missing trap replay export ${exportName} for ${id}`);
+    assert.throws(
+      () => mod[exportName](),
+      (err) => {
+        const message = String(err?.message ?? err);
+        return expectTrap === "" || message.includes(expectTrap);
+      },
+      `Expected ${id} to trap with "${expectTrap}"`
+    );
+  }
   // Every var(--rui-*) in the generated code must name a declared design token.
   const declared = new Set(literalList(queryDef("respo-ui.tokens/design-tokens").code[2])
     .map((token) => stringValue(constructorFields(token)[":name"])));
