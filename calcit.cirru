@@ -88,7 +88,7 @@
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let
                 render $ fn (items)
-                  hint-fn $ Fn (List schema/AttributeItem) (-> String)
+                  fn-type $ Fn (List schema/AttributeItem) (-> String)
                   respo.render.html/make-string $ comp-attributes $ respo-ui.schema/AttributesOptions :items items
                 absent-html $ render $ [] (respo-ui.schema/AttributeItem :label None :value None :span None)
                 mixed-html $ render $ []
@@ -326,7 +326,7 @@
                     :disabled $ respo-ui.schema/field-or options :disabled false
                     :on $ {} $ :input
                       fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                         if-let
@@ -674,7 +674,7 @@
                       :disabled disabled?
                       :class-name style-radio-input
                       :on-change $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                         if-let
@@ -727,7 +727,7 @@
                 :class-name $ respo-ui.schema/with-class-name (str-spaced css/select) (respo-ui.schema/option-field options :class-name)
                 :style $ respo-ui.schema/option-field options :style
                 :on-change $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn Op $ -> Unit
                     -> Unit
                   if-let
@@ -744,7 +744,7 @@
                             _ |
                         (:none) |
                       fn (op)
-                        hint-fn $ Fn Op $ -> Unit
+                        fn-type $ Fn Op $ -> Unit
                         d! op
                     , &unit
                   , &unit
@@ -884,7 +884,7 @@
                     :aria-label $ respo-ui.schema/option-field options :label
                     :class-name style-switch-input
                     :on-input $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       if-let
@@ -900,7 +900,7 @@
                             (:ok checked-value) checked-value
                             (:err message) (raise message)
                           fn (op)
-                            hint-fn $ Fn Op $ -> Unit
+                            fn-type $ Fn Op $ -> Unit
                             d! op
                         , &unit
                       , &unit
@@ -945,7 +945,7 @@
                     if vertical? (str-spaced style-tab-highlight style-tab-vertical-highlight) (str-spaced style-tab-highlight)
                   , & $ -> tabs $ map
                     fn (item)
-                      hint-fn $ Fn (schema/TabRoute Value) (-> respo.schema/Element)
+                      fn-type $ Fn (schema/TabRoute Value) (-> respo.schema/Element)
                       match item $
                         :tab value display
                         let
@@ -962,11 +962,11 @@
                                   if (.some? options.:selected-tab-style) (.unwrap options.:selected-tab-style) ({})
                                   {}
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn Op $ -> Unit
                                   -> Unit
                                 on-route item $ fn (op)
-                                  hint-fn $ Fn Op $ -> Unit
+                                  fn-type $ Fn Op $ -> Unit
                                   d! op
                             <> display
           :examples $ [] $ quote
@@ -974,7 +974,7 @@
               respo-ui.schema/TabsOptions :selected $ Some :book
               [] (respo-ui.schema/TabRoute :tab :book |Book) (respo-ui.schema/TabRoute :tab :card |Card)
               fn (route d!)
-                hint-fn $ Fn (schema/TabRoute Tag)
+                fn-type $ Fn (schema/TabRoute Tag)
                   Fn (schema/TabRoute Tag) (-> Unit)
                   -> Unit
                 d! route
@@ -988,7 +988,7 @@
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ let
                 callback $ fn (route d!)
-                  hint-fn $ Fn (schema/TabRoute Tag)
+                  fn-type $ Fn (schema/TabRoute Tag)
                     Fn Tag $ -> Unit
                     -> Unit
                   , &unit
@@ -1153,7 +1153,7 @@
                 match o.:on-change
                   (:some on-change)
                     Some $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       on-change
@@ -1297,7 +1297,7 @@
                 {} (:type |button) (:inner-text text) (:aria-label label) (:disabled disabled?)
                   :class-name $ if current? (str-spaced style-pagination-item style-pagination-current) (str-spaced style-pagination-item)
                   :on-click $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn Op $ -> Unit
                       -> Unit
                     if-let
@@ -2183,7 +2183,7 @@
           :doc "|Group crumb handler: clear the overview search so every category is rendered, then open the overview scrolled to this group."
           :code $ quote $ defn on-open-category (group-id)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
               dispatch! $ respo-ui.schema/Op :states ([] :components) |
@@ -2489,7 +2489,7 @@
                   {} $ :class-name style-search-bar
                   comp-input query $ Some $ InputOptions :id (Some |component-search) :type (Some |search) :placeholder (Some "|Search components by name or purpose") :class-name (Some style-search-input) :on-change
                     Some $ fn (text d!)
-                      hint-fn $ Fn String
+                      fn-type $ Fn String
                         Fn respo-ui.schema/Op $ -> Unit
                         -> Unit
                       d! $ respo-ui.schema/Op :states cursor text
@@ -2979,7 +2979,7 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                         tab-echo! $ {} (:type :message)
@@ -2993,7 +2993,7 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                         tab-echo!
@@ -3009,7 +3009,7 @@
                     {} $ :class-name $ str-spaced css/row css/gap8
                     button $ {} (:inner-text |Echo) (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                         tab-echo!
@@ -3719,7 +3719,7 @@
                 keyed->
                   {} $ :class-name style-cat-grid
                   map component-groups $ fn (group)
-                    hint-fn $ Fn respo-ui.comp.sidebar/ComponentGroup $ -> respo.schema/ChildPair
+                    fn-type $ Fn respo-ui.comp.sidebar/ComponentGroup $ -> respo.schema/ChildPair
                     keyed-element group.:id $ render-cat-card group
               div
                 {} $ :class-name style-home-section
@@ -4261,7 +4261,7 @@
                 if (= route-name :design)
                   [] $ [] 4 $ keyed-> ({})
                     map design-sections $ fn (section)
-                      hint-fn $ Fn ComponentGroup $ -> respo.schema/ChildPair
+                      fn-type $ Fn ComponentGroup $ -> respo.schema/ChildPair
                       keyed-element section.:id $ div
                         {} (:class-name css-nav-sub)
                           :on-click $ on-jump $ str |#design- section.:id
@@ -4275,7 +4275,7 @@
                 [] $ [] 8 $ render-nav-item |components.html |Overview (= route-name :components)
                 [] $ [] 9 $ keyed-> ({})
                   map component-groups $ fn (group)
-                    hint-fn $ Fn ComponentGroup $ -> respo.schema/ChildPair
+                    fn-type $ Fn ComponentGroup $ -> respo.schema/ChildPair
                     keyed-element group.:id $ render-nav-group group active-id
                 [] $ [] 10 $ div
                   {} $ :class-name style-nav-title
@@ -4415,7 +4415,7 @@
         'on-jump $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-jump (selector)
             fn (e d!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
               match (query-selector selector)
@@ -4432,7 +4432,7 @@
           :doc "|Click handler that navigates to path-name, then scrolls the element matching selector into view."
           :code $ quote $ defn on-route-to (path-name selector)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
               dispatch! $ respo-ui.schema/Op :router/nav path-name
@@ -4466,7 +4466,7 @@
               keyed-> ({})
                 map (group-item-ids group.:id)
                   fn (item)
-                    hint-fn $ Fn String $ -> respo.schema/ChildPair
+                    fn-type $ Fn String $ -> respo.schema/ChildPair
                     keyed-element item $ div
                       {}
                         :class-name $ if (= item active-id) css-nav-sub-active css-nav-sub
@@ -5227,7 +5227,7 @@
             render-router!
             listen-typed! router/dict
               fn (route)
-                hint-fn $ Fn respo-router.schema/ParsedRouter $ -> Unit
+                fn-type $ Fn respo-router.schema/ParsedRouter $ -> Unit
                 dispatch! $ schema/Op :router/route route
               , router/mode
             render-app!

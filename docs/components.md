@@ -111,7 +111,7 @@ comp-tabs
   respo-ui.schema/TabsOptions :selected $ Some :book
   [] (respo-ui.schema/TabRoute :tab :book |Book) (respo-ui.schema/TabRoute :tab :card |Card)
   fn (route d!)
-    hint-fn $ Fn (schema/TabRoute Tag)
+    fn-type $ Fn (schema/TabRoute Tag)
       Fn (schema/TabRoute Tag) (-> Unit)
       -> Unit
     d! route

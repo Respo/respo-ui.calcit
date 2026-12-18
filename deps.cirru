@@ -1,4 +1,4 @@
-{} (:calcit-version |0.66.0)
+{} (:calcit-version |0.67.0)
   :version |0.16.22
   :dependencies $ {} (|Respo/respo-router.calcit |0.12.36)
     |Respo/respo.calcit |0.20.20
