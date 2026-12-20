@@ -170,7 +170,7 @@ try {
     operations.push(["edit", "def", `respo-ui.comp/${helper}`, "--input-format", "cirru", "--code", `quote $ defn ${helper} ()
   ${component} $ Some $ ${options} :on-change
     Some $ fn (value d!)
-      hint-fn $ Fn ${type} (Fn ${type} (-> Unit)) (-> Unit)
+      fn-type $ Fn ${type} (Fn ${type} (-> Unit)) (-> Unit)
       d! value`]);
     operations.push(["edit", "schema", `respo-ui.comp/${helper}`, "--input-format", "cirru", "--code",
       "quote $ Fn (-> respo.schema/Component)"]);
