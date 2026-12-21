@@ -119,14 +119,46 @@ try {
     ["assert", [".includes?", "html", "|>comp-tooltip<"], "|Search must keep matching components"],
     ["assert", ["not", [".includes?", "html", "|>comp-button<"]], "|Search must hide components that do not match"],
     ["assert", [".includes?", "html", `|>1 of ${componentIds.length} components<`], "|Search must report the match count"]]);
+  // Component pages and API tables must cover every component and match respo-ui.schema.
+  const componentDocs = literalList(queryDef("respo-ui.comp.component-docs/component-docs").code[2]).map(constructorFields);
+  const directOptionsIds = new Set(componentDocs
+    .filter((doc) => Array.isArray(doc[":direct-options?"]) && doc[":direct-options?"][0] === "Some" && doc[":direct-options?"][1] === "true")
+    .map((doc) => stringValue(doc[":id"])));
+  const hasOptionStruct = (node, structName) => {
+    if (!Array.isArray(node)) return false;
+    if (node[0] === "::" && node[1] === "'Option" && JSON.stringify(node[2]).includes(`'schema/${structName}`)) return true;
+    return node.some((child) => hasOptionStruct(child, structName));
+  };
+  for (const doc of componentDocs) {
+    const id = stringValue(doc[":id"]);
+    const structs = literalList(doc[":structs"]).map(stringValue);
+    if (!structs.length) continue;
+    const primaryStruct = structs[0];
+    const compSchema = queryDef(`respo-ui.comp/comp-${id}`).schema;
+    const takesOption = hasOptionStruct(compSchema, primaryStruct);
+    assert.equal(directOptionsIds.has(id), !takesOption,
+      `ComponentDoc :direct-options? for ${id} must match comp-${id} schema (${JSON.stringify(compSchema)})`);
+  }
   for (const id of componentIds) {
+    const doc = componentDocs.find((entry) => stringValue(entry[":id"]) === id);
+    const structs = literalList(doc[":structs"]).map(stringValue);
+    const noteChecks = !structs.length ? [] : directOptionsIds.has(id)
+      ? [
+          ["assert", [".includes?", "html", `|Pass ${structs[0]} directly (not wrapped in Option).`],
+            `|Component page ${id} must document direct struct options`],
+          ["assert", ["not", [".includes?", "html", "|Pass options as None or (Some"]],
+            `|Component page ${id} must not suggest Option wrapping`],
+        ]
+      : [
+          ["assert", [".includes?", "html", `|Pass options as None or (Some (${structs[0]} ...)).`],
+            `|Component page ${id} must document Option-wrapped options`],
+        ];
     pageScenarios.push(["let", [["html", ["respo.render.html/make-string", ["comp-container",
       ["respo-ui.schema/Store", ":router", ["respo-router.parser/parse-address-typed", `|/component/${id}`, "respo-ui.router/dict"], ":states", ["{}"]]]]]],
       ...[`>comp-${id}<`, "style-demo-stage", ">API<"].map((text) =>
-        ["assert", [".includes?", "html", `|${text}`], `|Component page ${id} is missing ${text}`])]);
+        ["assert", [".includes?", "html", `|${text}`], `|Component page ${id} is missing ${text}`]),
+      ...noteChecks]);
   }
-  // Component pages and API tables must cover every component and match respo-ui.schema.
-  const componentDocs = literalList(queryDef("respo-ui.comp.component-docs/component-docs").code[2]).map(constructorFields);
   const docIds = componentDocs.map((doc) => stringValue(doc[":id"]));
   assert.deepEqual(docIds, componentIds, "respo-ui.comp.component-docs/component-docs must list every component in sidebar order");
   // The sidenav and pager both read component-docs, so its groups must appear in component-groups order.
