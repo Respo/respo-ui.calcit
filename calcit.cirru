@@ -1855,6 +1855,7 @@
           :code $ quote $ defstruct ComponentDoc (:id String) (:title String) (:group String) (:signature String) (:summary String)
             :args $ List respo-ui.comp.component-docs/ArgDoc
             :structs $ List String
+            :direct-options? $ Option Bool
           :examples $ []
           :schema $ quote StructDef
         'FieldDoc $ %{} 'CodeEntry (:doc "|One field of an options struct.")
@@ -1895,7 +1896,7 @@
                 , :structs $ [] |FieldOptions
               ComponentDoc :id |tabs :title |Tabs :group |navigation :signature "|comp-tabs options tabs on-route" :summary "|Horizontal or vertical tabs. The selected tab is controlled; clicks call the route callback." :args
                 [] (ArgDoc :name |options :note "|TabsOptions, passed first.") (ArgDoc :name |tabs :note "|A list of TabRoute values.") (ArgDoc :name |on-route :note "|Called with the clicked TabRoute and d!.")
-                , :structs $ [] |TabsOptions
+                , :structs ([] |TabsOptions) :direct-options? $ Some true
               ComponentDoc :id |breadcrumb :title |Breadcrumb :group |navigation :signature "|comp-breadcrumb items options" :summary "|A trail of links ending with the current page." :args
                 [] $ ArgDoc :name |items :note "|A list of BreadcrumbItem. The last one is the current page."
                 , :structs $ [] |BreadcrumbOptions |BreadcrumbItem
@@ -1939,7 +1940,7 @@
                   ArgDoc :name |kind :note "|:info, :success, :warning, :error, or any other tag for neutral."
                   ArgDoc :name |content :note "|Tag text."
                 , :structs $ [] |ButtonOptions
-              ComponentDoc :id |attributes :title |Attributes :group |data :signature "|comp-attributes options" :summary "|Responsive grid of label/value pairs; an item may span several columns." :args ([]) :structs $ [] |AttributesOptions
+              ComponentDoc :id |attributes :title |Attributes :group |data :signature "|comp-attributes options" :summary "|Responsive grid of label/value pairs; an item may span several columns." :args ([]) :structs ([] |AttributesOptions) :direct-options? $ Some true
               ComponentDoc :id |divider :title |Divider :group |data :signature "|comp-divider options" :summary "|Horizontal rule, or a vertical one between inline items." :args ([]) :structs $ [] |DividerOptions
               ComponentDoc :id |time :title |Time :group |data :signature "|comp-time time" :summary "|Parsed with dayjs. Today's times show clock time, other days show the date." :args
                 [] $ ArgDoc :name |time :note "|A time string that dayjs can parse."
@@ -2194,6 +2195,31 @@
                 (:none) &unit
           :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
+        'options-note $ %{} 'CodeEntry
+          :doc "|API note describing how to pass options for a component page."
+          :code $ quote $ defn options-note (doc)
+            let
+                struct-name $ match (first doc.:structs)
+                  (:some s) s
+                  (:none) |Struct
+                direct? $ match doc.:direct-options?
+                  (:some v) v
+                  (:none) false
+              if direct?
+                str "|Pass " struct-name "| directly (not wrapped in Option). Fields marked required must be passed; omitted Option fields default to None."
+                str "|Pass options as None or (Some (" struct-name "| ...)). Omitted Option fields default to None; fields marked required must be passed."
+          :examples $ []
+          :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> String)
+          :tests $ [] $ %{} 'TestEntry (:name |direct-and-option-wrapped-notes)
+            :code $ quote $ do
+              let
+                  tabs-doc $ respo-ui.comp.component-docs/ComponentDoc :id |tabs :title |Tabs :group |navigation :signature "|comp-tabs options tabs on-route" :summary |Tabs :args ([]) :structs ([] |TabsOptions) :direct-options? $ Some true
+                  attrs-doc $ respo-ui.comp.component-docs/ComponentDoc :id |attributes :title |Attributes :group |data :signature "|comp-attributes options" :summary |Attributes :args ([]) :structs ([] |AttributesOptions) :direct-options? $ Some true
+                  btn-doc $ respo-ui.comp.component-docs/ComponentDoc :id |button :title |Button :group |form :signature "|comp-button content options" :summary |Button :args ([]) :structs $ [] |ButtonOptions
+                assert= (options-note tabs-doc) "|Pass TabsOptions directly (not wrapped in Option). Fields marked required must be passed; omitted Option fields default to None."
+                assert= (options-note attrs-doc) "|Pass AttributesOptions directly (not wrapped in Option). Fields marked required must be passed; omitted Option fields default to None."
+                assert= (options-note btn-doc) "|Pass options as None or (Some (ButtonOptions ...)). Omitted Option fields default to None; fields marked required must be passed."
+            :tags $ #{} :unit
         'render-api $ %{} 'CodeEntry
           :doc "|Signature, positional arguments and one table per options or item struct."
           :code $ quote $ defn render-api (doc)
@@ -2226,7 +2252,7 @@
                 not $ empty? doc.:structs
                 div
                   {} $ :class-name style-options-note
-                  <> "|Pass options as (Option :none) or (Option :some (Struct ...)). Every field is optional unless marked required."
+                  <> $ options-note doc
                 span $ {}
               list-> ({})
                 map doc.:structs $ fn (name)
