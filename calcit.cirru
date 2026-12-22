@@ -3,25 +3,22 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |respo-ui
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'respo-ui.main/main!) (:mode :js) (:reload-fn 'respo-ui.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'respo-ui.main/main!) (:mode :js) (:reload-fn 'respo-ui.main/reload!) (:target :browser)
       :modules $ [] |respo-router.calcit/ |respo.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'respo-ui.schema/Op
   :files $ {}
     'respo-ui.comp $ %{} 'FileEntry
       :defs $ {}
-        'DayjsFactoryHost $ %{} 'CodeEntry (:doc |)
+        'DayjsFactoryHost $ %{} 'CodeEntry
           :code $ quote $ deftrait DayjsFactoryHost
             .extend! $ Fn respo-ui.comp/DayjsFactoryHost JsObject $ -> Unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object)
             :names $ {} $ :extend! |extend
           :schema $ quote Trait
-        'DayjsHost $ %{} 'CodeEntry (:doc |)
+        'DayjsHost $ %{} 'CodeEntry
           :code $ quote $ deftrait DayjsHost
             .format $ Fn respo-ui.comp/DayjsHost String $ -> String
             .is-today? $ Fn respo-ui.comp/DayjsHost $ -> Bool
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object)
             :names $ {} (:format |format) (:is-today? |isToday)
           :schema $ quote Trait
@@ -1065,38 +1062,33 @@
               assert= true $ .includes? html |style-tooltip-bottom
               assert= false $ .includes? top |style-tooltip-bottom
             :tags $ #{} :js-only
-        'copy-handler $ %{} 'CodeEntry (:doc |)
+        'copy-handler $ %{} 'CodeEntry
           :code $ quote $ defn copy-handler (code)
             let
                 copy-fn $ js-cast copy! $ Fn String (-> Unit) (:features :js-ffi)
               fn (e d!) (copy-fn code) &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :js-ffi)
-        'css-item-label $ %{} 'CodeEntry (:doc |)
+        'css-item-label $ %{} 'CodeEntry
           :code $ quote $ defstyle css-item-label
             {} $ |$0 $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:line-height tokens/leading-normal) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'css-placeholder $ %{} 'CodeEntry (:doc |)
+        'css-placeholder $ %{} 'CodeEntry
           :code $ quote $ defstyle css-placeholder
             {} $ |$0 $ ui/merge-styles ui/center
               {} (:padding tokens/space-4) (:font-size tokens/text-sm) (:font-style |italic) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'css-snippet $ %{} 'CodeEntry (:doc |)
+        'css-snippet $ %{} 'CodeEntry
           :code $ quote $ defstyle css-snippet
             {}
               |& $ {} (:position :relative) (:margin 0) (:padding "|8px 36px 8px 12px") (:border-radius tokens/radius-md) (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:white-space :pre) (:overflow-x :auto) (:color tokens/color-text) (:background-color tokens/color-surface-subtle)
                 :border $ str "|1px solid " tokens/color-border
               "|& > pre" $ {} $ :margin 0
-          :examples $ []
           :schema $ quote String
-        'css-tab $ %{} 'CodeEntry (:doc |)
+        'css-tab $ %{} 'CodeEntry
           :code $ quote $ defstyle css-tab
             {}
               |$0 $ {} (:padding "|0 12px") (:border-radius tokens/radius-sm) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:line-height tokens/control-md) (:color tokens/color-text-secondary) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
               |$0:hover $ {} (:color tokens/color-text) (:background-color tokens/color-surface-subtle)
-          :examples $ []
           :schema $ quote String
         'effect-dataset-text $ %{} 'CodeEntry
           :doc "|Respo does not support dataset from attribute, write with effect"
@@ -1104,9 +1096,8 @@
             when
               or (= action :update) (= action :mount)
               browser/element-data-set! (respo-browser/host-element el) |text text
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-tab-highlight $ %{} 'CodeEntry (:doc |)
+        'effect-tab-highlight $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-tab-highlight (selected vertical?) (action el at?)
             when
               or (= action :mount) (= action :update)
@@ -1130,9 +1121,8 @@
                   when (not vertical?)
                     if (.some? cursor)
                       browser/element-set-style! (.unwrap cursor) |width |0px
-          :examples $ []
           :schema $ quote $ Fn Value Bool (-> respo.schema/Effect) (:generics Value) (:features :js-ffi)
-        'format-time-mark $ %{} 'CodeEntry (:doc |)
+        'format-time-mark $ %{} 'CodeEntry
           :code $ quote $ defn format-time-mark (time)
             let
                 factory $ js-cast dayjs 'DayjsFactoryHost
@@ -1143,7 +1133,6 @@
               if (now.is-today?)
                 str "|Today " $ now.format |HH:mm
                 now.format "|MM-DD ddd"
-          :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'input-handler $ %{} 'CodeEntry
           :doc "|Optional event handler for comp-input and comp-textarea: :on-change gets the text value, otherwise the raw :on-input handler is used; none when neither is set."
@@ -1170,7 +1159,6 @@
                         , d!
                   (:none) o.:on-input
               (:none) None
-          :examples $ []
           :schema $ quote $ Fn
             Option $ schema/InputOptions Op
             -> $ Option $ Fn respo.schema/RespoEvent
@@ -1178,7 +1166,7 @@
               -> Unit
             :generics Op
             :features :js-ffi
-        'literal? $ %{} 'CodeEntry (:doc |)
+        'literal? $ %{} 'CodeEntry
           :code $ quote $ defn literal? (v)
             match v
               (String _) true
@@ -1186,7 +1174,6 @@
               (Number _) true
               (Bool _) true
               _ false
-          :examples $ []
           :schema $ quote $ Fn schema/Content (-> Bool)
         'pagination-pages $ %{} 'CodeEntry
           :doc "|Page numbers shown by comp-pagination for a 1-based page, the total page count, and how many siblings sit beside the current page. 0 marks a collapsed gap."
@@ -1241,7 +1228,6 @@
                 <> $ str b
               (Element e) e
               (Component c) c
-          :examples $ []
           :schema $ quote $ Fn schema/Content (-> schema/ContentNode)
           :tests $ [] $ %{} 'TestEntry (:name |renders-scalars-and-keeps-nodes)
             :code $ quote $ let
@@ -1287,7 +1273,7 @@
                     :attrs node
                 (Component node) (assert |scalar-must-render-as-element false)
             :tags $ #{} :unit
-        'render-page-button $ %{} 'CodeEntry (:doc |)
+        'render-page-button $ %{} 'CodeEntry
           :code $ quote $ defn render-page-button (page total target text label options)
             let
                 current? $ and (= target page)
@@ -1311,7 +1297,6 @@
                 if current?
                   {} $ :aria-current |page
                   {}
-          :examples $ []
           :schema $ quote $ Fn Number Number Number String String
             Option $ schema/PaginationOptions Op
             -> respo.schema/Element
@@ -1321,301 +1306,248 @@
               assert= "|<button aria-label=\"Two\" class=\"style-pagination-item__respo-ui_comp\" type=\"button\">2</button>" $ respo.render.html/make-string $ render-page-button 1 3 2 |2 |Two None
               assert= "|<button aria-current=\"page\" aria-label=\"Two\" class=\"style-pagination-item__respo-ui_comp style-pagination-current__respo-ui_comp\" type=\"button\">2</button>" $ respo.render.html/make-string $ render-page-button 2 3 2 |2 |Two None
             :tags $ #{} :js-only
-        'style-alert $ %{} 'CodeEntry (:doc |)
+        'style-alert $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert
             {} $ |& $ {} (:padding "|10px 12px") (:border "|1px solid transparent") (:border-radius tokens/radius-lg) (:font-size tokens/text-md) (:line-height tokens/leading-normal)
-          :examples $ []
           :schema $ quote String
-        'style-alert-error $ %{} 'CodeEntry (:doc |)
+        'style-alert-error $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert-error
             {} $ |& $ {} (:color tokens/color-danger-text) (:background-color tokens/color-danger-soft) (:border-color tokens/color-danger-border)
-          :examples $ []
           :schema $ quote String
-        'style-alert-info $ %{} 'CodeEntry (:doc |)
+        'style-alert-info $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert-info
             {} $ |& $ {} (:color tokens/color-info-text) (:background-color tokens/color-info-soft) (:border-color tokens/color-info-border)
-          :examples $ []
           :schema $ quote String
-        'style-alert-success $ %{} 'CodeEntry (:doc |)
+        'style-alert-success $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert-success
             {} $ |& $ {} (:color tokens/color-success-text) (:background-color tokens/color-success-soft) (:border-color tokens/color-success-border)
-          :examples $ []
           :schema $ quote String
-        'style-alert-warning $ %{} 'CodeEntry (:doc |)
+        'style-alert-warning $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert-warning
             {} $ |& $ {} (:color tokens/color-warning-text) (:background-color tokens/color-warning-soft) (:border-color tokens/color-warning-border)
-          :examples $ []
           :schema $ quote String
-        'style-attributes-title $ %{} 'CodeEntry (:doc |)
+        'style-attributes-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-attributes-title
             {} $ |$0 $ {} (:margin-bottom tokens/space-2) (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-avatar $ %{} 'CodeEntry (:doc |)
+        'style-avatar $ %{} 'CodeEntry
           :code $ quote $ defstyle style-avatar
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:flex-shrink |0) (:width tokens/control-md) (:height tokens/control-md) (:overflow :hidden) (:border-radius tokens/radius-full) (:font-family tokens/font-sans) (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:text-transform :uppercase) (:color tokens/color-primary-active) (:background-color tokens/color-primary-soft)
               :box-shadow $ str "|inset 0 0 0 1px " tokens/color-primary-border
-          :examples $ []
           :schema $ quote String
-        'style-avatar-image $ %{} 'CodeEntry (:doc |)
+        'style-avatar-image $ %{} 'CodeEntry
           :code $ quote $ defstyle style-avatar-image
             {} $ |& $ {} (:width |100%) (:height |100%) (:object-fit :cover)
-          :examples $ []
           :schema $ quote String
-        'style-avatar-large $ %{} 'CodeEntry (:doc |)
+        'style-avatar-large $ %{} 'CodeEntry
           :code $ quote $ defstyle style-avatar-large
             {} $ |& $ {} (:width tokens/control-lg) (:height tokens/control-lg) (:font-size tokens/text-md)
-          :examples $ []
           :schema $ quote String
-        'style-avatar-small $ %{} 'CodeEntry (:doc |)
+        'style-avatar-small $ %{} 'CodeEntry
           :code $ quote $ defstyle style-avatar-small
             {} $ |& $ {} (:width tokens/control-sm) (:height tokens/control-sm) (:font-size |10px)
-          :examples $ []
           :schema $ quote String
-        'style-badge $ %{} 'CodeEntry (:doc |)
+        'style-badge $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:box-sizing :border-box) (:min-width tokens/space-5) (:height tokens/space-5) (:padding "|0 6px") (:border-radius tokens/radius-full) (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:line-height |1) (:white-space :nowrap) (:color tokens/color-text-secondary) (:background-color tokens/color-surface-muted)
-          :examples $ []
           :schema $ quote String
-        'style-badge-dot $ %{} 'CodeEntry (:doc |)
+        'style-badge-dot $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge-dot
             {} $ |& $ {} (:min-width tokens/space-2) (:width tokens/space-2) (:height tokens/space-2) (:padding 0) (:border-radius tokens/radius-full)
-          :examples $ []
           :schema $ quote String
-        'style-badge-error $ %{} 'CodeEntry (:doc |)
+        'style-badge-error $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge-error
             {} $ |& $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-danger)
-          :examples $ []
           :schema $ quote String
-        'style-badge-info $ %{} 'CodeEntry (:doc |)
+        'style-badge-info $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge-info
             {} $ |& $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-info)
-          :examples $ []
           :schema $ quote String
-        'style-badge-success $ %{} 'CodeEntry (:doc |)
+        'style-badge-success $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge-success
             {} $ |& $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-success)
-          :examples $ []
           :schema $ quote String
-        'style-badge-warning $ %{} 'CodeEntry (:doc |)
+        'style-badge-warning $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge-warning
             {} $ |& $ {} (:color tokens/color-warning-text) (:background-color tokens/color-warning)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb
             {} $ |& $ {} (:font-size tokens/text-md) (:line-height tokens/leading-normal)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb-current $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb-current $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb-current
             {} $ |& $ {} (:font-weight tokens/weight-medium) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb-item $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb-item
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-1-5) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb-link $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb-link $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb-link
             {}
               |& $ {} (:color :inherit) (:text-decoration :none) (:border-radius tokens/radius-sm) (:transition tokens/transition-colors)
               |&:hover $ {} (:color tokens/color-primary) (:text-decoration :underline)
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb-list $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb-list $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb-list
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-1-5) (:margin 0) (:padding 0) (:list-style :none)
-          :examples $ []
           :schema $ quote String
-        'style-breadcrumb-separator $ %{} 'CodeEntry (:doc |)
+        'style-breadcrumb-separator $ %{} 'CodeEntry
           :code $ quote $ defstyle style-breadcrumb-separator
             {} $ |& $ {} (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-card $ %{} 'CodeEntry (:doc |)
+        'style-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card
             {} $ |& $ {} (:overflow :hidden) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:box-shadow tokens/shadow-xs)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-card-body $ %{} 'CodeEntry (:doc |)
+        'style-card-body $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-body
             {} $ |& $ {} (:padding tokens/space-4) (:font-size tokens/text-md) (:line-height tokens/leading-normal)
-          :examples $ []
           :schema $ quote String
-        'style-card-footer $ %{} 'CodeEntry (:doc |)
+        'style-card-footer $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-footer
             {} $ |& $ {} (:padding "|10px 16px") (:background-color tokens/color-surface-subtle)
               :border-top $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-card-title $ %{} 'CodeEntry (:doc |)
+        'style-card-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-title
             {} $ |& $ {} (:padding "|12px 16px") (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
               :border-bottom $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-catoptric $ %{} 'CodeEntry (:doc |)
+        'style-catoptric $ %{} 'CodeEntry
           :code $ quote $ defstyle style-catoptric
             {} $ |&::before $ {} (:content "|attr(data-text)")
-          :examples $ []
           :schema $ quote String
-        'style-close $ %{} 'CodeEntry (:doc |)
+        'style-close $ %{} 'CodeEntry
           :code $ quote $ defstyle style-close
             {}
               |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:font-size tokens/text-md) (:line-height |1) (:color tokens/color-text-muted) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
               |&:hover $ {} (:color tokens/color-text) (:background-color tokens/color-surface-muted)
               |&:active $ {} (:color tokens/color-danger-text) (:background-color tokens/color-danger-soft)
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
-          :examples $ []
           :schema $ quote String
-        'style-collapse $ %{} 'CodeEntry (:doc |)
+        'style-collapse $ %{} 'CodeEntry
           :code $ quote $ defstyle style-collapse
             {} $ |& $ {} (:overflow :hidden) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-collapse-body $ %{} 'CodeEntry (:doc |)
+        'style-collapse-body $ %{} 'CodeEntry
           :code $ quote $ defstyle style-collapse-body
             {} $ |& $ {} (:padding "|0 16px 12px") (:font-size tokens/text-md) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-collapse-summary $ %{} 'CodeEntry (:doc |)
+        'style-collapse-summary $ %{} 'CodeEntry
           :code $ quote $ defstyle style-collapse-summary
             {}
               |& $ {} (:padding "|10px 16px") (:font-size tokens/text-md) (:font-weight tokens/weight-medium) (:line-height tokens/leading-normal) (:cursor :pointer) (:list-style-position :inside) (:transition tokens/transition-colors)
               |&:hover $ {} $ :background-color tokens/color-surface-subtle
               |&:focus-visible $ {} (:outline :none)
                 :box-shadow $ str "|inset " tokens/focus-ring
-          :examples $ []
           :schema $ quote String
-        'style-control-disabled $ %{} 'CodeEntry (:doc |)
+        'style-control-disabled $ %{} 'CodeEntry
           :code $ quote $ defstyle style-control-disabled
             {} $ |& $ {} (:opacity |0.5) (:cursor :not-allowed)
-          :examples $ []
           :schema $ quote String
-        'style-copy-container $ %{} 'CodeEntry (:doc |)
+        'style-copy-container $ %{} 'CodeEntry
           :code $ quote $ defstyle style-copy-container
             {}
               |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:cursor :pointer) (:transition tokens/transition-colors)
               |&:hover $ {} $ :background-color tokens/color-surface-muted
-          :examples $ []
           :schema $ quote String
-        'style-copy-outline $ %{} 'CodeEntry (:doc |)
+        'style-copy-outline $ %{} 'CodeEntry
           :code $ quote $ defstyle style-copy-outline
             {}
               |& $ {} (:position :relative) (:width tokens/space-3) (:height tokens/space-3) (:border-radius |2px) (:cursor :pointer)
                 :border $ str "|1.5px solid " tokens/color-text-muted
                 :outline $ str "|1px solid " tokens/color-surface
               |&:active $ {} $ :border-color tokens/color-text
-          :examples $ []
           :schema $ quote String
-        'style-copy-wrapper $ %{} 'CodeEntry (:doc |)
+        'style-copy-wrapper $ %{} 'CodeEntry
           :code $ quote $ defstyle style-copy-wrapper
             {} $ |& $ {} (:position :absolute) (:top tokens/space-1) (:right tokens/space-1)
-          :examples $ []
           :schema $ quote String
-        'style-divider $ %{} 'CodeEntry (:doc |)
+        'style-divider $ %{} 'CodeEntry
           :code $ quote $ defstyle style-divider
             {} $ |& $ {} (:width |100%) (:height |1px) (:margin "|12px 0") (:background-color tokens/color-border)
-          :examples $ []
           :schema $ quote String
-        'style-divider-vertical $ %{} 'CodeEntry (:doc |)
+        'style-divider-vertical $ %{} 'CodeEntry
           :code $ quote $ defstyle style-divider-vertical
             {} $ |& $ {} (:display :inline-block) (:width |1px) (:height |1em) (:margin "|0 12px") (:vertical-align :middle) (:background-color tokens/color-border)
-          :examples $ []
           :schema $ quote String
-        'style-empty $ %{} 'CodeEntry (:doc |)
+        'style-empty $ %{} 'CodeEntry
           :code $ quote $ defstyle style-empty
             {} $ |& $ {} (:display :flex) (:flex-direction :column) (:align-items :center) (:justify-content :center) (:min-height |160px) (:padding tokens/space-6) (:border-radius tokens/radius-lg) (:text-align :center) (:background-color tokens/color-surface-subtle)
               :border $ str "|1px dashed " tokens/color-border-strong
-          :examples $ []
           :schema $ quote String
-        'style-empty-description $ %{} 'CodeEntry (:doc |)
+        'style-empty-description $ %{} 'CodeEntry
           :code $ quote $ defstyle style-empty-description
             {} $ |& $ {} (:margin-top tokens/space-1) (:margin-bottom tokens/space-3) (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-empty-icon $ %{} 'CodeEntry (:doc |)
+        'style-empty-icon $ %{} 'CodeEntry
           :code $ quote $ defstyle style-empty-icon
             {} $ |& $ {} (:margin-bottom tokens/space-3) (:font-size tokens/text-3xl) (:line-height |1) (:color tokens/color-text-disabled)
-          :examples $ []
           :schema $ quote String
-        'style-empty-title $ %{} 'CodeEntry (:doc |)
+        'style-empty-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-empty-title
             {} $ |& $ {} (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-field $ %{} 'CodeEntry (:doc |)
+        'style-field $ %{} 'CodeEntry
           :code $ quote $ defstyle style-field
             {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-1-5)
-          :examples $ []
           :schema $ quote String
-        'style-field-description $ %{} 'CodeEntry (:doc |)
+        'style-field-description $ %{} 'CodeEntry
           :code $ quote $ defstyle style-field-description
             {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-field-error $ %{} 'CodeEntry (:doc |)
+        'style-field-error $ %{} 'CodeEntry
           :code $ quote $ defstyle style-field-error
             {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-danger-text)
-          :examples $ []
           :schema $ quote String
-        'style-field-label $ %{} 'CodeEntry (:doc |)
+        'style-field-label $ %{} 'CodeEntry
           :code $ quote $ defstyle style-field-label
             {} $ |& $ {} (:font-size tokens/text-sm) (:font-weight tokens/weight-medium) (:line-height tokens/leading-normal) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-field-required $ %{} 'CodeEntry (:doc |)
+        'style-field-required $ %{} 'CodeEntry
           :code $ quote $ defstyle style-field-required
             {} $ |& $ {} (:margin-left tokens/space-1) (:color tokens/color-danger-text)
-          :examples $ []
           :schema $ quote String
-        'style-item $ %{} 'CodeEntry (:doc |)
+        'style-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-item
             {}
               |$0 $ {} (:min-height |72px) (:padding tokens/space-2) (:border-radius tokens/radius-md) (:background-color tokens/color-surface-subtle) (:transition tokens/transition-colors)
               |$0:hover $ {} (:background-color tokens/color-surface) (:box-shadow tokens/shadow-sm)
-          :examples $ []
           :schema $ quote String
-        'style-kbd $ %{} 'CodeEntry (:doc |)
+        'style-kbd $ %{} 'CodeEntry
           :code $ quote $ defstyle style-kbd
             {} $ |& $ {} (:display :inline-block) (:min-width tokens/space-5) (:padding "|1px 6px") (:border-radius tokens/radius-sm) (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:text-align :center) (:color tokens/color-text) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border-strong
               :box-shadow $ str "|inset 0 -1px 0 " tokens/color-border-strong
-          :examples $ []
           :schema $ quote String
-        'style-kbd-group $ %{} 'CodeEntry (:doc |)
+        'style-kbd-group $ %{} 'CodeEntry
           :code $ quote $ defstyle style-kbd-group
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-1)
-          :examples $ []
           :schema $ quote String
-        'style-kbd-plus $ %{} 'CodeEntry (:doc |)
+        'style-kbd-plus $ %{} 'CodeEntry
           :code $ quote $ defstyle style-kbd-plus
             {} $ |& $ {} (:margin-right tokens/space-1) (:font-size tokens/text-xs) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-pagination $ %{} 'CodeEntry (:doc |)
+        'style-pagination $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pagination
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-1)
-          :examples $ []
           :schema $ quote String
-        'style-pagination-current $ %{} 'CodeEntry (:doc |)
+        'style-pagination-current $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pagination-current
             {}
               |&& $ {} (:cursor :default) (:color tokens/color-text-inverse) (:background-color tokens/color-primary) (:border-color tokens/color-primary)
               "|&&:hover:not(:disabled)" $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-primary-hover)
-          :examples $ []
           :schema $ quote String
-        'style-pagination-gap $ %{} 'CodeEntry (:doc |)
+        'style-pagination-gap $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pagination-gap
             {} $ |& $ {} (:min-width tokens/control-sm) (:text-align :center) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-pagination-item $ %{} 'CodeEntry (:doc |)
+        'style-pagination-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pagination-item
             {}
               |& $ {} (:box-sizing :border-box) (:min-width tokens/control-md) (:height tokens/control-md) (:padding "|0 8px") (:border-radius tokens/radius-md) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:color tokens/color-text) (:background-color tokens/color-surface) (:cursor :pointer) (:transition tokens/transition-colors)
@@ -1623,47 +1555,39 @@
               "|&:hover:not(:disabled)" $ {} (:color tokens/color-primary) (:border-color tokens/color-primary)
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
               |&:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted) (:border-color tokens/color-border)
-          :examples $ []
           :schema $ quote String
-        'style-progress $ %{} 'CodeEntry (:doc |)
+        'style-progress $ %{} 'CodeEntry
           :code $ quote $ defstyle style-progress
             {} $ |& $ {} (:width |100%) (:height tokens/space-2) (:overflow :hidden) (:border-radius tokens/radius-full) (:background-color tokens/color-surface-muted)
-          :examples $ []
           :schema $ quote String
-        'style-progress-value $ %{} 'CodeEntry (:doc |)
+        'style-progress-value $ %{} 'CodeEntry
           :code $ quote $ defstyle style-progress-value
             {} $ |& $ {} (:height |100%) (:border-radius |inherit) (:background-color tokens/color-primary)
               :transition $ str "|width " tokens/duration-normal "| " tokens/ease
-          :examples $ []
           :schema $ quote String
-        'style-radio-group $ %{} 'CodeEntry (:doc |)
+        'style-radio-group $ %{} 'CodeEntry
           :code $ quote $ defstyle style-radio-group
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap "|8px 16px")
-          :examples $ []
           :schema $ quote String
-        'style-radio-group-vertical $ %{} 'CodeEntry (:doc |)
+        'style-radio-group-vertical $ %{} 'CodeEntry
           :code $ quote $ defstyle style-radio-group-vertical
             {} $ |& $ {} (:flex-direction :column) (:align-items :flex-start) (:gap tokens/space-2)
-          :examples $ []
           :schema $ quote String
-        'style-radio-input $ %{} 'CodeEntry (:doc |)
+        'style-radio-input $ %{} 'CodeEntry
           :code $ quote $ defstyle style-radio-input
             {}
               |& $ {} (:margin 0) (:width tokens/space-4) (:height tokens/space-4) (:cursor :inherit) (:accent-color tokens/color-primary)
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring) (:border-radius tokens/radius-full)
-          :examples $ []
           :schema $ quote String
-        'style-radio-item $ %{} 'CodeEntry (:doc |)
+        'style-radio-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-radio-item
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:font-size tokens/text-md) (:line-height tokens/leading-normal) (:cursor :pointer)
-          :examples $ []
           :schema $ quote String
-        'style-selected-tab $ %{} 'CodeEntry (:doc |)
+        'style-selected-tab $ %{} 'CodeEntry
           :code $ quote $ defstyle style-selected-tab
             {} $ |&& $ {} (:color tokens/color-primary) (:font-weight tokens/weight-medium)
-          :examples $ []
           :schema $ quote String
-        'style-skeleton $ %{} 'CodeEntry (:doc |)
+        'style-skeleton $ %{} 'CodeEntry
           :code $ quote $ defstyle style-skeleton
             {}
               |& $ {} (:display :block) (:background-color tokens/color-surface-muted)
@@ -1671,184 +1595,154 @@
               "|@keyframes respo-ui-skeleton" $ {}
                 |from $ {} $ :opacity 0.45
                 |to $ {} $ :opacity 1
-          :examples $ []
           :schema $ quote String
-        'style-skeleton-circle $ %{} 'CodeEntry (:doc |)
+        'style-skeleton-circle $ %{} 'CodeEntry
           :code $ quote $ defstyle style-skeleton-circle
             {} $ |& $ {} (:width tokens/control-md) (:height tokens/control-md) (:border-radius tokens/radius-full)
-          :examples $ []
           :schema $ quote String
-        'style-skeleton-text $ %{} 'CodeEntry (:doc |)
+        'style-skeleton-text $ %{} 'CodeEntry
           :code $ quote $ defstyle style-skeleton-text
             {} $ |& $ {} (:width |100%) (:height tokens/space-3) (:border-radius tokens/radius-sm)
-          :examples $ []
           :schema $ quote String
-        'style-spinner $ %{} 'CodeEntry (:doc |)
+        'style-spinner $ %{} 'CodeEntry
           :code $ quote $ defstyle style-spinner
             {}
               |& $ {} (:display :inline-block) (:box-sizing :border-box) (:width tokens/space-4) (:height tokens/space-4) (:border-radius tokens/radius-full) (:vertical-align :middle) (:border-width |2px) (:border-style :solid) (:animation "|respo-ui-spin 700ms linear infinite")
                 :border-color $ str tokens/color-primary "| " tokens/color-primary-border "| " tokens/color-primary-border "| " tokens/color-primary-border
               "|@keyframes respo-ui-spin" $ {} $ |to
                 {} $ :transform "|rotate(360deg)"
-          :examples $ []
           :schema $ quote String
-        'style-step $ %{} 'CodeEntry (:doc |)
+        'style-step $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step
             {} $ |& $ {} (:display :flex) (:align-items :flex-start) (:gap tokens/space-2) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-step-current $ %{} 'CodeEntry (:doc |)
+        'style-step-current $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-current
             {} $ |& $ {} (:font-weight tokens/weight-medium) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-step-description $ %{} 'CodeEntry (:doc |)
+        'style-step-description $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-description
             {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:font-weight tokens/weight-regular) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-step-marker $ %{} 'CodeEntry (:doc |)
+        'style-step-marker $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-marker
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:flex-shrink |0) (:box-sizing :border-box) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-full) (:font-size tokens/text-xs) (:color tokens/color-text-secondary) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border-strong
-          :examples $ []
           :schema $ quote String
-        'style-step-marker-current $ %{} 'CodeEntry (:doc |)
+        'style-step-marker-current $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-marker-current
             {} $ |& $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-primary) (:border-color tokens/color-primary)
-          :examples $ []
           :schema $ quote String
-        'style-step-marker-done $ %{} 'CodeEntry (:doc |)
+        'style-step-marker-done $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-marker-done
             {} $ |& $ {} (:color tokens/color-primary-active) (:background-color tokens/color-primary-soft) (:border-color tokens/color-primary)
-          :examples $ []
           :schema $ quote String
-        'style-step-title $ %{} 'CodeEntry (:doc |)
+        'style-step-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step-title
             {} $ |& $ {} (:font-size tokens/text-md) (:line-height tokens/control-sm)
-          :examples $ []
           :schema $ quote String
-        'style-steps $ %{} 'CodeEntry (:doc |)
+        'style-steps $ %{} 'CodeEntry
           :code $ quote $ defstyle style-steps
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:gap "|12px 24px") (:margin 0) (:padding 0) (:list-style :none)
-          :examples $ []
           :schema $ quote String
-        'style-steps-vertical $ %{} 'CodeEntry (:doc |)
+        'style-steps-vertical $ %{} 'CodeEntry
           :code $ quote $ defstyle style-steps-vertical
             {} $ |& $ {} (:flex-direction :column) (:gap tokens/space-4)
-          :examples $ []
           :schema $ quote String
-        'style-switch-input $ %{} 'CodeEntry (:doc |)
+        'style-switch-input $ %{} 'CodeEntry
           :code $ quote $ defstyle style-switch-input
             {} $ |& $ {} (:position :absolute) (:top 0) (:left 0) (:width |1px) (:height |1px) (:margin 0) (:opacity 0) (:pointer-events :none)
-          :examples $ []
           :schema $ quote String
-        'style-switch-label $ %{} 'CodeEntry (:doc |)
+        'style-switch-label $ %{} 'CodeEntry
           :code $ quote $ defstyle style-switch-label
             {}
               |& $ {} (:position :relative) (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:font-size tokens/text-md) (:cursor :pointer) (:user-select :none)
               "|& > input:focus-visible + span" $ {} $ :box-shadow tokens/focus-ring
-          :examples $ []
           :schema $ quote String
-        'style-switch-track $ %{} 'CodeEntry (:doc |)
+        'style-switch-track $ %{} 'CodeEntry
           :code $ quote $ defstyle style-switch-track
             {}
               |& $ {} (:position :relative) (:display :inline-block) (:flex-shrink 0) (:width |36px) (:height tokens/space-5) (:border-radius tokens/radius-full) (:background-color tokens/color-border-strong)
                 :transition $ str "|background-color " tokens/duration-fast "| " tokens/ease
               |&::after $ {} (:content "|\"\"") (:position :absolute) (:top |2px) (:left |2px) (:width tokens/space-4) (:height tokens/space-4) (:border-radius tokens/radius-full) (:background-color tokens/color-surface) (:box-shadow tokens/shadow-sm)
                 :transition $ str "|transform " tokens/duration-fast "| " tokens/ease
-          :examples $ []
           :schema $ quote String
-        'style-switch-track-checked $ %{} 'CodeEntry (:doc |)
+        'style-switch-track-checked $ %{} 'CodeEntry
           :code $ quote $ defstyle style-switch-track-checked
             {}
               |& $ {} $ :background-color tokens/color-primary
               |&::after $ {} $ :transform "|translateX(16px)"
-          :examples $ []
           :schema $ quote String
-        'style-tab-highlight $ %{} 'CodeEntry (:doc |)
+        'style-tab-highlight $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tab-highlight
             {} $ |& $ {} (:position :absolute) (:bottom 0) (:left 0) (:min-width 0) (:height |2px) (:border-radius |2px) (:background-color tokens/color-primary)
               :transition $ str "|left " tokens/duration-normal "| " tokens/ease "|, width " tokens/duration-normal "| " tokens/ease "|, top " tokens/duration-normal "| " tokens/ease "|, height " tokens/duration-normal "| " tokens/ease
-          :examples $ []
           :schema $ quote String
-        'style-tab-vertical-highlight $ %{} 'CodeEntry (:doc |)
+        'style-tab-vertical-highlight $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tab-vertical-highlight
             {} $ |div& $ {} (:width |2px) (:left 0)
-          :examples $ []
           :schema $ quote String
-        'style-tabs $ %{} 'CodeEntry (:doc |)
+        'style-tabs $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tabs
             {} $ |& $ {} (:position :relative)
-          :examples $ []
           :schema $ quote String
-        'style-tag $ %{} 'CodeEntry (:doc |)
+        'style-tag $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tag
             {} $ |& $ {} (:display :inline-block) (:box-sizing :border-box) (:height tokens/space-5) (:padding "|0 8px") (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:line-height |18px) (:color tokens/color-text-secondary) (:background-color tokens/color-surface-muted) (:cursor :default)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-tag-error $ %{} 'CodeEntry (:doc |)
+        'style-tag-error $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tag-error
             {} $ |&& $ {} (:color tokens/color-danger-text) (:background-color tokens/color-danger-soft) (:border-color tokens/color-danger-border)
-          :examples $ []
           :schema $ quote String
-        'style-tag-info $ %{} 'CodeEntry (:doc |)
+        'style-tag-info $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tag-info
             {} $ |&& $ {} (:color tokens/color-info-text) (:background-color tokens/color-info-soft) (:border-color tokens/color-info-border)
-          :examples $ []
           :schema $ quote String
-        'style-tag-success $ %{} 'CodeEntry (:doc |)
+        'style-tag-success $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tag-success
             {} $ |&& $ {} (:color tokens/color-success-text) (:background-color tokens/color-success-soft) (:border-color tokens/color-success-border)
-          :examples $ []
           :schema $ quote String
-        'style-tag-warning $ %{} 'CodeEntry (:doc |)
+        'style-tag-warning $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tag-warning
             {} $ |&& $ {} (:color tokens/color-warning-text) (:background-color tokens/color-warning-soft) (:border-color tokens/color-warning-border)
-          :examples $ []
           :schema $ quote String
-        'style-tooltip $ %{} 'CodeEntry (:doc |)
+        'style-tooltip $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tooltip
             {}
               |& $ {} (:position :relative) (:display :inline-flex)
               "|&:hover > [role=tooltip], &:focus-within > [role=tooltip]" $ {} (:opacity 1) (:visibility :visible)
-          :examples $ []
           :schema $ quote String
-        'style-tooltip-bottom $ %{} 'CodeEntry (:doc |)
+        'style-tooltip-bottom $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tooltip-bottom
             {} $ "|& > [role=tooltip]" $ {} (:top "|calc(100% + 6px)") (:bottom :auto)
-          :examples $ []
           :schema $ quote String
-        'style-tooltip-tip $ %{} 'CodeEntry (:doc |)
+        'style-tooltip-tip $ %{} 'CodeEntry
           :code $ quote $ defstyle style-tooltip-tip
             {} $ |& $ {} (:position :absolute) (:bottom "|calc(100% + 6px)") (:left |50%) (:transform "|translateX(-50%)") (:z-index tokens/z-tooltip) (:padding "|4px 8px") (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:white-space :nowrap) (:color tokens/color-text-inverse) (:background-color tokens/color-text) (:box-shadow tokens/shadow-md) (:pointer-events :none) (:opacity 0) (:visibility :hidden)
               :transition $ str "|opacity " tokens/duration-fast "| " tokens/ease
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp
-          :require
-            respo.core :refer $ defcomp defeffect div list-> input textarea button span select option a <> pre create-element create-list-element
-            respo.comp.space :refer $ =<
-            respo-ui.core :as ui
-            respo.util.format :refer $ hsl
-            respo-ui.tokens :as tokens
-            |cirru-color :refer $ generateHtml
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            |copy-text-to-clipboard :default copy!
-            |dayjs :default dayjs
-            respo.schema :refer $ *dispatch-op
-            respo-ui.schema :as schema
-            |dayjs/plugin/isToday.js :default is-today
-            js-ffi.browser :as browser
-            respo.ffi.browser :as respo-browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp $ :require
+          respo.core :refer $ defcomp defeffect div list-> input textarea button span select option a <> pre create-element create-list-element
+          respo.comp.space :refer $ =<
+          respo-ui.core :as ui
+          respo.util.format :refer $ hsl
+          respo-ui.tokens :as tokens
+          |cirru-color :refer $ generateHtml
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          |copy-text-to-clipboard :default copy!
+          |dayjs :default dayjs
+          respo.schema :refer $ *dispatch-op
+          respo-ui.schema :as schema
+          |dayjs/plugin/isToday.js :default is-today
+          js-ffi.browser :as browser
+          respo.ffi.browser :as respo-browser
     'respo-ui.comp.component-docs $ %{} 'FileEntry
       :defs $ {}
         'ArgDoc $ %{} 'CodeEntry (:doc "|One positional argument of a component.")
           :code $ quote $ defstruct ArgDoc (:name String) (:note String)
-          :examples $ []
           :schema $ quote StructDef
         'ComponentDoc $ %{} 'CodeEntry
           :doc "|Page data for one component: title, group, summary, positional arguments and the structs shown in its API tables."
@@ -1856,16 +1750,13 @@
             :args $ List respo-ui.comp.component-docs/ArgDoc
             :structs $ List String
             :direct-options? $ Option Bool
-          :examples $ []
           :schema $ quote StructDef
         'FieldDoc $ %{} 'CodeEntry (:doc "|One field of an options struct.")
           :code $ quote $ defstruct FieldDoc (:name String) (:type String) (:optional? Bool) (:note String)
-          :examples $ []
           :schema $ quote StructDef
         'StructDoc $ %{} 'CodeEntry (:doc "|An options or item struct and its fields.")
           :code $ quote $ defstruct StructDoc (:name String) (:note String)
             :fields $ List respo-ui.comp.component-docs/FieldDoc
-          :examples $ []
           :schema $ quote StructDef
         'component-docs $ %{} 'CodeEntry (:doc "|Every component page, in sidebar order.")
           :code $ quote $ def component-docs
@@ -1962,7 +1853,6 @@
               ComponentDoc :id |catoptric-text :title "|Catoptric text" :group |utilities :signature "|comp-catoptric-text text options" :summary "|Text with a CSS-generated reflection." :args
                 [] $ ArgDoc :name |text :note "|Text rendered through CSS content."
                 , :structs $ [] |PresentationOptions
-          :examples $ []
           :schema $ quote $ List ComponentDoc
         'struct-docs $ %{} 'CodeEntry
           :doc "|Field tables for every struct a component page shows. scripts/test-ui-js.mjs checks the field names against respo-ui.schema."
@@ -2104,7 +1994,6 @@
                 FieldDoc :name |:vertical? :type |Bool :optional? true :note "|Vertical divider between inline items."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
-          :examples $ []
           :schema $ quote $ List StructDoc
       :ns $ %{} 'NsEntry
         :doc "|Data for the per-component pages: titles, summaries, arguments and option fields."
@@ -2158,7 +2047,6 @@
                   div
                     {} $ :class-name style-page-lead
                     <> $ str "|No component is named " id "|. Pick one from the sidebar."
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'group-title $ %{} 'CodeEntry
           :doc "|Title of the sidebar group with this id, or the id itself."
@@ -2167,7 +2055,6 @@
               find component-groups $ fn (group) (= group.:id group-id)
               (:some group) group.:title
               (:none) group-id
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'neighbor $ %{} 'CodeEntry
           :doc "|The component doc offset steps away from id in sidebar order, if any."
@@ -2177,7 +2064,6 @@
               (:some idx)
                 nth component-docs $ + idx offset
               (:none) None
-          :examples $ []
           :schema $ quote $ Fn String Number
             -> $ Option respo-ui.comp.component-docs/ComponentDoc
         'on-open-category $ %{} 'CodeEntry
@@ -2193,7 +2079,6 @@
                 query-selector $ str |#category- group-id
                 (:some el) (element-scroll-into-view! el)
                 (:none) &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
         'options-note $ %{} 'CodeEntry
           :doc "|API note describing how to pass options for a component page."
@@ -2208,7 +2093,6 @@
               if direct?
                 str "|Pass " struct-name "| directly (not wrapped in Option). Fields marked required must be passed; omitted Option fields default to None."
                 str "|Pass options as None or (Some (" struct-name "| ...)). Omitted Option fields default to None; fields marked required must be passed."
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> String)
           :tests $ [] $ %{} 'TestEntry (:name |direct-and-option-wrapped-notes)
             :code $ quote $ do
@@ -2257,7 +2141,6 @@
               list-> ({})
                 map doc.:structs $ fn (name)
                   [] name $ render-struct-table name
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> respo.schema/Element)
         'render-pager $ %{} 'CodeEntry (:doc "|Links to the previous and next component.")
           :code $ quote $ defn render-pager (id)
@@ -2271,9 +2154,8 @@
                 (:some doc) (render-pager-link doc |Next style-pager-next)
                 (:none)
                   span $ {}
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Element) (:features :io :state)
-        'render-pager-link $ %{} 'CodeEntry (:doc |)
+        'render-pager-link $ %{} 'CodeEntry
           :code $ quote $ defn render-pager-link (doc label class-name)
             button
               {} (:type |button)
@@ -2285,7 +2167,6 @@
               div
                 {} $ :class-name style-pager-title
                 <> doc.:title
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc String String (-> respo.schema/Element) (:features :io :state)
         'render-struct-table $ %{} 'CodeEntry (:doc "|Field table for one struct from struct-docs.")
           :code $ quote $ defn render-struct-table (name)
@@ -2328,132 +2209,108 @@
                             create-element :td ({}) (<> field.:note)
               (:none)
                 span $ {}
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Element)
-        'style-cell-name $ %{} 'CodeEntry (:doc |)
+        'style-cell-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cell-name
             {} $ |& $ {} (:font-family tokens/font-mono) (:white-space :nowrap) (:color tokens/color-primary-active)
-          :examples $ []
           :schema $ quote String
-        'style-cell-type $ %{} 'CodeEntry (:doc |)
+        'style-cell-type $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cell-type
             {} $ |& $ {} (:font-family tokens/font-mono) (:white-space :nowrap) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-component-page $ %{} 'CodeEntry (:doc |)
+        'style-component-page $ %{} 'CodeEntry
           :code $ quote $ defstyle style-component-page
             {} $ |& $ {} (:max-width |880px) (:padding-bottom tokens/space-16)
-          :examples $ []
           :schema $ quote String
-        'style-crumb-link $ %{} 'CodeEntry (:doc |)
+        'style-crumb-link $ %{} 'CodeEntry
           :code $ quote $ defstyle style-crumb-link
             {}
               |& $ {} (:padding 0) (:border :none) (:border-radius tokens/radius-sm) (:font :inherit) (:cursor :pointer) (:color tokens/color-text-secondary) (:background :none)
               |&:hover $ {} $ :color tokens/color-primary
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
-          :examples $ []
           :schema $ quote String
-        'style-crumb-sep $ %{} 'CodeEntry (:doc |)
+        'style-crumb-sep $ %{} 'CodeEntry
           :code $ quote $ defstyle style-crumb-sep
             {} $ |& $ {} (:color tokens/color-text-disabled)
-          :examples $ []
           :schema $ quote String
-        'style-crumbs $ %{} 'CodeEntry (:doc |)
+        'style-crumbs $ %{} 'CodeEntry
           :code $ quote $ defstyle style-crumbs
             {} $ |& $ {} (:display :flex) (:align-items :center) (:gap tokens/space-2) (:font-size tokens/text-sm) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-options-note $ %{} 'CodeEntry (:doc |)
+        'style-options-note $ %{} 'CodeEntry
           :code $ quote $ defstyle style-options-note
             {} $ |& $ {} (:margin-top tokens/space-6) (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-page-lead $ %{} 'CodeEntry (:doc |)
+        'style-page-lead $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page-lead
             {} $ |& $ {} (:max-width |680px) (:margin-top tokens/space-2) (:font-size tokens/text-lg) (:line-height tokens/leading-relaxed) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-page-name $ %{} 'CodeEntry (:doc |)
+        'style-page-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page-name
             {} $ |& $ {} (:padding "|2px 8px") (:border-radius tokens/radius-sm) (:font-family tokens/font-mono) (:font-size tokens/text-sm) (:color tokens/color-primary-active) (:background-color tokens/color-primary-soft)
-          :examples $ []
           :schema $ quote String
-        'style-page-title $ %{} 'CodeEntry (:doc |)
+        'style-page-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page-title
             {} $ |& $ {} (:font-size tokens/text-3xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-pager $ %{} 'CodeEntry (:doc |)
+        'style-pager $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|1fr 1fr") (:gap tokens/space-3) (:margin-top tokens/space-12)
-          :examples $ []
           :schema $ quote String
-        'style-pager-label $ %{} 'CodeEntry (:doc |)
+        'style-pager-label $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager-label
             {} $ |& $ {} (:font-size tokens/text-xs) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-pager-link $ %{} 'CodeEntry (:doc |)
+        'style-pager-link $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager-link
             {}
               |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-0-5) (:padding "|12px 16px") (:border-radius tokens/radius-lg) (:font-family tokens/font-sans) (:cursor :pointer) (:background-color tokens/color-surface) (:transition tokens/transition-colors)
                 :border $ str "|1px solid " tokens/color-border
               |&:hover $ {} $ :border-color tokens/color-primary-border
               |&:focus-visible $ {} (:outline :none) (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
-          :examples $ []
           :schema $ quote String
-        'style-pager-next $ %{} 'CodeEntry (:doc |)
+        'style-pager-next $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager-next
             {} $ |& $ {} (:grid-column |2) (:align-items :flex-end) (:text-align :right)
-          :examples $ []
           :schema $ quote String
-        'style-pager-prev $ %{} 'CodeEntry (:doc |)
+        'style-pager-prev $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager-prev
             {} $ |& $ {} (:grid-column |1) (:align-items :flex-start) (:text-align :left)
-          :examples $ []
           :schema $ quote String
-        'style-pager-title $ %{} 'CodeEntry (:doc |)
+        'style-pager-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pager-title
             {} $ |& $ {} (:font-size tokens/text-md) (:font-weight tokens/weight-medium) (:color tokens/color-primary)
-          :examples $ []
           :schema $ quote String
-        'style-required $ %{} 'CodeEntry (:doc |)
+        'style-required $ %{} 'CodeEntry
           :code $ quote $ defstyle style-required
             {} $ |& $ {} (:margin-left tokens/space-2) (:padding "|0 6px") (:border-radius tokens/radius-sm) (:font-family tokens/font-sans) (:font-size tokens/text-xs) (:color tokens/color-danger-text) (:background-color tokens/color-danger-soft)
-          :examples $ []
           :schema $ quote String
-        'style-section-title $ %{} 'CodeEntry (:doc |)
+        'style-section-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-section-title
             {} $ |& $ {} (:margin "|32px 0 12px") (:font-size tokens/text-xl) (:font-weight tokens/weight-semibold) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-signature $ %{} 'CodeEntry (:doc |)
+        'style-signature $ %{} 'CodeEntry
           :code $ quote $ defstyle style-signature
             {} $ |& $ {} (:padding "|4px 16px") (:border-radius tokens/radius-md) (:background-color tokens/color-surface-subtle)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-struct $ %{} 'CodeEntry (:doc |)
+        'style-struct $ %{} 'CodeEntry
           :code $ quote $ defstyle style-struct
             {} $ |& $ {} (:margin-top tokens/space-6)
-          :examples $ []
           :schema $ quote String
-        'style-struct-head $ %{} 'CodeEntry (:doc |)
+        'style-struct-head $ %{} 'CodeEntry
           :code $ quote $ defstyle style-struct-head
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :baseline) (:gap tokens/space-2)
-          :examples $ []
           :schema $ quote String
-        'style-struct-name $ %{} 'CodeEntry (:doc |)
+        'style-struct-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-struct-name
             {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-md) (:font-weight tokens/weight-semibold) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-struct-note $ %{} 'CodeEntry (:doc |)
+        'style-struct-note $ %{} 'CodeEntry
           :code $ quote $ defstyle style-struct-note
             {} $ |& $ {} (:font-size tokens/text-sm) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-table $ %{} 'CodeEntry (:doc |)
+        'style-table $ %{} 'CodeEntry
           :code $ quote $ defstyle style-table
             {}
               |& $ {} (:width |100%) (:border-collapse :collapse) (:font-size tokens/text-sm) (:line-height tokens/leading-normal)
@@ -2462,18 +2319,15 @@
               "|& td" $ {} (:padding "|8px 12px") (:vertical-align :top) (:color tokens/color-text)
                 :border-bottom $ str "|1px solid " tokens/color-border
               "|& tr:last-child td" $ {} $ :border-bottom :none
-          :examples $ []
           :schema $ quote String
-        'style-table-wrap $ %{} 'CodeEntry (:doc |)
+        'style-table-wrap $ %{} 'CodeEntry
           :code $ quote $ defstyle style-table-wrap
             {} $ |& $ {} (:margin-top tokens/space-3) (:overflow-x :auto) (:border-radius tokens/radius-lg)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-title-row $ %{} 'CodeEntry (:doc |)
+        'style-title-row $ %{} 'CodeEntry
           :code $ quote $ defstyle style-title-row
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :baseline) (:gap tokens/space-3) (:margin-top tokens/space-3)
-          :examples $ []
           :schema $ quote String
       :ns $ %{} 'NsEntry
         :doc "|The page of one component, routed as component/<id>."
@@ -2536,7 +2390,6 @@
                       fn (group)
                         [] group.:id $ render-card-group group $ filter matched
                           fn (doc) (= doc.:group group.:id)
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) String (-> respo.schema/Component) (:features :io :state)
         'component-demo $ %{} 'CodeEntry
           :doc "|Live examples for one component page, keyed by component id. Each branch renders the component and the Cirru code that produced it."
@@ -2676,12 +2529,10 @@
                     StepItem :title |Deploy :description $ Some "|Ship the build."
                   Some $ StepsOptions :vertical? $ Some true
               _ $ <> |
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Element)
-        'current-iso-string $ %{} 'CodeEntry (:doc |)
+        'current-iso-string $ %{} 'CodeEntry
           :code $ quote $ defn current-iso-string ()
             :iso $ shared/date-now-snapshot
-          :examples $ []
           :schema $ quote $ Fn (-> String) (:features :js-ffi)
         'demo-example $ %{} 'CodeEntry
           :doc "|Render live component expressions above the same expressions formatted as Cirru code. The code text is generated when the macro expands, so the preview and the code cannot drift apart."
@@ -2702,7 +2553,6 @@
                 div
                   {} $ :class-name style-demo-code
                   comp-cirru-snippet ~code $ Option :none
-          :examples $ []
           :schema $ quote $ Macro (& Syntax)
             -> $ Expr respo.schema/Element
         'doc-matches? $ %{} 'CodeEntry
@@ -2713,7 +2563,6 @@
               if (blank? needle) true $ includes?
                 lower-ascii $ str doc.:title "| " doc.:id "| comp-" doc.:id "| " doc.:group "| " doc.:summary
                 , needle
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc String (-> Bool)
           :tests $ [] $ %{} 'TestEntry (:name |matches-fields)
             :code $ quote $ match
@@ -2727,18 +2576,16 @@
                   assert= true $ doc-matches? doc "|vertical layout"
                   assert= false $ doc-matches? doc |tooltip
               (:none) (raise "|radio-group doc is missing")
-        'ignore-tab-route $ %{} 'CodeEntry (:doc |)
+        'ignore-tab-route $ %{} 'CodeEntry
           :code $ quote $ defn ignore-tab-route (route dispatch!) &unit
-          :examples $ []
           :schema $ quote $ Fn (TabRoute Value)
             Fn Op $ -> Unit
             -> Unit
             :generics Value Op
-        'language-options $ %{} 'CodeEntry (:doc |)
+        'language-options $ %{} 'CodeEntry
           :code $ quote $ def language-options
             [] (respo-ui.schema/SelectOption :value |calcit :label |Calcit) (respo-ui.schema/SelectOption :value |clojure :label |Clojure) (respo-ui.schema/SelectOption :value |haskell :label |Haskell)
               respo-ui.schema/SelectOption :value |rust :label |Rust :disabled $ Some true
-          :examples $ []
           :schema $ quote $ List SelectOption
         'lower-ascii $ %{} 'CodeEntry
           :doc "|Lower-case ASCII letters so search ignores case. Calcit has no built-in lower-case."
@@ -2746,7 +2593,6 @@
             foldl (range 65 91) text $ fn (acc code)
               &str:replace acc (char-from-code code)
                 char-from-code $ + code 32
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'render-card-group $ %{} 'CodeEntry
           :doc "|One category heading and the grid of the given component cards."
@@ -2762,7 +2608,6 @@
                 {} $ :class-name style-card-grid
                 map docs $ fn (doc)
                   [] doc.:id $ render-component-card doc
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.sidebar/ComponentGroup (List respo-ui.comp.component-docs/ComponentDoc) (-> respo.schema/Element) (:features :io :state)
         'render-component-card $ %{} 'CodeEntry
           :doc "|A clickable card with the component's title, name and summary."
@@ -2779,111 +2624,91 @@
               div
                 {} $ :class-name style-card-summary
                 <> doc.:summary
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> respo.schema/Element) (:features :io :state)
-        'render-entry $ %{} 'CodeEntry (:doc |)
+        'render-entry $ %{} 'CodeEntry
           :code $ quote $ defn render-entry (url title)
             div ({})
               a $ {} (:href url) (:target |_blank) (:rel |noreferrer) (:class-name css/link) (:inner-text title)
-          :examples $ []
           :schema $ quote $ Fn String String (-> respo.schema/Element)
-        'style-card-grid $ %{} 'CodeEntry (:doc |)
+        'style-card-grid $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-grid
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fill, minmax(220px, 1fr))") (:gap tokens/space-3)
-          :examples $ []
           :schema $ quote String
-        'style-card-group $ %{} 'CodeEntry (:doc |)
+        'style-card-group $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-group
             {} $ |& $ {} (:margin-top tokens/space-8) (:scroll-margin-top tokens/space-4)
-          :examples $ []
           :schema $ quote String
-        'style-card-name $ %{} 'CodeEntry (:doc |)
+        'style-card-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-name
             {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:color tokens/color-primary-active)
-          :examples $ []
           :schema $ quote String
-        'style-card-summary $ %{} 'CodeEntry (:doc |)
+        'style-card-summary $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-summary
             {} $ |& $ {} (:margin-top tokens/space-1) (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-card-title $ %{} 'CodeEntry (:doc |)
+        'style-card-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-card-title
             {} $ |& $ {} (:font-size tokens/text-md) (:font-weight tokens/weight-semibold) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-component-card $ %{} 'CodeEntry (:doc |)
+        'style-component-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-component-card
             {}
               |& $ {} (:display :flex) (:flex-direction :column) (:align-items :flex-start) (:gap tokens/space-1) (:padding tokens/space-4) (:border-radius tokens/radius-lg) (:font-family tokens/font-sans) (:text-align :left) (:cursor :pointer) (:background-color tokens/color-surface) (:transition tokens/transition-colors)
                 :border $ str "|1px solid " tokens/color-border
               |&:hover $ {} (:border-color tokens/color-primary-border) (:box-shadow tokens/shadow-sm)
               |&:focus-visible $ {} (:outline :none) (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
-          :examples $ []
           :schema $ quote String
-        'style-components-page $ %{} 'CodeEntry (:doc |)
+        'style-components-page $ %{} 'CodeEntry
           :code $ quote $ defstyle style-components-page
             {} $ |& $ {} (:max-width |1040px) (:padding-bottom tokens/space-16)
-          :examples $ []
           :schema $ quote String
-        'style-demo-block $ %{} 'CodeEntry (:doc |)
+        'style-demo-block $ %{} 'CodeEntry
           :code $ quote $ defstyle style-demo-block
             {} $ |& $ {} (:overflow :hidden) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-demo-code $ %{} 'CodeEntry (:doc |)
+        'style-demo-code $ %{} 'CodeEntry
           :code $ quote $ defstyle style-demo-code
             {} $ |& $ {} (:padding "|4px 16px 8px")
-          :examples $ []
           :schema $ quote String
-        'style-demo-stage $ %{} 'CodeEntry (:doc |)
+        'style-demo-stage $ %{} 'CodeEntry
           :code $ quote $ defstyle style-demo-stage
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-3) (:padding "|32px 24px") (:background-size "|16px 16px") (:background-color tokens/color-surface-subtle)
               :border-bottom $ str "|1px solid " tokens/color-border
               :background-image $ str "|radial-gradient(" tokens/color-border "| 1px, transparent 1px)"
-          :examples $ []
           :schema $ quote String
-        'style-group-title $ %{} 'CodeEntry (:doc |)
+        'style-group-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-group-title
             {} $ |& $ {} (:margin-bottom tokens/space-3) (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-hero-lead $ %{} 'CodeEntry (:doc |)
+        'style-hero-lead $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-lead
             {} $ |& $ {} (:max-width |680px) (:margin-top tokens/space-2) (:font-size tokens/text-md) (:line-height tokens/leading-relaxed) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-page-hero $ %{} 'CodeEntry (:doc |)
+        'style-page-hero $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page-hero
             {} $ |& $ {} (:padding tokens/space-6) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface-subtle)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-page-title $ %{} 'CodeEntry (:doc |)
+        'style-page-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page-title
             {} $ |& $ {} (:font-size tokens/text-3xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-resource-links $ %{} 'CodeEntry (:doc |)
+        'style-resource-links $ %{} 'CodeEntry
           :code $ quote $ defstyle style-resource-links
             {} $ |& $ {} (:flex-wrap :wrap) (:margin-top tokens/space-3)
-          :examples $ []
           :schema $ quote String
-        'style-search-bar $ %{} 'CodeEntry (:doc |)
+        'style-search-bar $ %{} 'CodeEntry
           :code $ quote $ defstyle style-search-bar
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-3) (:margin-top tokens/space-6)
-          :examples $ []
           :schema $ quote String
-        'style-search-count $ %{} 'CodeEntry (:doc |)
+        'style-search-count $ %{} 'CodeEntry
           :code $ quote $ defstyle style-search-count
             {} $ |& $ {} (:font-size tokens/text-sm) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-search-input $ %{} 'CodeEntry (:doc |)
+        'style-search-input $ %{} 'CodeEntry
           :code $ quote $ defstyle style-search-input
             {} $ |& $ {} (:flex 1) (:min-width |240px) (:max-width |420px)
-          :examples $ []
           :schema $ quote String
       :ns $ %{} 'NsEntry
         :doc "|Component overview page and the live examples shown on each component page."
@@ -2900,7 +2725,7 @@
             respo-ui.comp.component-docs :refer $ component-docs
     'respo-ui.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
                 router $ respo-ui.schema/route-from-parsed $ :router store
@@ -2953,7 +2778,6 @@
                     [] $ [] 2 $ comp-inspect |Store store
                       {} $ :bottom 0
                     []
-          :examples $ []
           :schema $ quote $ Fn respo-ui.schema/Store (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-child-keys)
             :code $ quote $ do
@@ -2992,7 +2816,7 @@
                 assert= 1 $ :key $ .unwrap
                   .get (:children body) 1
             :tags $ #{} :js-only
-        'comp-utils-page $ %{} 'CodeEntry (:doc |)
+        'comp-utils-page $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-utils-page ()
             div ({})
               div ({}) (<> |Utils)
@@ -3045,63 +2869,55 @@
                           Some :edn
                         , &unit
                   comp-cirru-snippet "|respo-ui.util/tab-echo! data :edn" None
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'css-content $ %{} 'CodeEntry (:doc |)
+        'css-content $ %{} 'CodeEntry
           :code $ quote $ defstyle css-content
             {}
               |$0 $ {} (:flex |1) (:min-width |0) (:overflow-y :auto) (:box-sizing :border-box) (:padding "|8px 32px 48px")
               |$0$0 $ {} (:contained "|@media (max-width: 760px)") (:padding "|8px 16px 48px")
-          :examples $ []
           :schema $ quote String
-        'css-content-home $ %{} 'CodeEntry (:doc |)
+        'css-content-home $ %{} 'CodeEntry
           :code $ quote $ defstyle css-content-home
             {} $ |$0 $ {} (:flex |1) (:min-width |0) (:overflow-y :auto)
-          :examples $ []
           :schema $ quote String
-        'random-count $ %{} 'CodeEntry (:doc |)
+        'random-count $ %{} 'CodeEntry
           :code $ quote $ defn random-count ()
             floor $ * 100 $ js-ffi.contract/expect-number |Math.random (js/Math.random)
-          :examples $ []
           :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'style-shell-body $ %{} 'CodeEntry (:doc |)
+        'style-shell-body $ %{} 'CodeEntry
           :code $ quote $ defstyle style-shell-body
             {} $ |& $ {} (:display :flex) (:flex |1) (:min-height |0)
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.container
-          :require
-            respo.util.format :refer $ hsl
-            respo.core :refer $ defcomp >> div span input button <>
-            respo.comp.space :refer $ =<
-            respo.comp.inspect :refer $ comp-inspect
-            respo-ui.core :as ui
-            respo-ui.comp.sidebar :refer $ comp-topbar comp-sidenav
-            respo-ui.comp.home :refer $ comp-home
-            respo-ui.comp.widgets-page :refer $ comp-widgets-page
-            respo-ui.comp.layouts-page :refer $ comp-layouts-page
-            respo-ui.comp.fonts-page :refer $ comp-fonts-page
-            respo-ui.comp.design-page :refer $ comp-design-page
-            respo-ui.comp.components :refer $ comp-components-page
-            respo-ui.comp.component-page :refer $ comp-component-page
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            respo-ui.config :refer $ dev?
-            respo-ui.util :refer $ tab-echo!
-            respo-ui.comp :refer $ comp-cirru-snippet
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.container $ :require
+          respo.util.format :refer $ hsl
+          respo.core :refer $ defcomp >> div span input button <>
+          respo.comp.space :refer $ =<
+          respo.comp.inspect :refer $ comp-inspect
+          respo-ui.core :as ui
+          respo-ui.comp.sidebar :refer $ comp-topbar comp-sidenav
+          respo-ui.comp.home :refer $ comp-home
+          respo-ui.comp.widgets-page :refer $ comp-widgets-page
+          respo-ui.comp.layouts-page :refer $ comp-layouts-page
+          respo-ui.comp.fonts-page :refer $ comp-fonts-page
+          respo-ui.comp.design-page :refer $ comp-design-page
+          respo-ui.comp.components :refer $ comp-components-page
+          respo-ui.comp.component-page :refer $ comp-component-page
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          respo-ui.config :refer $ dev?
+          respo-ui.util :refer $ tab-echo!
+          respo-ui.comp :refer $ comp-cirru-snippet
     'respo-ui.comp.design-page $ %{} 'FileEntry
       :defs $ {}
         'DesignNote $ %{} 'CodeEntry (:doc "|A titled paragraph on the design system page.")
           :code $ quote $ defstruct DesignNote (:title String) (:body String)
-          :examples $ []
           :schema $ quote StructDef
         'TokenGroup $ %{} 'CodeEntry (:doc "|A titled set of token names shown together.")
           :code $ quote $ defstruct TokenGroup (:title String)
             :names $ List String
-          :examples $ []
           :schema $ quote StructDef
-        'color-groups $ %{} 'CodeEntry (:doc |)
+        'color-groups $ %{} 'CodeEntry
           :code $ quote $ def color-groups
             []
               TokenGroup :title |Text :names $ [] |color-text |color-text-secondary |color-text-muted |color-text-disabled |color-text-inverse
@@ -3111,7 +2927,6 @@
               TokenGroup :title |Success :names $ [] |color-success |color-success-soft |color-success-border |color-success-text
               TokenGroup :title |Warning :names $ [] |color-warning |color-warning-soft |color-warning-border |color-warning-text
               TokenGroup :title |Danger :names $ [] |color-danger |color-danger-soft |color-danger-border |color-danger-text |color-overlay
-          :examples $ []
           :schema $ quote $ List TokenGroup
         'comp-design-page $ %{} 'CodeEntry
           :doc "|Design system page: principles, every token and the component conventions."
@@ -3154,20 +2969,17 @@
                 {} $ :class-name style-usage
                 comp-cirru-snippet "|ns app.comp.panel\n  :require\n    respo-ui.tokens :as tokens\n    respo.css :refer $ defstyle\n\ndefstyle style-panel $ {}\n  |& $ {} (:padding tokens/space-4) (:border-radius tokens/radius-lg)\n    :background-color tokens/color-surface\n    :border $ str \"|1px solid \" tokens/color-border" None
                 comp-snippet "|:root {\n  --rui-blue-500: hsl(262 70% 56%);\n  --rui-blue-600: hsl(262 64% 48%);\n  --rui-radius-md: 4px;\n}" None
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'palette-families $ %{} 'CodeEntry (:doc |)
+        'palette-families $ %{} 'CodeEntry
           :code $ quote $ def palette-families ([] |gray |blue |green |amber |red)
-          :examples $ []
           :schema $ quote $ List String
-        'principles $ %{} 'CodeEntry (:doc |)
+        'principles $ %{} 'CodeEntry
           :code $ quote $ def principles
             []
               DesignNote :title "|Quiet by default" :body "|Neutral surfaces and one accent. Color appears only when it means something: an action, a selection or a state."
               DesignNote :title "|Native first" :body "|Buttons, inputs, selects, details and checkboxes are native elements, so keyboard and screen reader behaviour come for free."
               DesignNote :title "|Controlled state" :body "|Values come in as arguments and changes go out through :on-change. Components keep no hidden state."
               DesignNote :title "|One geometry" :body "|Sizes come from a 4px grid, three control heights and four radii, so components line up without tweaks."
-          :examples $ []
           :schema $ quote $ List DesignNote
         'render-color-groups $ %{} 'CodeEntry
           :doc "|Semantic colors as swatch cards, one row per role."
@@ -3200,9 +3012,8 @@
                             div
                               {} $ :class-name style-swatch-note
                               <> token.:note
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Element)
-        'render-palette $ %{} 'CodeEntry (:doc |)
+        'render-palette $ %{} 'CodeEntry
           :code $ quote $ defn render-palette ()
             list->
               {} $ :class-name style-palette
@@ -3226,9 +3037,8 @@
                           div
                             {} $ :class-name style-ramp-label
                             <> $ &str:replace token.:name (str family |-) |
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Element)
-        'render-principles $ %{} 'CodeEntry (:doc |)
+        'render-principles $ %{} 'CodeEntry
           :code $ quote $ defn render-principles ()
             list->
               {} $ :class-name style-principles
@@ -3244,9 +3054,8 @@
                     div
                       {} $ :class-name style-principle-body
                       <> body
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Element)
-        'render-rules $ %{} 'CodeEntry (:doc |)
+        'render-rules $ %{} 'CodeEntry
           :code $ quote $ defn render-rules ()
             list->
               {} $ :class-name style-rules
@@ -3262,7 +3071,6 @@
                     div
                       {} $ :class-name style-principle-body
                       <> body
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Element)
         'render-sample $ %{} 'CodeEntry
           :doc "|Visual sample of one token, chosen by the kind of table."
@@ -3299,9 +3107,8 @@
                 _ $ div
                   {} $ :class-name style-sample-plain
                   <> token.:value
-          :examples $ []
           :schema $ quote $ Fn Tag tokens/DesignToken (-> respo.schema/Element)
-        'render-section-head $ %{} 'CodeEntry (:doc |)
+        'render-section-head $ %{} 'CodeEntry
           :code $ quote $ defn render-section-head (id title lead)
             div
               {}
@@ -3313,9 +3120,8 @@
               div
                 {} $ :class-name style-section-lead
                 <> lead
-          :examples $ []
           :schema $ quote $ Fn String String String (-> respo.schema/Element)
-        'render-token-table $ %{} 'CodeEntry (:doc |)
+        'render-token-table $ %{} 'CodeEntry
           :code $ quote $ defn render-token-table (tokens kind)
             div
               {} $ :class-name style-table
@@ -3341,9 +3147,8 @@
                     div
                       {} $ :class-name style-note
                       <> token.:note
-          :examples $ []
           :schema $ quote $ Fn (List tokens/DesignToken) Tag (-> respo.schema/Element)
-        'rules $ %{} 'CodeEntry (:doc |)
+        'rules $ %{} 'CodeEntry
           :code $ quote $ def rules
             []
               DesignNote :title |Sizes :body "|Controls are control-md high with control-md-padding and text-md, so inputs, selects and buttons line up. control-sm (with text-sm) suits dense toolbars and table rows; control-lg (with text-lg) suits prominent actions. Controls use radius-md; tags, badges and kbd use radius-sm."
@@ -3355,112 +3160,91 @@
               DesignNote :title |Motion :body "|Animate color, background, opacity and transform with duration-fast and ease. Expanding content uses duration-normal. Wrap anything larger in prefers-reduced-motion."
               DesignNote :title |Accessibility :body "|Text contrast is at least 4.5:1. Icon-only controls carry aria-label. Targets are at least 24px. State is exposed with aria attributes, not only color."
               DesignNote :title |Naming :body "|Options structs are named <Component>Options in respo-ui.schema. Style defs are style-<component>-<part>. Components read colors, font sizes, radii, control heights, shadows and durations from tokens/<name> and contain no raw hsl values. Paddings and gaps stay on the 4px grid."
-          :examples $ []
           :schema $ quote $ List DesignNote
-        'style-cell-sample $ %{} 'CodeEntry (:doc |)
+        'style-cell-sample $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cell-sample
             {} $ |& $ {} (:display :flex) (:align-items :center) (:min-height tokens/control-md) (:min-width 0) (:overflow :hidden)
-          :examples $ []
           :schema $ quote String
-        'style-code $ %{} 'CodeEntry (:doc |)
+        'style-code $ %{} 'CodeEntry
           :code $ quote $ defstyle style-code
             {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:color tokens/color-text) (:overflow-wrap :anywhere)
-          :examples $ []
           :schema $ quote String
-        'style-color-groups $ %{} 'CodeEntry (:doc |)
+        'style-color-groups $ %{} 'CodeEntry
           :code $ quote $ defstyle style-color-groups
             {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-6) (:margin-top tokens/space-8)
-          :examples $ []
           :schema $ quote String
-        'style-eyebrow $ %{} 'CodeEntry (:doc |)
+        'style-eyebrow $ %{} 'CodeEntry
           :code $ quote $ defstyle style-eyebrow
             {} $ |& $ {} (:font-size tokens/text-sm) (:font-weight tokens/weight-semibold) (:color tokens/color-primary) (:line-height tokens/leading-normal)
-          :examples $ []
           :schema $ quote String
-        'style-group-title $ %{} 'CodeEntry (:doc |)
+        'style-group-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-group-title
             {} $ |& $ {} (:margin-bottom tokens/space-2) (:font-size tokens/text-sm) (:font-weight tokens/weight-semibold) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-hero $ %{} 'CodeEntry (:doc |)
+        'style-hero $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero
             {} $ |& $ {} (:padding "|32px 0 8px") (:max-width |760px)
-          :examples $ []
           :schema $ quote String
-        'style-lead $ %{} 'CodeEntry (:doc |)
+        'style-lead $ %{} 'CodeEntry
           :code $ quote $ defstyle style-lead
             {} $ |& $ {} (:margin-top tokens/space-3) (:font-size tokens/text-lg) (:line-height tokens/leading-relaxed) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-note $ %{} 'CodeEntry (:doc |)
+        'style-note $ %{} 'CodeEntry
           :code $ quote $ defstyle style-note
             {} $ |& $ {} (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-page $ %{} 'CodeEntry (:doc |)
+        'style-page $ %{} 'CodeEntry
           :code $ quote $ defstyle style-page
             {} $ |& $ {} (:max-width |1080px) (:padding-bottom tokens/space-16) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote String
-        'style-palette $ %{} 'CodeEntry (:doc |)
+        'style-palette $ %{} 'CodeEntry
           :code $ quote $ defstyle style-palette
             {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-3) (:margin-bottom tokens/space-6)
-          :examples $ []
           :schema $ quote String
-        'style-palette-name $ %{} 'CodeEntry (:doc |)
+        'style-palette-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-palette-name
             {} $ |& $ {} (:width |56px) (:flex-shrink 0) (:font-family tokens/font-mono) (:font-size tokens/text-sm) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-palette-ramp $ %{} 'CodeEntry (:doc |)
+        'style-palette-ramp $ %{} 'CodeEntry
           :code $ quote $ defstyle style-palette-ramp
             {} $ |& $ {} (:display :flex) (:flex 1) (:min-width 0) (:gap tokens/space-1) (:overflow-x :auto)
-          :examples $ []
           :schema $ quote String
-        'style-palette-row $ %{} 'CodeEntry (:doc |)
+        'style-palette-row $ %{} 'CodeEntry
           :code $ quote $ defstyle style-palette-row
             {} $ |& $ {} (:display :flex) (:align-items :center) (:gap tokens/space-4)
-          :examples $ []
           :schema $ quote String
-        'style-principle $ %{} 'CodeEntry (:doc |)
+        'style-principle $ %{} 'CodeEntry
           :code $ quote $ defstyle style-principle
             {} $ |& $ {} (:padding tokens/space-5) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
               :border-top $ str "|3px solid " tokens/color-primary
-          :examples $ []
           :schema $ quote String
-        'style-principle-body $ %{} 'CodeEntry (:doc |)
+        'style-principle-body $ %{} 'CodeEntry
           :code $ quote $ defstyle style-principle-body
             {} $ |& $ {} (:margin-top tokens/space-2) (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-principle-title $ %{} 'CodeEntry (:doc |)
+        'style-principle-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-principle-title
             {} $ |& $ {} (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-principles $ %{} 'CodeEntry (:doc |)
+        'style-principles $ %{} 'CodeEntry
           :code $ quote $ defstyle style-principles
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(220px, 1fr))") (:gap tokens/space-4) (:margin-top tokens/space-8)
-          :examples $ []
           :schema $ quote String
-        'style-ramp-chip $ %{} 'CodeEntry (:doc |)
+        'style-ramp-chip $ %{} 'CodeEntry
           :code $ quote $ defstyle style-ramp-chip
             {} $ |& $ {} (:height tokens/control-lg) (:border-radius tokens/radius-md)
               :box-shadow $ str "|inset 0 0 0 1px " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-ramp-label $ %{} 'CodeEntry (:doc |)
+        'style-ramp-label $ %{} 'CodeEntry
           :code $ quote $ defstyle style-ramp-label
             {} $ |& $ {} (:margin-top tokens/space-1) (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-ramp-step $ %{} 'CodeEntry (:doc |)
+        'style-ramp-step $ %{} 'CodeEntry
           :code $ quote $ defstyle style-ramp-step
             {} $ |& $ {} (:flex "|1 0 56px") (:max-width |96px)
-          :examples $ []
           :schema $ quote String
-        'style-row $ %{} 'CodeEntry (:doc |)
+        'style-row $ %{} 'CodeEntry
           :code $ quote $ defstyle style-row
             {}
               |& $ {} (:display :grid)
@@ -3472,138 +3256,112 @@
                 :line-height tokens/leading-normal
                 :border-top $ str "|1px solid " tokens/color-border
               |&:first-child $ {} $ :border-top :none
-          :examples $ []
           :schema $ quote String
-        'style-row-head $ %{} 'CodeEntry (:doc |)
+        'style-row-head $ %{} 'CodeEntry
           :code $ quote $ defstyle style-row-head
             {} $ |& $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:text-transform :uppercase) (:letter-spacing |0.04em) (:color tokens/color-text-muted) (:background-color tokens/color-surface-subtle)
-          :examples $ []
           :schema $ quote String
-        'style-rule $ %{} 'CodeEntry (:doc |)
+        'style-rule $ %{} 'CodeEntry
           :code $ quote $ defstyle style-rule
             {} $ |& $ {} (:padding tokens/space-4) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-rule-title $ %{} 'CodeEntry (:doc |)
+        'style-rule-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-rule-title
             {} $ |& $ {} (:font-size tokens/text-md) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-rules $ %{} 'CodeEntry (:doc |)
+        'style-rules $ %{} 'CodeEntry
           :code $ quote $ defstyle style-rules
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(300px, 1fr))") (:gap tokens/space-3)
-          :examples $ []
           :schema $ quote String
-        'style-sample-control $ %{} 'CodeEntry (:doc |)
+        'style-sample-control $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-control
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:height tokens/control-md) (:padding-inline tokens/control-md-padding) (:border-radius tokens/radius-md) (:font-size tokens/text-sm) (:color tokens/color-text) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border-strong
-          :examples $ []
           :schema $ quote String
-        'style-sample-plain $ %{} 'CodeEntry (:doc |)
+        'style-sample-plain $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-plain
             {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:color tokens/color-text-secondary) (:overflow-wrap :anywhere)
-          :examples $ []
           :schema $ quote String
-        'style-sample-radius $ %{} 'CodeEntry (:doc |)
+        'style-sample-radius $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-radius
             {} $ |& $ {} (:width tokens/control-lg) (:height tokens/control-lg) (:background-color tokens/color-primary-soft)
               :border $ str "|2px solid " tokens/color-primary
-          :examples $ []
           :schema $ quote String
-        'style-sample-shadow $ %{} 'CodeEntry (:doc |)
+        'style-sample-shadow $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-shadow
             {} $ |& $ {} (:width |72px) (:height tokens/control-md) (:border-radius tokens/radius-md) (:background-color tokens/color-surface)
-          :examples $ []
           :schema $ quote String
-        'style-sample-space $ %{} 'CodeEntry (:doc |)
+        'style-sample-space $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-space
             {} $ |& $ {} (:height tokens/space-3) (:border-radius tokens/radius-sm) (:background-color tokens/color-primary)
-          :examples $ []
           :schema $ quote String
-        'style-sample-swatch $ %{} 'CodeEntry (:doc |)
+        'style-sample-swatch $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-swatch
             {} $ |& $ {} (:width |72px) (:height tokens/control-md) (:border-radius tokens/radius-md)
               :box-shadow $ str "|inset 0 0 0 1px " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-sample-text $ %{} 'CodeEntry (:doc |)
+        'style-sample-text $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sample-text
             {} $ |& $ {} (:white-space :nowrap) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-section-head $ %{} 'CodeEntry (:doc |)
+        'style-section-head $ %{} 'CodeEntry
           :code $ quote $ defstyle style-section-head
             {} $ |& $ {} (:margin-top tokens/space-12) (:margin-bottom tokens/space-4) (:scroll-margin-top tokens/space-4) (:max-width |760px)
-          :examples $ []
           :schema $ quote String
-        'style-section-lead $ %{} 'CodeEntry (:doc |)
+        'style-section-lead $ %{} 'CodeEntry
           :code $ quote $ defstyle style-section-lead
             {} $ |& $ {} (:margin-top tokens/space-2) (:font-size tokens/text-md) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-section-title $ %{} 'CodeEntry (:doc |)
+        'style-section-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-section-title
             {} $ |& $ {} (:font-size tokens/text-2xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-swatch-card $ %{} 'CodeEntry (:doc |)
+        'style-swatch-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-swatch-card
             {} $ |& $ {} (:border-radius tokens/radius-lg) (:overflow :hidden) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-swatch-color $ %{} 'CodeEntry (:doc |)
+        'style-swatch-color $ %{} 'CodeEntry
           :code $ quote $ defstyle style-swatch-color
             {} $ |& $ {} (:height |56px)
               :border-bottom $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-swatch-grid $ %{} 'CodeEntry (:doc |)
+        'style-swatch-grid $ %{} 'CodeEntry
           :code $ quote $ defstyle style-swatch-grid
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fill, minmax(150px, 1fr))") (:gap tokens/space-3)
-          :examples $ []
           :schema $ quote String
-        'style-swatch-meta $ %{} 'CodeEntry (:doc |)
+        'style-swatch-meta $ %{} 'CodeEntry
           :code $ quote $ defstyle style-swatch-meta
             {} $ |& $ {} (:padding "|8px 12px 10px") (:line-height tokens/leading-normal)
-          :examples $ []
           :schema $ quote String
-        'style-swatch-note $ %{} 'CodeEntry (:doc |)
+        'style-swatch-note $ %{} 'CodeEntry
           :code $ quote $ defstyle style-swatch-note
             {} $ |& $ {} (:margin-top tokens/space-1) (:font-size tokens/text-xs) (:color tokens/color-text-secondary)
-          :examples $ []
           :schema $ quote String
-        'style-table $ %{} 'CodeEntry (:doc |)
+        'style-table $ %{} 'CodeEntry
           :code $ quote $ defstyle style-table
             {} $ |& $ {} (:margin-bottom tokens/space-4) (:border-radius tokens/radius-lg) (:overflow :hidden) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-border
-          :examples $ []
           :schema $ quote String
-        'style-title $ %{} 'CodeEntry (:doc |)
+        'style-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-title
             {} $ |& $ {} (:margin-top tokens/space-1) (:font-size tokens/text-3xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
-          :examples $ []
           :schema $ quote String
-        'style-usage $ %{} 'CodeEntry (:doc |)
+        'style-usage $ %{} 'CodeEntry
           :code $ quote $ defstyle style-usage
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(min(100%, 420px), 1fr))") (:gap tokens/space-4) (:align-items :start)
-          :examples $ []
           :schema $ quote String
-        'style-value $ %{} 'CodeEntry (:doc |)
+        'style-value $ %{} 'CodeEntry
           :code $ quote $ defstyle style-value
             {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:color tokens/color-text-muted) (:overflow-wrap :anywhere)
-          :examples $ []
           :schema $ quote String
         'token-var $ %{} 'CodeEntry (:doc "|CSS var() reference for a token name.")
           :code $ quote $ defn token-var (name) (str "|var(--rui-" name "|)")
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'tokens-of $ %{} 'CodeEntry (:doc "|Tokens of one group, in declaration order.")
           :code $ quote $ defn tokens-of (group)
             filter tokens/design-tokens $ fn (token) (= token.:group group)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ List tokens/DesignToken
       :ns $ %{} 'NsEntry (:doc "|Design system page of the showcase site.")
@@ -3615,18 +3373,17 @@
             respo-ui.comp :refer $ comp-cirru-snippet comp-snippet
     'respo-ui.comp.docs $ %{} 'FileEntry
       :defs $ {} $ 'comp-doc-block
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defcomp comp-doc-block (text)
             div $ {} (:inner-text text)
               :style $ {} (:white-space :pre-wrap) (:line-height |1.6) (:color |#555)
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Component)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.docs
-          :require $ respo.core :refer $ defcomp div
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.docs $ :require
+          respo.core :refer $ defcomp div
     'respo-ui.comp.fonts-page $ %{} 'FileEntry
       :defs $ {}
-        'comp-fonts-page $ %{} 'CodeEntry (:doc |)
+        'comp-fonts-page $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-fonts-page ()
             div ({})
               div
@@ -3652,39 +3409,34 @@
               render-font-demo css/font-code ui/font-code 100
               render-font-demo css/font-code ui/font-code 300
               render-font-demo css/font-code ui/font-code 400
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'css-demo $ %{} 'CodeEntry (:doc |)
+        'css-demo $ %{} 'CodeEntry
           :code $ quote $ defstyle css-demo
             {} $ |& $ {} (:font-size 16) (:font-weight |bold) (:line-height |32px)
-          :examples $ []
           :schema $ quote String
-        'render-font-demo $ %{} 'CodeEntry (:doc |)
+        'render-font-demo $ %{} 'CodeEntry
           :code $ quote $ defn render-font-demo (css-family family weight)
             div
               {}
                 :class-name $ str-spaced css-family css-demo
                 :style $ {} $ :font-weight weight
               <> $ str "|This is a demo of the font, guess what you like: " family "| " weight
-          :examples $ []
           :schema $ quote $ Fn String String Number (-> respo.schema/Element)
-        'style-section $ %{} 'CodeEntry (:doc |)
+        'style-section $ %{} 'CodeEntry
           :code $ quote $ def style-section
             {} (:font-size 24) (:font-family ui/font-fancy) (:line-height |60px)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.fonts-page
-          :require
-            respo.core :refer $ defcomp div <>
-            respo-ui.css :as css
-            respo-ui.core :as ui
-            respo.comp.space :refer $ space-x
-            respo.css :refer $ defstyle
-            respo-ui.comp.docs :refer $ comp-doc-block
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.fonts-page $ :require
+          respo.core :refer $ defcomp div <>
+          respo-ui.css :as css
+          respo-ui.core :as ui
+          respo.comp.space :refer $ space-x
+          respo.css :refer $ defstyle
+          respo-ui.comp.docs :refer $ comp-doc-block
     'respo-ui.comp.home $ %{} 'FileEntry
       :defs $ {}
-        'comp-home $ %{} 'CodeEntry (:doc |)
+        'comp-home $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-home ()
             div ({})
               div
@@ -3766,9 +3518,8 @@
               div
                 {} $ :class-name style-footer
                 <> $ str "|Respo UI " config/version "| · MIT · Built with Calcit and Respo"
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
-        'comp-home-gallery $ %{} 'CodeEntry (:doc |)
+        'comp-home-gallery $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-home-gallery ()
             div
               {} $ :class-name style-gallery
@@ -3824,9 +3575,8 @@
                     respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
                     respo-ui.schema/AttributeItem :label (Some |Language) :value (Some |Calcit) :span None
                 Some $ CardOptions :title $ Some "|Data display"
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'render-cat-card $ %{} 'CodeEntry (:doc |)
+        'render-cat-card $ %{} 'CodeEntry
           :code $ quote $ defn render-cat-card (group)
             div
               {} (:class-name style-cat-card)
@@ -3837,9 +3587,8 @@
               div
                 {} $ :class-name style-cat-items
                 <> $ join-string (group-item-ids group.:id) "|  "
-          :examples $ []
           :schema $ quote $ Fn respo-ui.comp.sidebar/ComponentGroup (-> respo.schema/Element) (:features :io :state)
-        'render-feature $ %{} 'CodeEntry (:doc |)
+        'render-feature $ %{} 'CodeEntry
           :code $ quote $ defn render-feature (title text)
             div
               {} $ :class-name style-feature-card
@@ -3849,9 +3598,8 @@
               div
                 {} $ :class-name style-feature-text
                 <> text
-          :examples $ []
           :schema $ quote $ Fn String String (-> respo.schema/Element)
-        'style-cat-card $ %{} 'CodeEntry (:doc |)
+        'style-cat-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-card
             {}
               |& $ {} (:padding "|16px 18px") (:border-radius |10px) (:cursor :pointer) (:background-color :white) (:transition "|border-color 120ms, box-shadow 120ms")
@@ -3859,154 +3607,130 @@
               |&:hover $ {}
                 :border-color $ hsl 205 70 75
                 :box-shadow $ str "|0 2px 10px " $ hsl 205 60 50 0.12
-          :examples $ []
           :schema $ quote String
-        'style-cat-grid $ %{} 'CodeEntry (:doc |)
+        'style-cat-grid $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-grid
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(300px, 1fr))") (:gap |16px)
-          :examples $ []
           :schema $ quote String
-        'style-cat-items $ %{} 'CodeEntry (:doc |)
+        'style-cat-items $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-items
             {} $ |& $ {} (:margin-top |8px) (:font-size |13px) (:line-height |1.8) (:font-family ui/font-code)
               :color $ hsl 220 10 46
-          :examples $ []
           :schema $ quote String
-        'style-cat-title $ %{} 'CodeEntry (:doc |)
+        'style-cat-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-title
             {} $ |& $ {} (:font-size |15px) (:font-weight |600)
               :color $ hsl 220 25 18
-          :examples $ []
           :schema $ quote String
-        'style-feature-card $ %{} 'CodeEntry (:doc |)
+        'style-feature-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-feature-card
             {} $ |& $ {} (:padding "|18px 20px") (:border-radius |10px) (:background-color :white)
               :border $ str "|1px solid " $ hsl 220 15 91
               :border-top $ str "|3px solid " $ hsl 205 85 62
-          :examples $ []
           :schema $ quote String
-        'style-feature-grid $ %{} 'CodeEntry (:doc |)
+        'style-feature-grid $ %{} 'CodeEntry
           :code $ quote $ defstyle style-feature-grid
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(230px, 1fr))") (:gap |16px)
-          :examples $ []
           :schema $ quote String
-        'style-feature-text $ %{} 'CodeEntry (:doc |)
+        'style-feature-text $ %{} 'CodeEntry
           :code $ quote $ defstyle style-feature-text
             {} $ |& $ {} (:margin-top |6px) (:font-size |14px) (:line-height |1.7)
               :color $ hsl 220 10 40
-          :examples $ []
           :schema $ quote String
-        'style-feature-title $ %{} 'CodeEntry (:doc |)
+        'style-feature-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-feature-title
             {} $ |& $ {} (:font-size |16px) (:font-weight |600) (:line-height |1.4)
               :color $ hsl 220 25 18
-          :examples $ []
           :schema $ quote String
-        'style-footer $ %{} 'CodeEntry (:doc |)
+        'style-footer $ %{} 'CodeEntry
           :code $ quote $ defstyle style-footer
             {} $ |& $ {} (:margin-top |64px) (:padding "|24px 24px 40px") (:text-align :center) (:font-size |13px)
               :color $ hsl 220 10 50
               :border-top $ str "|1px solid " $ hsl 220 15 93
-          :examples $ []
           :schema $ quote String
-        'style-gallery $ %{} 'CodeEntry (:doc |)
+        'style-gallery $ %{} 'CodeEntry
           :code $ quote $ defstyle style-gallery
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(min(100%, 440px), 1fr))") (:gap |16px)
-          :examples $ []
           :schema $ quote String
-        'style-gallery-sheet $ %{} 'CodeEntry (:doc |)
+        'style-gallery-sheet $ %{} 'CodeEntry
           :code $ quote $ defstyle style-gallery-sheet
             {} $ |& $ {} (:padding |20px) (:border-radius |12px) (:background-size "|16px 16px")
               :border $ str "|1px solid " $ hsl 220 15 93
               :background-color $ hsl 220 25 99
               :background-image $ str "|radial-gradient(" (hsl 220 15 88) "|  1px, transparent 1px)"
-          :examples $ []
           :schema $ quote String
-        'style-hero $ %{} 'CodeEntry (:doc |)
+        'style-hero $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero
             {} $ |& $ {} (:padding "|72px 24px 56px") (:text-align :center)
               :background-image $ str "|radial-gradient(ellipse 80% 70% at 50% 0%, " (hsl 205 90 95) "|, transparent 70%)"
-          :examples $ []
           :schema $ quote String
-        'style-hero-actions $ %{} 'CodeEntry (:doc |)
+        'style-hero-actions $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-actions
             {} $ |& $ {} (:display :flex) (:justify-content :center) (:flex-wrap :wrap) (:gap |12px) (:margin-top |28px)
-          :examples $ []
           :schema $ quote String
-        'style-hero-badge $ %{} 'CodeEntry (:doc |)
+        'style-hero-badge $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-badge
             {} $ |& $ {} (:display :inline-block) (:padding "|2px 12px") (:border-radius |12px) (:font-size |13px) (:line-height |22px)
               :color $ hsl 205 70 38
               :background-color $ hsl 205 90 95
               :border $ str "|1px solid " $ hsl 205 80 88
-          :examples $ []
           :schema $ quote String
-        'style-hero-inner $ %{} 'CodeEntry (:doc |)
+        'style-hero-inner $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-inner
             {} $ |& $ {} (:max-width |760px) (:margin "|0 auto")
-          :examples $ []
           :schema $ quote String
-        'style-hero-install $ %{} 'CodeEntry (:doc |)
+        'style-hero-install $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-install
             {} $ |& $ {} (:max-width |420px) (:margin "|28px auto 0") (:text-align :left)
-          :examples $ []
           :schema $ quote String
-        'style-hero-lead $ %{} 'CodeEntry (:doc |)
+        'style-hero-lead $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-lead
             {} $ |& $ {} (:max-width |600px) (:margin "|14px auto 0") (:font-size |16px) (:line-height |1.7)
               :color $ hsl 220 10 40
-          :examples $ []
           :schema $ quote String
-        'style-hero-link $ %{} 'CodeEntry (:doc |)
+        'style-hero-link $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-link
             {} $ |& $ {} (:text-decoration :none) (:display :inline-flex) (:align-items :center) (:box-sizing :border-box)
-          :examples $ []
           :schema $ quote String
-        'style-hero-tagline $ %{} 'CodeEntry (:doc |)
+        'style-hero-tagline $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-tagline
             {} $ |& $ {} (:margin-top |12px) (:font-size |24px) (:font-weight |500) (:line-height |1.3)
               :color $ hsl 220 25 18
-          :examples $ []
           :schema $ quote String
-        'style-hero-title $ %{} 'CodeEntry (:doc |)
+        'style-hero-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-title
             {} $ |& $ {} (:margin-top |20px) (:font-family ui/font-fancy) (:font-size |64px) (:font-weight |300) (:line-height |1.1) (:letter-spacing |-0.01em) (:color :transparent) (:background-clip |text) (:-webkit-background-clip |text)
               :background-image $ str "|linear-gradient(120deg, " (hsl 205 90 48) "|, " (hsl 265 70 56) "|)"
-          :examples $ []
           :schema $ quote String
-        'style-home-heading $ %{} 'CodeEntry (:doc |)
+        'style-home-heading $ %{} 'CodeEntry
           :code $ quote $ defstyle style-home-heading
             {} $ |& $ {} (:font-family ui/font-fancy) (:font-size |30px) (:font-weight |500) (:line-height |1.3)
               :color $ hsl 220 25 18
-          :examples $ []
           :schema $ quote String
-        'style-home-section $ %{} 'CodeEntry (:doc |)
+        'style-home-section $ %{} 'CodeEntry
           :code $ quote $ defstyle style-home-section
             {} $ |& $ {} (:max-width |1080px) (:margin "|0 auto") (:padding "|48px 24px 0") (:box-sizing :border-box)
-          :examples $ []
           :schema $ quote String
-        'style-home-sub $ %{} 'CodeEntry (:doc |)
+        'style-home-sub $ %{} 'CodeEntry
           :code $ quote $ defstyle style-home-sub
             {} $ |& $ {} (:margin "|6px 0 22px") (:font-size |15px) (:line-height |1.6)
               :color $ hsl 220 10 42
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.home
-          :require
-            respo.core :refer $ defcomp div a <> keyed-> keyed-element
-            respo.css :refer $ defstyle
-            respo.util.format :refer $ hsl
-            respo-ui.comp :refer $ comp-cirru-snippet comp-button comp-card comp-input comp-select comp-switch comp-alert comp-progress comp-badge comp-tag comp-tabs comp-pagination comp-steps comp-avatar comp-kbd comp-attributes
-            respo-ui.css :as css
-            respo-ui.core :as ui
-            respo-ui.config :as config
-            respo-ui.schema :refer $ ButtonOptions InputOptions SwitchOptions CardOptions BadgeOptions TabsOptions TabRoute StepItem AvatarOptions AttributesOptions
-            respo-ui.comp.sidebar :refer $ on-route component-groups group-item-ids
-            respo-ui.comp.components :refer $ ignore-tab-route language-options
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.home $ :require
+          respo.core :refer $ defcomp div a <> keyed-> keyed-element
+          respo.css :refer $ defstyle
+          respo.util.format :refer $ hsl
+          respo-ui.comp :refer $ comp-cirru-snippet comp-button comp-card comp-input comp-select comp-switch comp-alert comp-progress comp-badge comp-tag comp-tabs comp-pagination comp-steps comp-avatar comp-kbd comp-attributes
+          respo-ui.css :as css
+          respo-ui.core :as ui
+          respo-ui.config :as config
+          respo-ui.schema :refer $ ButtonOptions InputOptions SwitchOptions CardOptions BadgeOptions TabsOptions TabRoute StepItem AvatarOptions AttributesOptions
+          respo-ui.comp.sidebar :refer $ on-route component-groups group-item-ids
+          respo-ui.comp.components :refer $ ignore-tab-route language-options
     'respo-ui.comp.layouts-page $ %{} 'FileEntry
       :defs $ {}
-        'comp-layouts-page $ %{} 'CodeEntry (:doc |)
+        'comp-layouts-page $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-layouts-page ()
             div
               {} $ :class-name $ str-spaced css/content-container style-layout-page
@@ -4137,16 +3861,14 @@
                     div
                       {} $ :class-name style-class-chip
                       <> "|Learn more"
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'render-box $ %{} 'CodeEntry (:doc |)
+        'render-box $ %{} 'CodeEntry
           :code $ quote $ defn render-box (label)
             div
               {} $ :class-name style-demo-item
               <> label
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/Element)
-        'render-layout-section $ %{} 'CodeEntry (:doc |)
+        'render-layout-section $ %{} 'CodeEntry
           :code $ quote $ defn render-layout-section (title description demo)
             div
               {} $ :class-name style-layout-section
@@ -4155,38 +3877,33 @@
                 <> title
               comp-doc-block description
               , demo
-          :examples $ []
           :schema $ quote $ Fn String String respo.schema/Element (-> respo.schema/Element)
-        'style-class-chip $ %{} 'CodeEntry (:doc |)
+        'style-class-chip $ %{} 'CodeEntry
           :code $ quote $ defstyle style-class-chip
             {} $ |& $ {} (:padding "|4px 8px") (:border-radius |999px)
               :background-color $ hsl 0 0 93
               :font-family ui/font-code
               :font-size 12
               :line-height |20px
-          :examples $ []
           :schema $ quote String
-        'style-content-pane $ %{} 'CodeEntry (:doc |)
+        'style-content-pane $ %{} 'CodeEntry
           :code $ quote $ defstyle style-content-pane
             {} $ |& $ {} (:padding 16) (:border-radius |8px)
               :background-color $ hsl 165 45 94
               :color $ hsl 165 45 28
-          :examples $ []
           :schema $ quote String
-        'style-cover-card $ %{} 'CodeEntry (:doc |)
+        'style-cover-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cover-card
             {} $ |& $ {} (:padding "|20px 24px") (:border-radius |12px) (:background-color :white)
               :box-shadow $ str "|0 12px 36px " $ hsl 35 30 70 0.25
               :text-align :center
-          :examples $ []
           :schema $ quote String
-        'style-cover-preview $ %{} 'CodeEntry (:doc |)
+        'style-cover-preview $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cover-preview
             {} $ |& $ {} (:min-height |240px!important) (:border-radius |12px)
               :background-color $ hsl 35 70 95
-          :examples $ []
           :schema $ quote String
-        'style-demo-item $ %{} 'CodeEntry (:doc |)
+        'style-demo-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-demo-item
             {} $ |& $ {} (:display :grid) (:place-items :center) (:min-height 72) (:padding 12) (:border-radius |8px)
               :background-color $ hsl 210 60 95
@@ -4194,66 +3911,56 @@
               :font-family ui/font-code
               :font-size 12
               :border $ str "|1px solid " $ hsl 210 40 86
-          :examples $ []
           :schema $ quote String
-        'style-demo-surface $ %{} 'CodeEntry (:doc |)
+        'style-demo-surface $ %{} 'CodeEntry
           :code $ quote $ defstyle style-demo-surface
             {} $ |& $ {} (:padding 16) (:border-radius |12px)
               :border $ str "|1px solid " $ hsl 0 0 88
               :background-color $ hsl 0 0 99
               :min-width 0
-          :examples $ []
           :schema $ quote String
-        'style-layout-hero $ %{} 'CodeEntry (:doc |)
+        'style-layout-hero $ %{} 'CodeEntry
           :code $ quote $ defstyle style-layout-hero
             {} $ |& $ {} (:padding "|24px 28px") (:border-radius |16px)
               :background-color $ hsl 210 60 97
               :border $ str "|1px solid " $ hsl 210 30 88
-          :examples $ []
           :schema $ quote String
-        'style-layout-page $ %{} 'CodeEntry (:doc |)
+        'style-layout-page $ %{} 'CodeEntry
           :code $ quote $ defstyle style-layout-page
             {} $ |& $ {} (:padding-block "|24px 64px")
-          :examples $ []
           :schema $ quote String
-        'style-layout-section $ %{} 'CodeEntry (:doc |)
+        'style-layout-section $ %{} 'CodeEntry
           :code $ quote $ defstyle style-layout-section
             {} $ |& $ {} (:margin-top 40)
-          :examples $ []
           :schema $ quote String
-        'style-layout-title $ %{} 'CodeEntry (:doc |)
+        'style-layout-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-layout-title
             {} $ |& $ {} (:font-size 22) (:line-height |1.3) (:font-weight |600) (:margin-bottom 8)
-          :examples $ []
           :schema $ quote String
-        'style-reel-item $ %{} 'CodeEntry (:doc |)
+        'style-reel-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-reel-item
             {} $ |& $ {} (:width 220) (:min-height 112)
-          :examples $ []
           :schema $ quote String
-        'style-sidebar-pane $ %{} 'CodeEntry (:doc |)
+        'style-sidebar-pane $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sidebar-pane
             {} $ |& $ {} (:padding 16) (:border-radius |8px)
               :background-color $ hsl 265 50 95
               :color $ hsl 265 45 32
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.layouts-page
-          :require
-            respo.core :refer $ defcomp div <>
-            respo-ui.core :as ui
-            respo.util.format :refer $ hsl
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            respo-ui.comp.docs :refer $ comp-doc-block
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.layouts-page $ :require
+          respo.core :refer $ defcomp div <>
+          respo-ui.core :as ui
+          respo.util.format :refer $ hsl
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          respo-ui.comp.docs :refer $ comp-doc-block
     'respo-ui.comp.sidebar $ %{} 'FileEntry
       :defs $ {}
-        'ComponentGroup $ %{} 'CodeEntry (:doc |)
+        'ComponentGroup $ %{} 'CodeEntry
           :code $ quote $ defstruct ComponentGroup (:id String) (:title String)
-          :examples $ []
           :schema $ quote StructDef
-        'comp-sidebar $ %{} 'CodeEntry (:doc |)
+        'comp-sidebar $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-sidebar (router-name)
             div
               {} $ :style $ {} (:width 160) (:margin-right 24)
@@ -4267,7 +3974,6 @@
               render-entry |fonts.html |Fonts $ = :fonts router-name
               render-entry |components.html |Components $ = :components router-name
               render-entry |utils.html |Utils $ = :utils router-name
-          :examples $ []
           :schema $ quote $ Fn Tag (-> respo.schema/Component) (:features :io :state)
         'comp-sidenav $ %{} 'CodeEntry
           :doc "|Left navigation. On component routes it lists every component, highlighting active-id."
@@ -4305,7 +4011,6 @@
                   <> |More
                 [] $ [] 11 $ render-nav-item |widgets.html |Widgets (= route-name :widgets)
                 [] $ [] 12 $ render-nav-item |utils.html |Utils (= route-name :utils)
-          :examples $ []
           :schema $ quote $ Fn Tag String (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-child-keys)
             :code $ quote $ let
@@ -4324,7 +4029,7 @@
               assert= 4 $ :key $ .unwrap (.get design-children 4)
               assert= 5 $ :key $ .unwrap (.get design-children 5)
             :tags $ #{} :js-only
-        'comp-topbar $ %{} 'CodeEntry (:doc |)
+        'comp-topbar $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-topbar (route-name)
             div
               {} $ :class-name style-topbar
@@ -4348,33 +4053,28 @@
                 render-top-link |utils.html |Utils $ = route-name :utils
               div $ {} $ :class-name css/expand
               a $ {} (:href |https://github.com/Respo/respo-ui.calcit) (:target |_blank) (:rel |noreferrer) (:class-name css-nav-link) (:inner-text |GitHub)
-          :examples $ []
           :schema $ quote $ Fn Tag (-> respo.schema/Component) (:features :io :state)
-        'component-groups $ %{} 'CodeEntry (:doc |)
+        'component-groups $ %{} 'CodeEntry
           :code $ quote $ def component-groups
             [] (ComponentGroup :id |form :title "|Form controls") (ComponentGroup :id |navigation :title |Navigation) (ComponentGroup :id |disclosure :title "|Disclosure and hints") (ComponentGroup :id |feedback :title |Feedback) (ComponentGroup :id |data :title "|Data display") (ComponentGroup :id |utilities :title "|Code and utilities")
-          :examples $ []
           :schema $ quote $ List ComponentGroup
         'component-path $ %{} 'CodeEntry (:doc "|Router path of one component page.")
           :code $ quote $ defn component-path (id) (str |component/ id)
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
-        'css-nav-item $ %{} 'CodeEntry (:doc |)
+        'css-nav-item $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-item
             {}
               |$0 $ {} (:padding "|0 10px") (:line-height |30px) (:border-radius |6px) (:font-size |14px) (:cursor :pointer) (:transition "|background-color 120ms")
                 :color $ hsl 220 12 32
               |$0:hover $ {} $ :background-color (hsl 220 20 96)
-          :examples $ []
           :schema $ quote String
-        'css-nav-item-active $ %{} 'CodeEntry (:doc |)
+        'css-nav-item-active $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-item-active
             {} $ |$0 $ {} (:padding "|0 10px") (:line-height |30px) (:border-radius |6px) (:font-size |14px) (:font-weight |600) (:cursor :pointer)
               :color $ hsl 205 80 40
               :background-color $ hsl 205 90 96
-          :examples $ []
           :schema $ quote String
-        'css-nav-link $ %{} 'CodeEntry (:doc |)
+        'css-nav-link $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-link
             {}
               |$0 $ {} (:padding "|0 12px") (:line-height |32px) (:border-radius |6px) (:font-size |14px) (:cursor :pointer) (:text-decoration :none) (:transition "|background-color 120ms")
@@ -4382,40 +4082,34 @@
               |$0:hover $ {}
                 :color $ hsl 220 25 16
                 :background-color $ hsl 220 20 96
-          :examples $ []
           :schema $ quote String
-        'css-nav-link-active $ %{} 'CodeEntry (:doc |)
+        'css-nav-link-active $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-link-active
             {} $ |$0 $ {} (:padding "|0 12px") (:line-height |32px) (:border-radius |6px) (:font-size |14px) (:font-weight |600) (:cursor :pointer) (:text-decoration :none)
               :color $ hsl 205 80 40
               :background-color $ hsl 205 90 96
-          :examples $ []
           :schema $ quote String
-        'css-nav-sub $ %{} 'CodeEntry (:doc |)
+        'css-nav-sub $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-sub
             {}
               |$0 $ {} (:padding "|0 10px 0 22px") (:line-height |28px) (:border-radius tokens/radius-md) (:font-size tokens/text-sm) (:cursor :pointer) (:color tokens/color-text-secondary)
               |$0:hover $ {} (:color tokens/color-primary) (:background-color tokens/color-surface-subtle)
-          :examples $ []
           :schema $ quote String
-        'css-nav-sub-active $ %{} 'CodeEntry (:doc |)
+        'css-nav-sub-active $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav-sub-active
             {} $ |$0 $ {} (:padding "|0 10px 0 22px") (:line-height |28px) (:border-radius tokens/radius-md) (:font-size tokens/text-sm) (:font-weight tokens/weight-medium) (:cursor :pointer) (:color tokens/color-primary-active) (:background-color tokens/color-primary-soft)
-          :examples $ []
           :schema $ quote String
-        'css-sidebar-entry $ %{} 'CodeEntry (:doc |)
+        'css-sidebar-entry $ %{} 'CodeEntry
           :code $ quote $ defstyle css-sidebar-entry
             {}
               |$0 $ {} (:line-height |40px) (:font-size 20) (:cursor |pointer) (:font-weight |lighter) (:font-family ui/font-fancy) (:text-align :right) (:padding "|0 16px")
                 :color $ hsl 0 0 20
               |$0:hover $ {} $ :background-color (hsl 0 0 97)
-          :examples $ []
           :schema $ quote String
         'design-sections $ %{} 'CodeEntry
           :doc "|Sections of the design system page, linked from the side navigation."
           :code $ quote $ def design-sections
             [] (ComponentGroup :id |color :title |Color) (ComponentGroup :id |typography :title |Typography) (ComponentGroup :id |spacing :title |Spacing) (ComponentGroup :id |shape :title |Shape) (ComponentGroup :id |sizing :title "|Control sizing") (ComponentGroup :id |elevation :title |Elevation) (ComponentGroup :id |motion :title "|Motion and layers") (ComponentGroup :id |conventions :title |Conventions) (ComponentGroup :id |usage :title "|Using tokens")
-          :examples $ []
           :schema $ quote $ List ComponentGroup
         'group-item-ids $ %{} 'CodeEntry
           :doc "|Ids of the components in one group, in component-docs order. The sidenav, home cards and pager all read this order."
@@ -4423,7 +4117,6 @@
             map
               filter component-docs $ fn (doc) (= doc.:group group-id)
               fn (doc) doc.:id
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ List String
         'item-title $ %{} 'CodeEntry
@@ -4433,9 +4126,8 @@
               find component-docs $ fn (doc) (= doc.:id id)
               (:some doc) doc.:title
               (:none) id
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
-        'on-jump $ %{} 'CodeEntry (:doc |)
+        'on-jump $ %{} 'CodeEntry
           :code $ quote $ defn on-jump (selector)
             fn (e d!)
               fn-type $ Fn respo.schema/RespoEvent
@@ -4444,12 +4136,10 @@
               match (query-selector selector)
                 (:some el) (element-scroll-into-view! el)
                 (:none) &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :js-ffi)
         'on-route $ %{} 'CodeEntry
           :doc "|Navigate to a router path and scroll the content area back to the top."
           :code $ quote $ defn on-route (path-name) (on-route-to path-name |#content-top)
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
         'on-route-to $ %{} 'CodeEntry
           :doc "|Click handler that navigates to path-name, then scrolls the element matching selector into view."
@@ -4462,9 +4152,8 @@
               match (query-selector selector)
                 (:some el) (element-scroll-into-view! el)
                 (:none) &unit
-          :examples $ []
           :schema $ quote $ Fn String String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
-        'render-entry $ %{} 'CodeEntry (:doc |)
+        'render-entry $ %{} 'CodeEntry
           :code $ quote $ defn render-entry (path title selected?)
             div
               {} (:class-name css-sidebar-entry)
@@ -4473,14 +4162,13 @@
                   {}
                 :on-click $ on-route path
               <> title
-          :examples $ []
           :schema $ quote $ Fn String String Bool (-> respo.schema/Element) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
               assert= "|<div class=\"css-sidebar-entry__respo-ui_comp_sidebar\"><span>Components</span></div>" $ respo.render.html/make-string $ render-entry |components |Components false
               assert= "|<div class=\"css-sidebar-entry__respo-ui_comp_sidebar\" style=\"background-color:hsl(0,0%,50%,0.1);\"><span>Components</span></div>" $ respo.render.html/make-string $ render-entry |components |Components true
             :tags $ #{} :js-only
-        'render-nav-group $ %{} 'CodeEntry (:doc |)
+        'render-nav-group $ %{} 'CodeEntry
           :code $ quote $ defn render-nav-group (group active-id)
             div ({})
               div
@@ -4494,44 +4182,38 @@
                         :class-name $ if (= item active-id) css-nav-sub-active css-nav-sub
                         :on-click $ on-route $ component-path item
                       <> $ item-title item
-          :examples $ []
           :schema $ quote $ Fn ComponentGroup String (-> respo.schema/Element) (:features :io :state)
-        'render-nav-item $ %{} 'CodeEntry (:doc |)
+        'render-nav-item $ %{} 'CodeEntry
           :code $ quote $ defn render-nav-item (path title active?)
             div
               {}
                 :class-name $ if active? css-nav-item-active css-nav-item
                 :on-click $ on-route path
               <> title
-          :examples $ []
           :schema $ quote $ Fn String String Bool (-> respo.schema/Element) (:features :io :state)
-        'render-top-link $ %{} 'CodeEntry (:doc |)
+        'render-top-link $ %{} 'CodeEntry
           :code $ quote $ defn render-top-link (path title active?)
             div
               {}
                 :class-name $ if active? css-nav-link-active css-nav-link
                 :on-click $ on-route path
               <> title
-          :examples $ []
           :schema $ quote $ Fn String String Bool (-> respo.schema/Element) (:features :io :state)
-        'style-brand $ %{} 'CodeEntry (:doc |)
+        'style-brand $ %{} 'CodeEntry
           :code $ quote $ defstyle style-brand
             {} $ |& $ {} (:display :flex) (:align-items :center) (:gap |10px) (:cursor :pointer) (:flex-shrink 0)
-          :examples $ []
           :schema $ quote String
-        'style-brand-logo $ %{} 'CodeEntry (:doc |)
+        'style-brand-logo $ %{} 'CodeEntry
           :code $ quote $ defstyle style-brand-logo
             {} $ |& $ {} (:width |28px) (:height |28px) (:background-size :cover) (:border-radius |6px)
               :background-image "|url(https://cos-sh.tiye.me/cos-up/bb4c2755050318e864b56f59145d726e-SubstractRespo.png)"
-          :examples $ []
           :schema $ quote String
-        'style-brand-name $ %{} 'CodeEntry (:doc |)
+        'style-brand-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-brand-name
             {} $ |& $ {} (:font-family ui/font-fancy) (:font-size |22px) (:font-weight |300) (:line-height |1) (:white-space :nowrap)
               :color $ hsl 220 25 16
-          :examples $ []
           :schema $ quote String
-        'style-logo $ %{} 'CodeEntry (:doc |)
+        'style-logo $ %{} 'CodeEntry
           :code $ quote $ def style-logo
             {}
               :background-image "|url(https://cos-sh.tiye.me/cos-up/bb4c2755050318e864b56f59145d726e-SubstractRespo.png)"
@@ -4540,70 +4222,61 @@
               :background-size :cover
               :display :inline-block
               :vertical-align :text-bottom
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'style-nav-sub-title $ %{} 'CodeEntry (:doc |)
+        'style-nav-sub-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-nav-sub-title
             {} $ |& $ {} (:margin "|12px 0 2px") (:padding "|0 10px 0 12px") (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:letter-spacing |0.02em) (:color tokens/color-text-muted)
-          :examples $ []
           :schema $ quote String
-        'style-nav-title $ %{} 'CodeEntry (:doc |)
+        'style-nav-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-nav-title
             {} $ |& $ {} (:margin "|18px 0 6px") (:padding "|0 10px") (:font-size |12px) (:font-weight |600) (:letter-spacing |0.04em) (:text-transform :uppercase)
               :color $ hsl 220 10 52
-          :examples $ []
           :schema $ quote String
-        'style-sidenav $ %{} 'CodeEntry (:doc |)
+        'style-sidenav $ %{} 'CodeEntry
           :code $ quote $ defstyle style-sidenav
             {}
               |& $ {} (:width |232px) (:flex-shrink 0) (:box-sizing :border-box) (:overflow-y :auto) (:padding "|20px 12px 48px 20px")
                 :border-right $ str "|1px solid " $ hsl 220 15 94
               |&& $ {} (:contained "|@media (max-width: 760px)") (:display :none)
-          :examples $ []
           :schema $ quote String
-        'style-topbar $ %{} 'CodeEntry (:doc |)
+        'style-topbar $ %{} 'CodeEntry
           :code $ quote $ defstyle style-topbar
             {} $ |& $ {} (:display :flex) (:align-items :center) (:gap |20px) (:flex-shrink 0) (:height |56px) (:padding "|0 16px") (:box-sizing :border-box) (:background-color :white)
               :border-bottom $ str "|1px solid " $ hsl 220 15 92
-          :examples $ []
           :schema $ quote String
-        'style-topbar-nav $ %{} 'CodeEntry (:doc |)
+        'style-topbar-nav $ %{} 'CodeEntry
           :code $ quote $ defstyle style-topbar-nav
             {} $ |& $ {} (:display :flex) (:align-items :center) (:gap |4px) (:min-width 0) (:overflow-x :auto) (:white-space :nowrap)
-          :examples $ []
           :schema $ quote String
-        'style-version $ %{} 'CodeEntry (:doc |)
+        'style-version $ %{} 'CodeEntry
           :code $ quote $ defstyle style-version
             {} $ |& $ {} (:padding "|1px 8px") (:border-radius |10px) (:font-family ui/font-code) (:font-size |12px) (:line-height |18px)
               :color $ hsl 220 15 42
               :background-color $ hsl 220 20 95
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.sidebar
-          :require
-            respo.core :refer $ defcomp div <> a keyed-> keyed-element
-            respo-ui.core :as ui
-            respo.util.format :refer $ hsl
-            respo.comp.space :refer $ space-x
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            respo-ui.config :as config
-            js-ffi.browser :refer $ query-selector element-scroll-into-view!
-            respo-ui.tokens :as tokens
-            respo-ui.comp.component-docs :refer $ component-docs
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.sidebar $ :require
+          respo.core :refer $ defcomp div <> a keyed-> keyed-element
+          respo-ui.core :as ui
+          respo.util.format :refer $ hsl
+          respo.comp.space :refer $ space-x
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          respo-ui.config :as config
+          js-ffi.browser :refer $ query-selector element-scroll-into-view!
+          respo-ui.tokens :as tokens
+          respo-ui.comp.component-docs :refer $ component-docs
     'respo-ui.comp.widgets-page $ %{} 'FileEntry
       :defs $ {}
-        'comp-tags-styles $ %{} 'CodeEntry (:doc |)
+        'comp-tags-styles $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-tags-styles ()
             div
               {} $ :class-name $ str-spaced css/row-middle css/gap8
               span $ {} (:inner-text |css/tag) (:class-name css/tag)
               span $ {} (:inner-text |css/tag-stroke) (:class-name css/tag-stroke)
               span $ {} (:inner-text |css/tag-outline) (:class-name css/tag-outline)
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'comp-widgets-page $ %{} 'CodeEntry (:doc |)
+        'comp-widgets-page $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-widgets-page ()
             div ({})
               div ({}) (<> |Widgets)
@@ -4664,252 +4337,209 @@
                 comp-checkbox false $ respo-ui.schema/opts respo-ui.schema/SwitchOptions :label "|Option C (disabled)" :disabled true
               space-x 0
               comp-tags-styles
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.comp.widgets-page
-          :require
-            respo.core :refer $ defcomp div input textarea button span select option a <> >>
-            respo.comp.space :refer $ space-x
-            respo-ui.core :as ui
-            respo-ui.css :as css
-            respo.util.format :refer $ hsl
-            respo-ui.comp :refer $ comp-checkbox
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.widgets-page $ :require
+          respo.core :refer $ defcomp div input textarea button span select option a <> >>
+          respo.comp.space :refer $ space-x
+          respo-ui.core :as ui
+          respo-ui.css :as css
+          respo.util.format :refer $ hsl
+          respo-ui.comp :refer $ comp-checkbox
     'respo-ui.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             &= |dev $ .unwrap-or (get-env |mode) |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:title "|Respo UI") (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-ui)
-          :examples $ []
           :schema $ quote $ Map Tag String
-        'version $ %{} 'CodeEntry (:doc |)
+        'version $ %{} 'CodeEntry
           :code $ quote $ def version |0.16.17
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.config
     'respo-ui.core $ %{} 'FileEntry
       :defs $ {}
-        'button $ %{} 'CodeEntry (:doc |)
+        'button $ %{} 'CodeEntry
           :code $ quote $ def button
             {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:gap tokens/space-1-5) (:box-sizing :border-box) (:min-width tokens/space-16) (:height tokens/control-md) (:padding-block 0) (:border-radius tokens/radius-md) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:font-weight tokens/weight-medium) (:line-height tokens/leading-tight) (:text-align :center) (:white-space :nowrap) (:vertical-align :middle) (:cursor :pointer) (:user-select :none) (:outline :none) (:padding-inline tokens/control-md-padding)
               :border $ str "|1px solid " tokens/color-border-strong
               :color tokens/color-text
               :background-color tokens/color-surface
               :transition tokens/transition-colors
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'button-danger $ %{} 'CodeEntry (:doc |)
+        'button-danger $ %{} 'CodeEntry
           :code $ quote $ def button-danger
             merge-styles button $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-danger) (:border-color tokens/color-danger)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'button-primary $ %{} 'CodeEntry (:doc |)
+        'button-primary $ %{} 'CodeEntry
           :code $ quote $ def button-primary
             merge-styles button $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-primary) (:border-color tokens/color-primary)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'card $ %{} 'CodeEntry (:doc |)
+        'card $ %{} 'CodeEntry
           :code $ quote $ def card
             {} $ :padding tokens/space-4
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'center $ %{} 'CodeEntry (:doc |)
+        'center $ %{} 'CodeEntry
           :code $ quote $ def center
             {} (:display |flex) (:flex-direction |column) (:justify-content |center) (:align-items |center)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'checkbox $ %{} 'CodeEntry (:doc |)
+        'checkbox $ %{} 'CodeEntry
           :code $ quote $ def checkbox
             {} (:accent-color tokens/color-primary) (:width tokens/space-4) (:height tokens/space-4) (:margin 0) (:cursor :pointer) (:vertical-align :middle)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'checkbox-label $ %{} 'CodeEntry (:doc |)
+        'checkbox-label $ %{} 'CodeEntry
           :code $ quote $ def checkbox-label
             {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:line-height tokens/leading-tight) (:cursor :pointer) (:user-select :none)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'column $ %{} 'CodeEntry (:doc |)
+        'column $ %{} 'CodeEntry
           :code $ quote $ def column
             {} (:display |flex) (:align-items |stretch) (:flex-direction |column)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'column-dispersive $ %{} 'CodeEntry (:doc |)
+        'column-dispersive $ %{} 'CodeEntry
           :code $ quote $ def column-dispersive
             {} (:display |flex) (:align-items |center) (:justify-content |space-around) (:flex-direction |column)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'column-evenly $ %{} 'CodeEntry (:doc |)
+        'column-evenly $ %{} 'CodeEntry
           :code $ quote $ def column-evenly
             {} (:display |flex) (:align-items |center) (:justify-content |space-evenly) (:flex-direction |column)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'column-parted $ %{} 'CodeEntry (:doc |)
+        'column-parted $ %{} 'CodeEntry
           :code $ quote $ def column-parted
             {} (:display :flex) (:align-items :stretch) (:justify-content :space-between) (:flex-direction :column)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'default-fonts $ %{} 'CodeEntry (:doc |)
+        'default-fonts $ %{} 'CodeEntry
           :code $ quote $ def default-fonts "|Hind,Verdana,'Hiragino Sans GB','WenQuanYi Micro Hei','Microsoft Yahei',sans-serif"
-          :examples $ []
           :schema $ quote String
-        'expand $ %{} 'CodeEntry (:doc |)
+        'expand $ %{} 'CodeEntry
           :code $ quote $ def expand
             {} (:flex |1) (:overflow :auto)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'flex $ %{} 'CodeEntry (:doc |)
+        'flex $ %{} 'CodeEntry
           :code $ quote $ def flex
             {} $ :flex 1
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'font-code $ %{} 'CodeEntry (:doc |)
+        'font-code $ %{} 'CodeEntry
           :code $ quote $ def font-code "|Source Code Pro, Menlo, Ubuntu Mono, Consolas, monospace"
-          :examples $ []
           :schema $ quote String
-        'font-fancy $ %{} 'CodeEntry (:doc |)
+        'font-fancy $ %{} 'CodeEntry
           :code $ quote $ def font-fancy "|Josefin Sans, Helvetica neue, Arial, sans-serif"
-          :examples $ []
           :schema $ quote String
-        'font-normal $ %{} 'CodeEntry (:doc |)
+        'font-normal $ %{} 'CodeEntry
           :code $ quote $ def font-normal "|Hind, Helvatica, Arial, sans-serif"
-          :examples $ []
           :schema $ quote String
-        'fullscreen $ %{} 'CodeEntry (:doc |)
+        'fullscreen $ %{} 'CodeEntry
           :code $ quote $ def fullscreen
             {} (:position |absolute) (:left 0) (:top 0) (:width |100%) (:height |100%) (:overflow :auto)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'global $ %{} 'CodeEntry (:doc |)
+        'global $ %{} 'CodeEntry
           :code $ quote $ def global
             {} (:line-height tokens/leading-normal) (:font-size tokens/text-md) (:font-family tokens/font-sans) (:color tokens/color-text)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'hsl $ %{} 'CodeEntry (:doc |)
+        'hsl $ %{} 'CodeEntry
           :code $ quote $ defn hsl (h s l a)
             match a
               (:some alpha)
                 str "|hsl(" h |, s |%, l |%, alpha "|)"
               (:none) (str "|hsl(" h |, s |%, l "|%)")
-          :examples $ []
           :schema $ quote $ Fn Number Number Number (Option Number) (-> String)
-        'input $ %{} 'CodeEntry (:doc |)
+        'input $ %{} 'CodeEntry
           :code $ quote $ def input
             {} (:box-sizing :border-box) (:height tokens/control-md) (:min-width |120px) (:padding-inline tokens/control-md-padding) (:border-radius tokens/radius-md) (:outline :none) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:line-height tokens/leading-tight) (:vertical-align :middle)
               :border $ str "|1px solid " tokens/color-border-strong
               :color tokens/color-text
               :background-color tokens/color-surface
               :transition tokens/transition-colors
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'link $ %{} 'CodeEntry (:doc |)
+        'link $ %{} 'CodeEntry
           :code $ quote $ def link
             {} (:display :inline-block) (:height tokens/control-sm) (:line-height tokens/control-sm) (:margin tokens/space-1) (:color tokens/color-primary) (:text-decoration :underline) (:text-underline-offset |2px) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'merge-styles $ %{} 'CodeEntry (:doc |)
+        'merge-styles $ %{} 'CodeEntry
           :code $ quote $ defn merge-styles (base overrides) (&merge base overrides)
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) (Map Tag V)
             -> $ Map Tag V
             :generics V
-        'row $ %{} 'CodeEntry (:doc |)
+        'row $ %{} 'CodeEntry
           :code $ quote $ def row
             {} (:display |flex) (:align-items |stretch) (:flex-direction |row)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'row-center $ %{} 'CodeEntry (:doc |)
+        'row-center $ %{} 'CodeEntry
           :code $ quote $ def row-center
             {} (:display |flex) (:align-items |center) (:justify-content |center) (:flex-direction |row)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'row-dispersive $ %{} 'CodeEntry (:doc |)
+        'row-dispersive $ %{} 'CodeEntry
           :code $ quote $ def row-dispersive
             {} (:display |flex) (:align-items |center) (:justify-content |space-around) (:flex-direction |row)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'row-evenly $ %{} 'CodeEntry (:doc |)
+        'row-evenly $ %{} 'CodeEntry
           :code $ quote $ def row-evenly
             {} (:display |flex) (:align-items |center) (:flex-direction |row) (:justify-content |space-evenly)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'row-middle $ %{} 'CodeEntry (:doc |)
+        'row-middle $ %{} 'CodeEntry
           :code $ quote $ def row-middle
             {} (:display :flex) (:align-items :center) (:justify-content :flex-start) (:flex-direction :row)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'row-parted $ %{} 'CodeEntry (:doc |)
+        'row-parted $ %{} 'CodeEntry
           :code $ quote $ def row-parted
             {} (:display |flex) (:align-items |center) (:justify-content |space-between) (:flex-direction |row)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'select $ %{} 'CodeEntry (:doc |)
+        'select $ %{} 'CodeEntry
           :code $ quote $ def select
             {} (:box-sizing :border-box) (:height tokens/control-md) (:min-width |120px) (:padding-inline tokens/control-md-padding) (:border-radius tokens/radius-md) (:outline :none) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:vertical-align :middle) (:cursor :pointer)
               :border $ str "|1px solid " tokens/color-border-strong
               :color tokens/color-text
               :background-color tokens/color-surface
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'tag $ %{} 'CodeEntry (:doc |)
+        'tag $ %{} 'CodeEntry
           :code $ quote $ def tag
             {} (:display :inline-block) (:padding "|0 8px") (:border-radius tokens/radius-sm) (:font-size tokens/text-sm) (:line-height tokens/space-5) (:color tokens/color-text-inverse) (:background-color tokens/color-primary)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'tag-outline $ %{} 'CodeEntry (:doc |)
+        'tag-outline $ %{} 'CodeEntry
           :code $ quote $ def tag-outline
             merge-styles tag $ {} (:color tokens/color-primary-active) (:background-color tokens/color-surface)
               :border $ str "|1px solid " tokens/color-primary-border
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'tag-stroke $ %{} 'CodeEntry (:doc |)
+        'tag-stroke $ %{} 'CodeEntry
           :code $ quote $ def tag-stroke
             merge-styles tag $ {} (:color tokens/color-primary-active) (:background-color tokens/color-primary-soft)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'text-label $ %{} 'CodeEntry (:doc |)
+        'text-label $ %{} 'CodeEntry
           :code $ quote $ def text-label
             {} (:display :inline-block) (:line-height tokens/control-md) (:font-size tokens/text-md) (:color tokens/color-text) (:vertical-align :middle)
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'textarea $ %{} 'CodeEntry (:doc |)
+        'textarea $ %{} 'CodeEntry
           :code $ quote $ def textarea
             {} (:box-sizing :border-box) (:min-width |240px) (:padding "|8px 12px") (:border-radius tokens/radius-md) (:outline :none) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:line-height tokens/leading-normal) (:vertical-align :top)
               :border $ str "|1px solid " tokens/color-border-strong
               :color tokens/color-text
               :background-color tokens/color-surface
               :transition tokens/transition-colors
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.core
-          :require $ respo-ui.tokens :as tokens
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.core $ :require (respo-ui.tokens :as tokens)
     'respo-ui.css $ %{} 'FileEntry
       :defs $ {}
-        'button $ %{} 'CodeEntry (:doc |)
+        'button $ %{} 'CodeEntry
           :code $ quote $ defstyle button
             {} (|$0 ui/button)
               |$0:hover $ {} (:color tokens/color-primary) (:border-color tokens/color-primary) (:background-color tokens/color-surface)
               |$0:active $ {} (:color tokens/color-primary-active) (:border-color tokens/color-primary-active) (:background-color tokens/color-primary-soft)
               |$0:focus-visible $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               "|$0:disabled, $0:disabled:hover, $0:disabled:active" $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:border-color tokens/color-border) (:background-color tokens/color-surface-muted) (:box-shadow :none)
-          :examples $ []
           :schema $ quote String
-        'button-danger $ %{} 'CodeEntry (:doc |)
+        'button-danger $ %{} 'CodeEntry
           :code $ quote $ defstyle button-danger
             {} (|$0 ui/button-danger)
               |$0:hover $ {} (:background-color tokens/color-danger-text) (:border-color tokens/color-danger-text)
               |$0:active $ {} (:background-color tokens/color-danger-text) (:border-color tokens/color-danger-text)
               |$0:focus-visible $ {} $ :box-shadow tokens/focus-ring
               "|$0:disabled, $0:disabled:hover, $0:disabled:active" $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:border-color tokens/color-border) (:background-color tokens/color-surface-muted) (:box-shadow :none)
-          :examples $ []
           :schema $ quote String
-        'button-danger-outline $ %{} 'CodeEntry (:doc |)
+        'button-danger-outline $ %{} 'CodeEntry
           :code $ quote $ defstyle button-danger-outline
             {}
               |$0 $ ui/merge-styles ui/button $ {} (:color tokens/color-danger-text) (:border-color tokens/color-danger)
@@ -4917,175 +4547,146 @@
               |$0:active $ {} (:background-color tokens/color-danger-soft) (:border-color tokens/color-danger-text)
               |$0:focus-visible $ {} $ :box-shadow tokens/focus-ring
               "|$0:disabled, $0:disabled:hover, $0:disabled:active" $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:border-color tokens/color-border) (:background-color tokens/color-surface-muted) (:box-shadow :none)
-          :examples $ []
           :schema $ quote String
-        'button-primary $ %{} 'CodeEntry (:doc |)
+        'button-primary $ %{} 'CodeEntry
           :code $ quote $ defstyle button-primary
             {} (|$0 ui/button-primary)
               |$0:hover $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-primary-hover) (:border-color tokens/color-primary-hover)
               |$0:active $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-primary-active) (:border-color tokens/color-primary-active)
               |$0:focus-visible $ {} $ :box-shadow tokens/focus-ring
               "|$0:disabled, $0:disabled:hover, $0:disabled:active" $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:border-color tokens/color-border) (:background-color tokens/color-surface-muted) (:box-shadow :none)
-          :examples $ []
           :schema $ quote String
-        'card $ %{} 'CodeEntry (:doc |)
+        'card $ %{} 'CodeEntry
           :code $ quote $ defstyle card
             {} $ |& $ {} (:padding tokens/space-4)
-          :examples $ []
           :schema $ quote String
-        'center $ %{} 'CodeEntry (:doc |)
+        'center $ %{} 'CodeEntry
           :code $ quote $ defstyle center
             {} $ |$0 ui/center
-          :examples $ []
           :schema $ quote String
-        'checkbox $ %{} 'CodeEntry (:doc |)
+        'checkbox $ %{} 'CodeEntry
           :code $ quote $ defstyle checkbox
             {} (|$0 ui/checkbox)
               |$0:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring) (:border-radius tokens/radius-sm)
               |$0:disabled $ {} $ :cursor :not-allowed
-          :examples $ []
           :schema $ quote String
-        'checkbox-label $ %{} 'CodeEntry (:doc |)
+        'checkbox-label $ %{} 'CodeEntry
           :code $ quote $ defstyle checkbox-label
             {} $ |$0 ui/checkbox-label
-          :examples $ []
           :schema $ quote String
         'cluster $ %{} 'CodeEntry
           :doc "|Wrapping inline group for tags, actions, and compact controls."
           :code $ quote $ defstyle cluster
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:min-width 0)
-          :examples $ []
           :schema $ quote String
-        'column $ %{} 'CodeEntry (:doc |)
+        'column $ %{} 'CodeEntry
           :code $ quote $ defstyle column
             {} $ |$0 ui/column
-          :examples $ []
           :schema $ quote String
-        'column-dispersive $ %{} 'CodeEntry (:doc |)
+        'column-dispersive $ %{} 'CodeEntry
           :code $ quote $ defstyle column-dispersive
             {} $ |$0 ui/column-dispersive
-          :examples $ []
           :schema $ quote String
-        'column-evenly $ %{} 'CodeEntry (:doc |)
+        'column-evenly $ %{} 'CodeEntry
           :code $ quote $ defstyle column-evenly
             {} $ |$0 ui/column-evenly
-          :examples $ []
           :schema $ quote String
-        'column-parted $ %{} 'CodeEntry (:doc |)
+        'column-parted $ %{} 'CodeEntry
           :code $ quote $ defstyle column-parted
             {} $ |$0 ui/column-parted
-          :examples $ []
           :schema $ quote String
         'content-container $ %{} 'CodeEntry
           :doc "|Centered content container capped at 1120px with 16px viewport gutters."
           :code $ quote $ defstyle content-container
             {} $ |& $ {} (:width "|min(calc(100% - 32px), 1120px)") (:margin-inline :auto) (:min-width 0)
-          :examples $ []
           :schema $ quote String
         'cover $ %{} 'CodeEntry
           :doc "|Viewport-height centered layout for empty states, authentication, and focused content."
           :code $ quote $ defstyle cover
             {} $ |& $ {} (:display :grid) (:place-items :center) (:min-height |100vh) (:min-width 0)
-          :examples $ []
           :schema $ quote String
-        'expand $ %{} 'CodeEntry (:doc |)
+        'expand $ %{} 'CodeEntry
           :code $ quote $ defstyle expand
             {} $ |$0 ui/expand
-          :examples $ []
           :schema $ quote String
-        'flex $ %{} 'CodeEntry (:doc |)
+        'flex $ %{} 'CodeEntry
           :code $ quote $ defstyle flex
             {} $ |$0 $ {} (:flex |1)
-          :examples $ []
           :schema $ quote String
-        'font-code $ %{} 'CodeEntry (:doc |)
+        'font-code $ %{} 'CodeEntry
           :code $ quote $ defstyle font-code
             {} $ |$0 $ {} (:font-family tokens/font-mono)
-          :examples $ []
           :schema $ quote String
-        'font-code! $ %{} 'CodeEntry (:doc |)
+        'font-code! $ %{} 'CodeEntry
           :code $ quote $ defstyle font-code!
             {} $ |$0 $ {}
               :font-family $ str tokens/font-mono "| !important"
-          :examples $ []
           :schema $ quote String
-        'font-fancy $ %{} 'CodeEntry (:doc |)
+        'font-fancy $ %{} 'CodeEntry
           :code $ quote $ defstyle font-fancy
             {} $ |$0 $ {} (:font-family tokens/font-display)
-          :examples $ []
           :schema $ quote String
-        'font-fancy! $ %{} 'CodeEntry (:doc |)
+        'font-fancy! $ %{} 'CodeEntry
           :code $ quote $ defstyle font-fancy!
             {} $ |& $ {}
               :font-family $ str tokens/font-display "| !important"
-          :examples $ []
           :schema $ quote String
-        'font-normal $ %{} 'CodeEntry (:doc |)
+        'font-normal $ %{} 'CodeEntry
           :code $ quote $ defstyle font-normal
             {} $ |& $ {} (:font-family tokens/font-sans)
-          :examples $ []
           :schema $ quote String
-        'font-normal! $ %{} 'CodeEntry (:doc |)
+        'font-normal! $ %{} 'CodeEntry
           :code $ quote $ defstyle font-normal!
             {} $ |& $ {}
               :font-family $ str tokens/font-sans "| !important"
-          :examples $ []
           :schema $ quote String
-        'fullscreen $ %{} 'CodeEntry (:doc |)
+        'fullscreen $ %{} 'CodeEntry
           :code $ quote $ defstyle fullscreen
             {} $ |$0 $ {} (:position |absolute) (:left 0) (:top 0) (:width |100%) (:height |100%) (:overflow :auto)
-          :examples $ []
           :schema $ quote String
-        'gap16 $ %{} 'CodeEntry (:doc |)
+        'gap16 $ %{} 'CodeEntry
           :code $ quote $ defstyle gap16
             {} $ |& $ {} (:gap tokens/space-4)
-          :examples $ []
           :schema $ quote String
-        'gap8 $ %{} 'CodeEntry (:doc |)
+        'gap8 $ %{} 'CodeEntry
           :code $ quote $ defstyle gap8
             {} $ |& $ {} (:gap tokens/space-2)
-          :examples $ []
           :schema $ quote String
-        'global $ %{} 'CodeEntry (:doc |)
+        'global $ %{} 'CodeEntry
           :code $ quote $ defstyle global
             {} $ |$0 ui/global
-          :examples $ []
           :schema $ quote String
-        'hsl $ %{} 'CodeEntry (:doc |)
+        'hsl $ %{} 'CodeEntry
           :code $ quote $ defn hsl (h s l a)
             match a
               (:some alpha)
                 str "|hsl(" h |, s |%, l |%, alpha "|)"
               (:none) (str "|hsl(" h |, s |%, l "|%)")
-          :examples $ []
           :schema $ quote $ Fn Number Number Number (Option Number) (-> String)
-        'input $ %{} 'CodeEntry (:doc |)
+        'input $ %{} 'CodeEntry
           :code $ quote $ defstyle input
             {} (|$0 ui/input)
               |$0::placeholder $ {} $ :color tokens/color-text-muted
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-hover
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
-          :examples $ []
           :schema $ quote String
-        'link $ %{} 'CodeEntry (:doc |)
+        'link $ %{} 'CodeEntry
           :code $ quote $ defstyle link
             {} (|$0 ui/link)
               |$0:hover $ {} $ :color tokens/color-primary-hover
               |$0:active $ {} $ :color tokens/color-primary-active
               |$0:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring) (:border-radius tokens/radius-sm)
-          :examples $ []
           :schema $ quote String
-        'link-slight $ %{} 'CodeEntry (:doc |)
+        'link-slight $ %{} 'CodeEntry
           :code $ quote $ defstyle link-slight
             {}
               |$0 $ ui/merge-styles ui/link $ {} (:text-decoration :none)
               |$0:hover $ {} (:color tokens/color-primary-hover) (:text-decoration :underline)
               |$0:active $ {} $ :color tokens/color-primary-active
               |$0:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring) (:border-radius tokens/radius-sm)
-          :examples $ []
           :schema $ quote String
-        'preset $ %{} 'CodeEntry (:doc |)
+        'preset $ %{} 'CodeEntry
           :code $ quote $ defstyle preset
             {}
               |body $ {} (:margin 0) (:overscroll-behavior-x :none) (:overscroll-behavior-y :none)
@@ -5095,7 +4696,6 @@
               |::-webkit-scrollbar-thumb $ {} (:background-color tokens/color-border-strong) (:border-radius tokens/radius-full)
               |::-webkit-scrollbar-corner $ {} $ :background-color :transparent
               |::-webkit-resizer $ {} $ :background-color :transparent
-          :examples $ []
           :schema $ quote String
         'reel $ %{} 'CodeEntry
           :doc "|Horizontally scrollable row with proximity scroll snapping for cards and previews."
@@ -5103,45 +4703,37 @@
             {}
               |& $ {} (:display :flex) (:overflow-x :auto) (:overscroll-behavior-inline :contain) (:scroll-snap-type "|x proximity") (:min-width 0)
               "|& > *" $ {} (:flex "|0 0 auto") (:scroll-snap-align :start)
-          :examples $ []
           :schema $ quote String
         'responsive-grid $ %{} 'CodeEntry
           :doc "|Auto-fit grid with a 240px preferred column width and safe narrow-screen fallback."
           :code $ quote $ defstyle responsive-grid
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(min(100%, 240px), 1fr))") (:align-items :stretch) (:min-width 0)
-          :examples $ []
           :schema $ quote String
-        'row $ %{} 'CodeEntry (:doc |)
+        'row $ %{} 'CodeEntry
           :code $ quote $ defstyle row
             {} $ |$0 ui/row
-          :examples $ []
           :schema $ quote String
-        'row-center $ %{} 'CodeEntry (:doc |)
+        'row-center $ %{} 'CodeEntry
           :code $ quote $ defstyle row-center
             {} $ |$0 ui/row-center
-          :examples $ []
           :schema $ quote String
-        'row-dispersive $ %{} 'CodeEntry (:doc |)
+        'row-dispersive $ %{} 'CodeEntry
           :code $ quote $ defstyle row-dispersive
             {} $ |$0 ui/row-dispersive
-          :examples $ []
           :schema $ quote String
-        'row-evenly $ %{} 'CodeEntry (:doc |)
+        'row-evenly $ %{} 'CodeEntry
           :code $ quote $ defstyle row-evenly
             {} $ |$0 ui/row-evenly
-          :examples $ []
           :schema $ quote String
-        'row-middle $ %{} 'CodeEntry (:doc |)
+        'row-middle $ %{} 'CodeEntry
           :code $ quote $ defstyle row-middle
             {} $ |$0 ui/row-middle
-          :examples $ []
           :schema $ quote String
-        'row-parted $ %{} 'CodeEntry (:doc |)
+        'row-parted $ %{} 'CodeEntry
           :code $ quote $ defstyle row-parted
             {} $ |$0 ui/row-parted
-          :examples $ []
           :schema $ quote String
-        'select $ %{} 'CodeEntry (:doc |)
+        'select $ %{} 'CodeEntry
           :code $ quote $ defstyle select
             {}
               |$0 $ ui/merge-styles ui/select $ {} (:appearance |none) (:background-repeat |no-repeat) (:background-position "|right 10px center") (:transition tokens/transition-colors)
@@ -5150,48 +4742,40 @@
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-hover
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor |not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
-          :examples $ []
           :schema $ quote String
         'split-layout $ %{} 'CodeEntry
           :doc "|Wrapping two-edge layout for headers, toolbars, and action rows."
           :code $ quote $ defstyle split-layout
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:justify-content :space-between) (:min-width 0)
-          :examples $ []
           :schema $ quote String
         'stack $ %{} 'CodeEntry
           :doc "|Vertical layout primitive. Compose with gap8 or gap16 to control spacing."
           :code $ quote $ defstyle stack
             {} $ |& $ {} (:display :flex) (:flex-direction :column) (:min-width 0)
-          :examples $ []
           :schema $ quote String
-        'tag $ %{} 'CodeEntry (:doc |)
+        'tag $ %{} 'CodeEntry
           :code $ quote $ defstyle tag
             {} $ :& ui/tag
-          :examples $ []
           :schema $ quote String
-        'tag-outline $ %{} 'CodeEntry (:doc |)
+        'tag-outline $ %{} 'CodeEntry
           :code $ quote $ defstyle tag-outline
             {} $ :& ui/tag-outline
-          :examples $ []
           :schema $ quote String
-        'tag-stroke $ %{} 'CodeEntry (:doc |)
+        'tag-stroke $ %{} 'CodeEntry
           :code $ quote $ defstyle tag-stroke
             {} $ :& ui/tag-stroke
-          :examples $ []
           :schema $ quote String
-        'text-label $ %{} 'CodeEntry (:doc |)
+        'text-label $ %{} 'CodeEntry
           :code $ quote $ defstyle text-label
             {} $ |$0 ui/text-label
-          :examples $ []
           :schema $ quote String
-        'textarea $ %{} 'CodeEntry (:doc |)
+        'textarea $ %{} 'CodeEntry
           :code $ quote $ defstyle textarea
             {} (|$0 ui/textarea)
               |$0::placeholder $ {} $ :color tokens/color-text-muted
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-hover
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
-          :examples $ []
           :schema $ quote String
         'with-sidebar $ %{} 'CodeEntry
           :doc "|Responsive two-region layout. The first child is the sidebar and the last child is the main content."
@@ -5200,21 +4784,18 @@
               |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :flex-start) (:min-width 0)
               "|& > :first-child" $ {} $ :flex "|1 1 220px"
               "|& > :last-child" $ {} (:flex "|999 1 480px") (:min-width "|min(100%, 480px)")
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.css
-          :require (respo-ui.core :as ui) (respo-ui.tokens :as tokens)
-            respo.css :refer $ defstyle
-            respo.util.format :refer $ hsl
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.css $ :require (respo-ui.core :as ui) (respo-ui.tokens :as tokens)
+          respo.css :refer $ defstyle
+          respo.util.format :refer $ hsl
     'respo-ui.main $ %{} 'FileEntry
       :defs $ {}
-        '*store $ %{} 'CodeEntry (:doc |)
+        '*store $ %{} 'CodeEntry
           :code $ quote $ defref *store
             .assoc schema/store :router $ initial-router
-          :examples $ []
           :schema $ quote $ Ref schema/Store
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ shared/console-log! $ str |Dispatch: op
             let
@@ -5226,23 +4807,20 @@
                 render-router!
               render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'get-mount-target $ %{} 'CodeEntry (:doc |)
+        'get-mount-target $ %{} 'CodeEntry
           :code $ quote $ defn get-mount-target ()
             .unwrap $ respo-browser/query-selector |.app
-          :examples $ []
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
-        'initial-router $ %{} 'CodeEntry (:doc |)
+        'initial-router $ %{} 'CodeEntry
           :code $ quote $ defn initial-router ()
             let
                 location $ browser/location-snapshot
               parse-address-typed
                 slice (location :hash) 1
                 , router/dict
-          :examples $ []
           :schema $ quote $ Fn (-> respo-router.schema/ParsedRouter) (:features :js-ffi)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
@@ -5254,9 +4832,8 @@
             render-app!
             println "|App started!"
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             let
                 hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :js-ffi)
@@ -5265,41 +4842,37 @@
                 do (clear-cache!) (render-app!) (hud-str! |ok~ |Ok) (println "|Code updated!")
                 hud-val! |error $ js-value:from build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render! (get-mount-target) (comp-container @*store) dispatch!
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-router! $ %{} 'CodeEntry (:doc |)
+        'render-router! $ %{} 'CodeEntry
           :code $ quote $ defn render-router! ()
             let
                 store @*store
               render-url-typed! store.:router router/dict router/mode
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.main
-          :require
-            respo.core :refer $ render! clear-cache!
-            respo-ui.comp.container :refer $ comp-container
-            respo-ui.router :as router
-            respo-ui.schema :as schema
-            respo-ui.config :as config
-            respo-router.parser :refer $ parse-address-typed
-            respo-router.core :refer $ render-url-typed!
-            respo-router.listener :refer $ listen-typed!
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            js-ffi.browser :as browser
-            js-ffi.shared :as shared
-            respo-ui.updater :refer $ updater
-            respo.ffi.browser :as respo-browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.main $ :require
+          respo.core :refer $ render! clear-cache!
+          respo-ui.comp.container :refer $ comp-container
+          respo-ui.router :as router
+          respo-ui.schema :as schema
+          respo-ui.config :as config
+          respo-router.parser :refer $ parse-address-typed
+          respo-router.core :refer $ render-url-typed!
+          respo-router.listener :refer $ listen-typed!
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          js-ffi.browser :as browser
+          js-ffi.shared :as shared
+          respo-ui.updater :refer $ updater
+          respo.ffi.browser :as respo-browser
     'respo-ui.router $ %{} 'FileEntry
       :defs $ {}
-        'dict $ %{} 'CodeEntry (:doc |)
+        'dict $ %{} 'CodeEntry
           :code $ quote $ def dict
             []
               respo-router.schema/RouteRule :name :index :pattern $ [] |index.html
@@ -5311,22 +4884,19 @@
               respo-router.schema/RouteRule :name :components :pattern $ [] |components.html
               respo-router.schema/RouteRule :name :component :pattern $ [] |component :name
               respo-router.schema/RouteRule :name :utils :pattern $ [] |utils.html
-          :examples $ []
           :schema $ quote $ List respo-router.schema/RouteRule
-        'mode $ %{} 'CodeEntry (:doc |)
+        'mode $ %{} 'CodeEntry
           :code $ quote $ def mode :hash
-          :examples $ []
           :schema $ quote Tag
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.router
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.router
     'respo-ui.schema $ %{} 'FileEntry
       :defs $ {}
-        'AttributeItem $ %{} 'CodeEntry (:doc |)
+        'AttributeItem $ %{} 'CodeEntry
           :code $ quote $ defstruct AttributeItem
             :label $ Option String
             :value $ Option respo-ui.schema/Content
             :span $ Option Number
-          :examples $ []
           :schema $ quote StructDef
         'AttributesOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-attributes. Item keeps the collection item type visible to callers."
@@ -5356,7 +4926,7 @@
           :examples $ [] $ quote
             AvatarOptions :title (Some "|Chen Yong") :size $ Some :large
           :schema $ quote StructDef
-        'BadgeOptions $ %{} 'CodeEntry (:doc |)
+        'BadgeOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct BadgeOptions
             :kind $ Option Tag
             :dot? $ Option Bool
@@ -5365,18 +4935,17 @@
           :examples $ [] $ quote
             BadgeOptions :dot? $ Some true
           :schema $ quote StructDef
-        'BreadcrumbItem $ %{} 'CodeEntry (:doc |)
+        'BreadcrumbItem $ %{} 'CodeEntry
           :code $ quote $ defstruct BreadcrumbItem (:label String)
             :href $ Option String
           :examples $ [] $ quote
             BreadcrumbItem :label |Home :href $ Some |#/
           :schema $ quote StructDef
-        'BreadcrumbOptions $ %{} 'CodeEntry (:doc |)
+        'BreadcrumbOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct BreadcrumbOptions
             :separator $ Option String
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
-          :examples $ []
           :schema $ quote StructDef
         'ButtonOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-button: kind, native type, disabled state, click handler, class name, and style."
@@ -5400,7 +4969,7 @@
           :examples $ [] $ quote
             CardOptions :title $ Some |Summary
           :schema $ quote StructDef
-        'CollapseOptions $ %{} 'CodeEntry (:doc |)
+        'CollapseOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct CollapseOptions
             :open? $ Option Bool
             :name $ Option String
@@ -5412,12 +4981,10 @@
         'Content $ %{} 'CodeEntry
           :doc "|Component content: String, Number, Tag and Bool render as text; Element and Component pass through unchanged. Use an empty string for no body."
           :code $ quote $ defunion Content String Number Tag Bool respo.schema/Element respo.schema/Component
-          :examples $ []
           :schema $ quote UnionDef
         'ContentNode $ %{} 'CodeEntry
           :doc "|An unwrapped Respo Element or Component, returned by render-content and accepted by optional UI node slots. Use Option :none for absence."
           :code $ quote $ defunion ContentNode respo.schema/Element respo.schema/Component
-          :examples $ []
           :schema $ quote UnionDef
           :tests $ [] $ %{} 'TestEntry (:name |preserves-element-component-and-absence)
             :code $ quote $ let
@@ -5446,9 +5013,8 @@
                   assert |component-identity $ identical? component actual
                 (Element actual) (assert |component-kind false)
             :tags $ #{} :js-only :unit
-        'DemoStateNode $ %{} 'CodeEntry (:doc |)
+        'DemoStateNode $ %{} 'CodeEntry
           :code $ quote $ defunion DemoStateNode String Bool (Map respo.schema/CoordKey DemoStateNode)
-          :examples $ []
           :schema $ quote UnionDef
         'DividerOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-divider, including vertical orientation."
@@ -5470,7 +5036,7 @@
           :examples $ [] $ quote
             EmptyOptions :description $ Some "|Try another search term."
           :schema $ quote StructDef
-        'FieldOptions $ %{} 'CodeEntry (:doc |)
+        'FieldOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct FieldOptions
             :for $ Option String
             :description $ Option String
@@ -5484,7 +5050,6 @@
         'InlineStyleValue $ %{} 'CodeEntry
           :doc "|Inline CSS values: scalar StyleValue or Option StyleValue; none omits a property. Existing exported static StyleValue maps stay scalar."
           :code $ quote $ defunion InlineStyleValue respo-ui.schema/StyleValue (Option respo-ui.schema/StyleValue)
-          :examples $ []
           :schema $ quote UnionDef
           :tests $ [] $ %{} 'TestEntry (:name |inline-styles-preserve-optional-properties)
             :code $ quote $ let
@@ -5521,7 +5086,6 @@
                 :return 'Unit
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
-          :examples $ []
           :schema $ quote StructDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
@@ -5529,13 +5093,11 @@
             :states (List respo.schema/CoordKey) DemoStateNode
             :router/nav String
             :router/route respo-router.schema/ParsedRouter
-          :examples $ []
           :schema $ quote EnumDef
-        'PageRoute $ %{} 'CodeEntry (:doc |)
+        'PageRoute $ %{} 'CodeEntry
           :code $ quote $ defenum PageRoute (:index) (:widgets) (:layouts) (:fonts) (:design) (:components) (:component String) (:utils) (:not-found String)
-          :examples $ []
           :schema $ quote EnumDef
-        'PaginationOptions $ %{} 'CodeEntry (:doc |)
+        'PaginationOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct PaginationOptions
             [] $ quote Op
             :siblings $ Option Number
@@ -5559,7 +5121,7 @@
           :examples $ [] $ quote
             PresentationOptions :class-name $ Some |status
           :schema $ quote StructDef
-        'RadioGroupOptions $ %{} 'CodeEntry (:doc |)
+        'RadioGroupOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct RadioGroupOptions
             [] $ quote Op
             :name $ Option String
@@ -5623,24 +5185,22 @@
           :examples $ [] $ quote
             SpinnerOptions :label $ Some "|Loading results"
           :schema $ quote StructDef
-        'StepItem $ %{} 'CodeEntry (:doc |)
+        'StepItem $ %{} 'CodeEntry
           :code $ quote $ defstruct StepItem (:title String)
             :description $ Option String
           :examples $ [] $ quote
             StepItem :title |Profile :description $ Some "|Tell us about you"
           :schema $ quote StructDef
-        'StepsOptions $ %{} 'CodeEntry (:doc |)
+        'StepsOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct StepsOptions
             :vertical? $ Option Bool
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
-          :examples $ []
           :schema $ quote StructDef
         'Store $ %{} 'CodeEntry
           :doc "|Typed application store shape for the documentation site."
           :code $ quote $ defstruct Store (:router respo-router.schema/ParsedRouter)
             :states $ Map Tag respo-ui.schema/DemoStateNode
-          :examples $ []
           :schema $ quote StructDef
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-metadata)
             :code $ quote $ do (assert-type Store StructDef) (assert-type store Store)
@@ -5652,7 +5212,6 @@
         'StyleValue $ %{} 'CodeEntry
           :doc "|Scalar CSS values used by exported static UI styles: String, Number or Tag. This does not describe optional or open caller-provided style maps."
           :code $ quote $ defunion StyleValue String Number Tag
-          :examples $ []
           :schema $ quote UnionDef
         'SwitchOptions $ %{} 'CodeEntry
           :doc "|Typed options shared by comp-switch and comp-checkbox. The Op generic preserves the dispatched operation type."
@@ -5694,7 +5253,7 @@
           :examples $ [] $ quote
             TabsOptions :selected $ Some :book
           :schema $ quote StructDef
-        'TooltipOptions $ %{} 'CodeEntry (:doc |)
+        'TooltipOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct TooltipOptions
             :placement $ Option Tag
             :class-name $ Option String
@@ -5750,7 +5309,7 @@
               assert= |none $ field-or (respo-ui.schema/opts PresentationOptions) :class-name |none
               assert= (calcit.core/Option :some |status) (option-field options :class-name)
               assert= true $ .none? $ option-field (respo-ui.schema/opts PresentationOptions) :style
-        'route-from-parsed $ %{} 'CodeEntry (:doc |)
+        'route-from-parsed $ %{} 'CodeEntry
           :code $ quote $ defn route-from-parsed (router)
             match
               first $ :path router
@@ -5771,7 +5330,6 @@
                         first $ :params entry
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
-          :examples $ []
           :schema $ quote $ Fn respo-router.schema/ParsedRouter (-> PageRoute)
           :tests $ [] $ %{} 'TestEntry (:name |agrees-with-legacy)
             :code $ quote $ do
@@ -5781,7 +5339,7 @@
                   route-from-router $ parse-address address dict
                   route-from-parsed $ respo-router.parser/parse-address-typed address dict
             :tags $ #{} :regression :router
-        'route-from-router $ %{} 'CodeEntry (:doc |)
+        'route-from-router $ %{} 'CodeEntry
           :code $ quote $ defn route-from-router (router)
             match
               first $ :path router
@@ -5802,7 +5360,6 @@
                         first $ :params entry
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
-          :examples $ []
           :schema $ quote $ Fn respo-router.schema/Router (-> PageRoute)
           :tests $ []
             %{} 'TestEntry (:name |empty-path)
@@ -5831,14 +5388,12 @@
               :code $ quote $ assert= (PageRoute :not-found "|missing/中文😀")
                 route-from-router $ parse-address "|/missing/中文😀" dict
               :tags $ #{} :boundary :router
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :router (respo-router.parser/parse-address-typed |/ dict) :states $ {}
-          :examples $ []
           :schema $ quote Store
-        'struct-definition-kind $ %{} 'CodeEntry (:doc |)
+        'struct-definition-kind $ %{} 'CodeEntry
           :code $ quote $ defn struct-definition-kind (definition) :struct-def
-          :examples $ []
           :schema $ quote $ Fn StructDef (-> Tag)
         'with-class-name $ %{} 'CodeEntry
           :doc "|Append the caller's optional :class-name to a component's own classes; without one the classes stay as they are."
@@ -5846,256 +5401,201 @@
             match class-name
               (:some extra) (str-spaced base extra)
               (:none) base
-          :examples $ []
           :schema $ quote $ Fn String (Option String) (-> String)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.schema
-          :require
-            respo-ui.router :refer $ dict
-            respo-router.parser :refer $ parse-address
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.schema $ :require
+          respo-ui.router :refer $ dict
+          respo-router.parser :refer $ parse-address
     'respo-ui.tokens $ %{} 'FileEntry
       :defs $ {}
         'DesignToken $ %{} 'CodeEntry
           :doc "|One design token: its group, CSS variable name without the --rui- prefix, default value and usage note."
           :code $ quote $ defstruct DesignToken (:group String) (:name String) (:value String) (:note String)
-          :examples $ []
           :schema $ quote StructDef
         'amber-200 $ %{} 'CodeEntry (:doc "|Default: hsl(42 80% 76%)")
           :code $ quote $ def amber-200 "|var(--rui-amber-200)"
-          :examples $ []
           :schema $ quote String
         'amber-50 $ %{} 'CodeEntry (:doc "|Default: hsl(45 95% 94%)")
           :code $ quote $ def amber-50 "|var(--rui-amber-50)"
-          :examples $ []
           :schema $ quote String
         'amber-500 $ %{} 'CodeEntry (:doc "|Default: hsl(38 92% 50%)")
           :code $ quote $ def amber-500 "|var(--rui-amber-500)"
-          :examples $ []
           :schema $ quote String
         'amber-700 $ %{} 'CodeEntry (:doc "|Default: hsl(32 85% 28%)")
           :code $ quote $ def amber-700 "|var(--rui-amber-700)"
-          :examples $ []
           :schema $ quote String
         'blue-100 $ %{} 'CodeEntry (:doc "|Default: hsl(220 85% 93%)")
           :code $ quote $ def blue-100 "|var(--rui-blue-100)"
-          :examples $ []
           :schema $ quote String
         'blue-200 $ %{} 'CodeEntry (:doc "|Default: hsl(220 80% 85%)")
           :code $ quote $ def blue-200 "|var(--rui-blue-200)"
-          :examples $ []
           :schema $ quote String
         'blue-300 $ %{} 'CodeEntry (:doc "|Default: hsl(220 80% 74%)")
           :code $ quote $ def blue-300 "|var(--rui-blue-300)"
-          :examples $ []
           :schema $ quote String
         'blue-50 $ %{} 'CodeEntry (:doc "|Default: hsl(220 90% 97%)")
           :code $ quote $ def blue-50 "|var(--rui-blue-50)"
-          :examples $ []
           :schema $ quote String
         'blue-500 $ %{} 'CodeEntry (:doc "|Default: hsl(220 78% 54%)")
           :code $ quote $ def blue-500 "|var(--rui-blue-500)"
-          :examples $ []
           :schema $ quote String
         'blue-600 $ %{} 'CodeEntry (:doc "|Default: hsl(220 72% 48%)")
           :code $ quote $ def blue-600 "|var(--rui-blue-600)"
-          :examples $ []
           :schema $ quote String
         'blue-700 $ %{} 'CodeEntry (:doc "|Default: hsl(220 70% 40%)")
           :code $ quote $ def blue-700 "|var(--rui-blue-700)"
-          :examples $ []
           :schema $ quote String
         'color-bg $ %{} 'CodeEntry (:doc "|Page background. Default: var(--rui-gray-50)")
           :code $ quote $ def color-bg "|var(--rui-color-bg)"
-          :examples $ []
           :schema $ quote String
         'color-border $ %{} 'CodeEntry
           :doc "|Dividers and card borders. Default: var(--rui-gray-200)"
           :code $ quote $ def color-border "|var(--rui-color-border)"
-          :examples $ []
           :schema $ quote String
         'color-border-hover $ %{} 'CodeEntry
           :doc "|Hovered control borders. Default: var(--rui-gray-400)"
           :code $ quote $ def color-border-hover "|var(--rui-color-border-hover)"
-          :examples $ []
           :schema $ quote String
         'color-border-strong $ %{} 'CodeEntry (:doc "|Control borders. Default: var(--rui-gray-300)")
           :code $ quote $ def color-border-strong "|var(--rui-color-border-strong)"
-          :examples $ []
           :schema $ quote String
         'color-danger $ %{} 'CodeEntry (:doc "|Solid danger fill. Default: var(--rui-red-500)")
           :code $ quote $ def color-danger "|var(--rui-color-danger)"
-          :examples $ []
           :schema $ quote String
         'color-danger-border $ %{} 'CodeEntry (:doc "|Soft danger border. Default: var(--rui-red-200)")
           :code $ quote $ def color-danger-border "|var(--rui-color-danger-border)"
-          :examples $ []
           :schema $ quote String
         'color-danger-soft $ %{} 'CodeEntry
           :doc "|Soft danger background. Default: var(--rui-red-50)"
           :code $ quote $ def color-danger-soft "|var(--rui-color-danger-soft)"
-          :examples $ []
           :schema $ quote String
         'color-danger-text $ %{} 'CodeEntry
           :doc "|Danger text on soft background. Default: var(--rui-red-700)"
           :code $ quote $ def color-danger-text "|var(--rui-color-danger-text)"
-          :examples $ []
           :schema $ quote String
         'color-focus $ %{} 'CodeEntry
           :doc "|Focus ring color. Default: hsl(220 78% 56% / 0.28)"
           :code $ quote $ def color-focus "|var(--rui-color-focus)"
-          :examples $ []
           :schema $ quote String
         'color-info $ %{} 'CodeEntry (:doc "|Solid info fill. Default: var(--rui-blue-500)")
           :code $ quote $ def color-info "|var(--rui-color-info)"
-          :examples $ []
           :schema $ quote String
         'color-info-border $ %{} 'CodeEntry (:doc "|Soft info border. Default: var(--rui-blue-200)")
           :code $ quote $ def color-info-border "|var(--rui-color-info-border)"
-          :examples $ []
           :schema $ quote String
         'color-info-soft $ %{} 'CodeEntry
           :doc "|Soft info background. Default: var(--rui-blue-50)"
           :code $ quote $ def color-info-soft "|var(--rui-color-info-soft)"
-          :examples $ []
           :schema $ quote String
         'color-info-text $ %{} 'CodeEntry
           :doc "|Info text on soft background. Default: var(--rui-blue-700)"
           :code $ quote $ def color-info-text "|var(--rui-color-info-text)"
-          :examples $ []
           :schema $ quote String
         'color-overlay $ %{} 'CodeEntry
           :doc "|Backdrop behind dialogs. Default: hsl(220 25% 14% / 0.45)"
           :code $ quote $ def color-overlay "|var(--rui-color-overlay)"
-          :examples $ []
           :schema $ quote String
         'color-primary $ %{} 'CodeEntry
           :doc "|Primary actions, selection, links. Default: var(--rui-blue-500)"
           :code $ quote $ def color-primary "|var(--rui-color-primary)"
-          :examples $ []
           :schema $ quote String
         'color-primary-active $ %{} 'CodeEntry
           :doc "|Pressed primary fills, link text. Default: var(--rui-blue-700)"
           :code $ quote $ def color-primary-active "|var(--rui-color-primary-active)"
-          :examples $ []
           :schema $ quote String
         'color-primary-border $ %{} 'CodeEntry
           :doc "|Borders of soft primary surfaces. Default: var(--rui-blue-200)"
           :code $ quote $ def color-primary-border "|var(--rui-color-primary-border)"
-          :examples $ []
           :schema $ quote String
         'color-primary-hover $ %{} 'CodeEntry
           :doc "|Hover on primary fills. Default: var(--rui-blue-600)"
           :code $ quote $ def color-primary-hover "|var(--rui-color-primary-hover)"
-          :examples $ []
           :schema $ quote String
         'color-primary-soft $ %{} 'CodeEntry
           :doc "|Selected rows, soft fills. Default: var(--rui-blue-50)"
           :code $ quote $ def color-primary-soft "|var(--rui-color-primary-soft)"
-          :examples $ []
           :schema $ quote String
         'color-success $ %{} 'CodeEntry
           :doc "|Solid success fill. Default: var(--rui-green-500)"
           :code $ quote $ def color-success "|var(--rui-color-success)"
-          :examples $ []
           :schema $ quote String
         'color-success-border $ %{} 'CodeEntry
           :doc "|Soft success border. Default: var(--rui-green-200)"
           :code $ quote $ def color-success-border "|var(--rui-color-success-border)"
-          :examples $ []
           :schema $ quote String
         'color-success-soft $ %{} 'CodeEntry
           :doc "|Soft success background. Default: var(--rui-green-50)"
           :code $ quote $ def color-success-soft "|var(--rui-color-success-soft)"
-          :examples $ []
           :schema $ quote String
         'color-success-text $ %{} 'CodeEntry
           :doc "|Success text on soft background. Default: var(--rui-green-700)"
           :code $ quote $ def color-success-text "|var(--rui-color-success-text)"
-          :examples $ []
           :schema $ quote String
         'color-surface $ %{} 'CodeEntry
           :doc "|Controls, cards, popovers. Default: var(--rui-gray-0)"
           :code $ quote $ def color-surface "|var(--rui-color-surface)"
-          :examples $ []
           :schema $ quote String
         'color-surface-muted $ %{} 'CodeEntry
           :doc "|Code blocks, skeletons, tracks. Default: var(--rui-gray-100)"
           :code $ quote $ def color-surface-muted "|var(--rui-color-surface-muted)"
-          :examples $ []
           :schema $ quote String
         'color-surface-subtle $ %{} 'CodeEntry
           :doc "|Hover fills and table stripes. Default: var(--rui-gray-50)"
           :code $ quote $ def color-surface-subtle "|var(--rui-color-surface-subtle)"
-          :examples $ []
           :schema $ quote String
         'color-text $ %{} 'CodeEntry
           :doc "|Body text and headings. Default: var(--rui-gray-900)"
           :code $ quote $ def color-text "|var(--rui-color-text)"
-          :examples $ []
           :schema $ quote String
         'color-text-disabled $ %{} 'CodeEntry (:doc "|Disabled controls. Default: var(--rui-gray-400)")
           :code $ quote $ def color-text-disabled "|var(--rui-color-text-disabled)"
-          :examples $ []
           :schema $ quote String
         'color-text-inverse $ %{} 'CodeEntry (:doc "|Text on solid fills. Default: var(--rui-gray-0)")
           :code $ quote $ def color-text-inverse "|var(--rui-color-text-inverse)"
-          :examples $ []
           :schema $ quote String
         'color-text-muted $ %{} 'CodeEntry
           :doc "|Hints, placeholders, separators. Default: var(--rui-gray-500)"
           :code $ quote $ def color-text-muted "|var(--rui-color-text-muted)"
-          :examples $ []
           :schema $ quote String
         'color-text-secondary $ %{} 'CodeEntry
           :doc "|Descriptions and labels. Default: var(--rui-gray-600)"
           :code $ quote $ def color-text-secondary "|var(--rui-color-text-secondary)"
-          :examples $ []
           :schema $ quote String
         'color-warning $ %{} 'CodeEntry
           :doc "|Solid warning fill. Default: var(--rui-amber-500)"
           :code $ quote $ def color-warning "|var(--rui-color-warning)"
-          :examples $ []
           :schema $ quote String
         'color-warning-border $ %{} 'CodeEntry
           :doc "|Soft warning border. Default: var(--rui-amber-200)"
           :code $ quote $ def color-warning-border "|var(--rui-color-warning-border)"
-          :examples $ []
           :schema $ quote String
         'color-warning-soft $ %{} 'CodeEntry
           :doc "|Soft warning background. Default: var(--rui-amber-50)"
           :code $ quote $ def color-warning-soft "|var(--rui-color-warning-soft)"
-          :examples $ []
           :schema $ quote String
         'color-warning-text $ %{} 'CodeEntry
           :doc "|Warning text on soft background. Default: var(--rui-amber-700)"
           :code $ quote $ def color-warning-text "|var(--rui-color-warning-text)"
-          :examples $ []
           :schema $ quote String
         'control-lg $ %{} 'CodeEntry (:doc "|Height of lg controls. Default: 40px")
           :code $ quote $ def control-lg "|var(--rui-control-lg)"
-          :examples $ []
           :schema $ quote String
         'control-lg-padding $ %{} 'CodeEntry
           :doc "|Horizontal padding of lg controls. Default: 16px"
           :code $ quote $ def control-lg-padding "|var(--rui-control-lg-padding)"
-          :examples $ []
           :schema $ quote String
         'control-md $ %{} 'CodeEntry (:doc "|Height of md controls. Default: 32px")
           :code $ quote $ def control-md "|var(--rui-control-md)"
-          :examples $ []
           :schema $ quote String
         'control-md-padding $ %{} 'CodeEntry
           :doc "|Horizontal padding of md controls. Default: 12px"
           :code $ quote $ def control-md-padding "|var(--rui-control-md-padding)"
-          :examples $ []
           :schema $ quote String
         'control-sm $ %{} 'CodeEntry (:doc "|Height of sm controls. Default: 24px")
           :code $ quote $ def control-sm "|var(--rui-control-sm)"
-          :examples $ []
           :schema $ quote String
         'control-sm-padding $ %{} 'CodeEntry (:doc "|Horizontal padding of sm controls. Default: 8px")
           :code $ quote $ def control-sm-padding "|var(--rui-control-sm-padding)"
-          :examples $ []
           :schema $ quote String
         'css-variables $ %{} 'CodeEntry
           :doc "|Turn tokens into a map of --rui-* custom properties."
@@ -6103,7 +5603,6 @@
             foldl tokens ({})
               fn (acc token)
                 .assoc acc (str |--rui- token.:name) token.:value
-          :examples $ []
           :schema $ quote $ Fn (List DesignToken)
             -> $ Map String String
           :tests $ [] $ %{} 'TestEntry (:name |typed-token-map-empty-duplicate-unicode-once)
@@ -6241,288 +5740,220 @@
               DesignToken :group |layer :name |z-overlay :value |1200 :note |
               DesignToken :group |layer :name |z-modal :value |1300 :note |
               DesignToken :group |layer :name |z-tooltip :value |1400 :note |
-          :examples $ []
           :schema $ quote $ List DesignToken
         'duration-fast $ %{} 'CodeEntry (:doc "|Hover and press feedback. Default: 120ms")
           :code $ quote $ def duration-fast "|var(--rui-duration-fast)"
-          :examples $ []
           :schema $ quote String
         'duration-normal $ %{} 'CodeEntry (:doc "|Expand, fade, slide. Default: 200ms")
           :code $ quote $ def duration-normal "|var(--rui-duration-normal)"
-          :examples $ []
           :schema $ quote String
         'duration-slow $ %{} 'CodeEntry (:doc "|Large surfaces. Default: 320ms")
           :code $ quote $ def duration-slow "|var(--rui-duration-slow)"
-          :examples $ []
           :schema $ quote String
         'ease $ %{} 'CodeEntry
           :doc "|Standard easing. Default: cubic-bezier(0.2, 0, 0, 1)"
           :code $ quote $ def ease "|var(--rui-ease)"
-          :examples $ []
           :schema $ quote String
         'focus-ring $ %{} 'CodeEntry
           :doc "|Applied on :focus-visible. Default: 0 0 0 3px var(--rui-color-focus)"
           :code $ quote $ def focus-ring "|var(--rui-focus-ring)"
-          :examples $ []
           :schema $ quote String
         'font-display $ %{} 'CodeEntry
           :doc "|Brand and hero titles only. Default: 'Josefin Sans', 'Helvetica Neue', Arial, sans-serif"
           :code $ quote $ def font-display "|var(--rui-font-display)"
-          :examples $ []
           :schema $ quote String
         'font-mono $ %{} 'CodeEntry
           :doc "|Code, keys, numbers in tables. Default: 'Source Code Pro', Menlo, 'Ubuntu Mono', Consolas, monospace"
           :code $ quote $ def font-mono "|var(--rui-font-mono)"
-          :examples $ []
           :schema $ quote String
         'font-sans $ %{} 'CodeEntry
           :doc "|Interface text. Default: Hind, Verdana, 'Hiragino Sans GB', 'WenQuanYi Micro Hei', 'Microsoft Yahei', sans-serif"
           :code $ quote $ def font-sans "|var(--rui-font-sans)"
-          :examples $ []
           :schema $ quote String
         'gray-0 $ %{} 'CodeEntry (:doc "|Default: hsl(220 0% 100%)")
           :code $ quote $ def gray-0 "|var(--rui-gray-0)"
-          :examples $ []
           :schema $ quote String
         'gray-100 $ %{} 'CodeEntry (:doc "|Default: hsl(220 18% 96%)")
           :code $ quote $ def gray-100 "|var(--rui-gray-100)"
-          :examples $ []
           :schema $ quote String
         'gray-200 $ %{} 'CodeEntry (:doc "|Default: hsl(220 16% 92%)")
           :code $ quote $ def gray-200 "|var(--rui-gray-200)"
-          :examples $ []
           :schema $ quote String
         'gray-300 $ %{} 'CodeEntry (:doc "|Default: hsl(220 14% 84%)")
           :code $ quote $ def gray-300 "|var(--rui-gray-300)"
-          :examples $ []
           :schema $ quote String
         'gray-400 $ %{} 'CodeEntry (:doc "|Default: hsl(220 12% 70%)")
           :code $ quote $ def gray-400 "|var(--rui-gray-400)"
-          :examples $ []
           :schema $ quote String
         'gray-50 $ %{} 'CodeEntry (:doc "|Default: hsl(220 20% 98%)")
           :code $ quote $ def gray-50 "|var(--rui-gray-50)"
-          :examples $ []
           :schema $ quote String
         'gray-500 $ %{} 'CodeEntry (:doc "|Default: hsl(220 10% 46%)")
           :code $ quote $ def gray-500 "|var(--rui-gray-500)"
-          :examples $ []
           :schema $ quote String
         'gray-600 $ %{} 'CodeEntry (:doc "|Default: hsl(220 12% 42%)")
           :code $ quote $ def gray-600 "|var(--rui-gray-600)"
-          :examples $ []
           :schema $ quote String
         'gray-700 $ %{} 'CodeEntry (:doc "|Default: hsl(220 16% 30%)")
           :code $ quote $ def gray-700 "|var(--rui-gray-700)"
-          :examples $ []
           :schema $ quote String
         'gray-800 $ %{} 'CodeEntry (:doc "|Default: hsl(220 20% 20%)")
           :code $ quote $ def gray-800 "|var(--rui-gray-800)"
-          :examples $ []
           :schema $ quote String
         'gray-900 $ %{} 'CodeEntry (:doc "|Default: hsl(220 25% 14%)")
           :code $ quote $ def gray-900 "|var(--rui-gray-900)"
-          :examples $ []
           :schema $ quote String
         'green-200 $ %{} 'CodeEntry (:doc "|Default: hsl(145 40% 80%)")
           :code $ quote $ def green-200 "|var(--rui-green-200)"
-          :examples $ []
           :schema $ quote String
         'green-50 $ %{} 'CodeEntry (:doc "|Default: hsl(145 55% 96%)")
           :code $ quote $ def green-50 "|var(--rui-green-50)"
-          :examples $ []
           :schema $ quote String
         'green-500 $ %{} 'CodeEntry (:doc "|Default: hsl(145 55% 38%)")
           :code $ quote $ def green-500 "|var(--rui-green-500)"
-          :examples $ []
           :schema $ quote String
         'green-700 $ %{} 'CodeEntry (:doc "|Default: hsl(145 60% 26%)")
           :code $ quote $ def green-700 "|var(--rui-green-700)"
-          :examples $ []
           :schema $ quote String
         'leading-normal $ %{} 'CodeEntry (:doc "|Body text. Default: 1.5")
           :code $ quote $ def leading-normal "|var(--rui-leading-normal)"
-          :examples $ []
           :schema $ quote String
         'leading-relaxed $ %{} 'CodeEntry (:doc "|Long-form docs. Default: 1.75")
           :code $ quote $ def leading-relaxed "|var(--rui-leading-relaxed)"
-          :examples $ []
           :schema $ quote String
         'leading-tight $ %{} 'CodeEntry (:doc "|Headings, controls. Default: 1.25")
           :code $ quote $ def leading-tight "|var(--rui-leading-tight)"
-          :examples $ []
           :schema $ quote String
         'radius-full $ %{} 'CodeEntry (:doc "|Pills, switches, avatars. Default: 999px")
           :code $ quote $ def radius-full "|var(--rui-radius-full)"
-          :examples $ []
           :schema $ quote String
         'radius-lg $ %{} 'CodeEntry (:doc "|Cards, alerts, popovers. Default: 10px")
           :code $ quote $ def radius-lg "|var(--rui-radius-lg)"
-          :examples $ []
           :schema $ quote String
         'radius-md $ %{} 'CodeEntry (:doc "|Buttons, inputs, selects. Default: 6px")
           :code $ quote $ def radius-md "|var(--rui-radius-md)"
-          :examples $ []
           :schema $ quote String
         'radius-sm $ %{} 'CodeEntry (:doc "|Tags, kbd, checkboxes. Default: 4px")
           :code $ quote $ def radius-sm "|var(--rui-radius-sm)"
-          :examples $ []
           :schema $ quote String
         'red-200 $ %{} 'CodeEntry (:doc "|Default: hsl(4 70% 86%)")
           :code $ quote $ def red-200 "|var(--rui-red-200)"
-          :examples $ []
           :schema $ quote String
         'red-50 $ %{} 'CodeEntry (:doc "|Default: hsl(4 85% 96%)")
           :code $ quote $ def red-50 "|var(--rui-red-50)"
-          :examples $ []
           :schema $ quote String
         'red-500 $ %{} 'CodeEntry (:doc "|Default: hsl(4 72% 52%)")
           :code $ quote $ def red-500 "|var(--rui-red-500)"
-          :examples $ []
           :schema $ quote String
         'red-700 $ %{} 'CodeEntry (:doc "|Default: hsl(4 68% 40%)")
           :code $ quote $ def red-700 "|var(--rui-red-700)"
-          :examples $ []
           :schema $ quote String
         'shadow-lg $ %{} 'CodeEntry
           :doc "|Dialogs and drawers. Default: 0 16px 40px hsl(220 30% 20% / 0.18)"
           :code $ quote $ def shadow-lg "|var(--rui-shadow-lg)"
-          :examples $ []
           :schema $ quote String
         'shadow-md $ %{} 'CodeEntry
           :doc "|Tooltips, dropdowns. Default: 0 6px 16px hsl(220 30% 20% / 0.12)"
           :code $ quote $ def shadow-md "|var(--rui-shadow-md)"
-          :examples $ []
           :schema $ quote String
         'shadow-sm $ %{} 'CodeEntry
           :doc "|Hovered cards. Default: 0 1px 3px hsl(220 30% 20% / 0.08), 0 1px 2px hsl(220 30% 20% / 0.04)"
           :code $ quote $ def shadow-sm "|var(--rui-shadow-sm)"
-          :examples $ []
           :schema $ quote String
         'shadow-xs $ %{} 'CodeEntry
           :doc "|Controls and resting cards. Default: 0 1px 2px hsl(220 30% 20% / 0.06)"
           :code $ quote $ def shadow-xs "|var(--rui-shadow-xs)"
-          :examples $ []
           :schema $ quote String
         'space-0-5 $ %{} 'CodeEntry (:doc "|Default: 2px")
           :code $ quote $ def space-0-5 "|var(--rui-space-0-5)"
-          :examples $ []
           :schema $ quote String
         'space-1 $ %{} 'CodeEntry (:doc "|Default: 4px")
           :code $ quote $ def space-1 "|var(--rui-space-1)"
-          :examples $ []
           :schema $ quote String
         'space-1-5 $ %{} 'CodeEntry (:doc "|Default: 6px")
           :code $ quote $ def space-1-5 "|var(--rui-space-1-5)"
-          :examples $ []
           :schema $ quote String
         'space-10 $ %{} 'CodeEntry (:doc "|Default: 40px")
           :code $ quote $ def space-10 "|var(--rui-space-10)"
-          :examples $ []
           :schema $ quote String
         'space-12 $ %{} 'CodeEntry (:doc "|Default: 48px")
           :code $ quote $ def space-12 "|var(--rui-space-12)"
-          :examples $ []
           :schema $ quote String
         'space-16 $ %{} 'CodeEntry (:doc "|Default: 64px")
           :code $ quote $ def space-16 "|var(--rui-space-16)"
-          :examples $ []
           :schema $ quote String
         'space-2 $ %{} 'CodeEntry (:doc "|Default: 8px")
           :code $ quote $ def space-2 "|var(--rui-space-2)"
-          :examples $ []
           :schema $ quote String
         'space-3 $ %{} 'CodeEntry (:doc "|Default: 12px")
           :code $ quote $ def space-3 "|var(--rui-space-3)"
-          :examples $ []
           :schema $ quote String
         'space-4 $ %{} 'CodeEntry (:doc "|Default: 16px")
           :code $ quote $ def space-4 "|var(--rui-space-4)"
-          :examples $ []
           :schema $ quote String
         'space-5 $ %{} 'CodeEntry (:doc "|Default: 20px")
           :code $ quote $ def space-5 "|var(--rui-space-5)"
-          :examples $ []
           :schema $ quote String
         'space-6 $ %{} 'CodeEntry (:doc "|Default: 24px")
           :code $ quote $ def space-6 "|var(--rui-space-6)"
-          :examples $ []
           :schema $ quote String
         'space-8 $ %{} 'CodeEntry (:doc "|Default: 32px")
           :code $ quote $ def space-8 "|var(--rui-space-8)"
-          :examples $ []
           :schema $ quote String
         'text-2xl $ %{} 'CodeEntry (:doc "|Page titles. Default: 24px")
           :code $ quote $ def text-2xl "|var(--rui-text-2xl)"
-          :examples $ []
           :schema $ quote String
         'text-3xl $ %{} 'CodeEntry (:doc "|Hero titles. Default: 32px")
           :code $ quote $ def text-3xl "|var(--rui-text-3xl)"
-          :examples $ []
           :schema $ quote String
         'text-lg $ %{} 'CodeEntry (:doc "|Card titles, large controls. Default: 16px")
           :code $ quote $ def text-lg "|var(--rui-text-lg)"
-          :examples $ []
           :schema $ quote String
         'text-md $ %{} 'CodeEntry (:doc "|Body and controls. Default: 14px")
           :code $ quote $ def text-md "|var(--rui-text-md)"
-          :examples $ []
           :schema $ quote String
         'text-sm $ %{} 'CodeEntry (:doc "|Secondary text, small controls. Default: 13px")
           :code $ quote $ def text-sm "|var(--rui-text-sm)"
-          :examples $ []
           :schema $ quote String
         'text-xl $ %{} 'CodeEntry (:doc "|Section titles. Default: 20px")
           :code $ quote $ def text-xl "|var(--rui-text-xl)"
-          :examples $ []
           :schema $ quote String
         'text-xs $ %{} 'CodeEntry (:doc "|Badges, captions. Default: 12px")
           :code $ quote $ def text-xs "|var(--rui-text-xs)"
-          :examples $ []
           :schema $ quote String
         'theme $ %{} 'CodeEntry
           :doc "|Declares every --rui-* token on :root. Loaded with this namespace; override the variables in your own CSS to theme components."
           :code $ quote $ defstyle theme
             {} $ |:root $ css-variables design-tokens
-          :examples $ []
           :schema $ quote String
         'transition-colors $ %{} 'CodeEntry
           :doc "|Transition shorthand for hover and press feedback on color, background, border and shadow."
           :code $ quote $ def transition-colors
             str "|color " duration-fast "| " ease "|, background-color " duration-fast "| " ease "|, border-color " duration-fast "| " ease "|, box-shadow " duration-fast "| " ease
-          :examples $ []
           :schema $ quote String
         'weight-medium $ %{} 'CodeEntry (:doc "|Default: 500")
           :code $ quote $ def weight-medium "|var(--rui-weight-medium)"
-          :examples $ []
           :schema $ quote String
         'weight-regular $ %{} 'CodeEntry (:doc "|Default: 400")
           :code $ quote $ def weight-regular "|var(--rui-weight-regular)"
-          :examples $ []
           :schema $ quote String
         'weight-semibold $ %{} 'CodeEntry (:doc "|Default: 600")
           :code $ quote $ def weight-semibold "|var(--rui-weight-semibold)"
-          :examples $ []
           :schema $ quote String
         'z-dropdown $ %{} 'CodeEntry (:doc "|Default: 1000")
           :code $ quote $ def z-dropdown "|var(--rui-z-dropdown)"
-          :examples $ []
           :schema $ quote String
         'z-modal $ %{} 'CodeEntry (:doc "|Default: 1300")
           :code $ quote $ def z-modal "|var(--rui-z-modal)"
-          :examples $ []
           :schema $ quote String
         'z-overlay $ %{} 'CodeEntry (:doc "|Default: 1200")
           :code $ quote $ def z-overlay "|var(--rui-z-overlay)"
-          :examples $ []
           :schema $ quote String
         'z-sticky $ %{} 'CodeEntry (:doc "|Default: 1100")
           :code $ quote $ def z-sticky "|var(--rui-z-sticky)"
-          :examples $ []
           :schema $ quote String
         'z-tooltip $ %{} 'CodeEntry (:doc "|Default: 1400")
           :code $ quote $ def z-tooltip "|var(--rui-z-tooltip)"
-          :examples $ []
           :schema $ quote String
       :ns $ %{} 'NsEntry
         :doc "|Design tokens as CSS custom properties. Components read tokens through these defs so a theme can override --rui-* variables."
@@ -6530,7 +5961,7 @@
           :require $ respo.css :refer $ defstyle
     'respo-ui.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op)
             match op
               (:states cursor s)
@@ -6543,7 +5974,6 @@
               (:router/nav path)
                 .assoc store :router $ parse-address-typed path router/dict
               (:router/route route) (.assoc store :router route)
-          :examples $ []
           :schema $ quote $ Fn schema/Store schema/Op (-> schema/Store)
           :tests $ []
             %{} 'TestEntry (:name |typed-store-updates-preserve-input)
@@ -6571,32 +6001,29 @@
                   op $ schema/Op :states ([] |bad-root-key) |bad-cursor
                 updater original op
               :tags $ #{} :regression :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.updater
-          :require (respo-ui.schema :as schema) (respo-ui.router :as router)
-            respo.cursor :refer $ update-state-tree
-            respo-router.parser :refer $ parse-address-typed
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.updater $ :require (respo-ui.schema :as schema) (respo-ui.router :as router)
+          respo.cursor :refer $ update-state-tree
+          respo-router.parser :refer $ parse-address-typed
     'respo-ui.util $ %{} 'FileEntry
       :defs $ {}
-        'TabEcho $ %{} 'CodeEntry (:doc |)
+        'TabEcho $ %{} 'CodeEntry
           :code $ quote $ defenum TabEcho (:generics Data) (:tab-echo Data)
-          :examples $ []
           :schema $ quote EnumDef
-        'santinize-html-text $ %{} 'CodeEntry (:doc |)
+        'santinize-html-text $ %{} 'CodeEntry
           :code $ quote $ defn santinize-html-text (content)
             &str:replace
               &str:replace
                 &str:replace (&str:replace content |& |&amp;) |< |&lt;
                 , |> |&gt;
               , "| " |&nbsp;
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
           :tests $ []
             %{} 'TestEntry (:name |escapes-html-and-spaces)
               :code $ quote $ assert= |&lt;a&gt;&nbsp;b (santinize-html-text "|<a> b")
             %{} 'TestEntry (:name |escapes-html-entities)
               :code $ quote $ assert= |&amp;#60;script&amp;#62; (santinize-html-text |&#60;script&#62;)
-        'tab-echo! $ %{} 'CodeEntry (:doc |)
+        'tab-echo! $ %{} 'CodeEntry
           :code $ quote $ defn tab-echo! (data format)
             match (.unwrap-or format :viewer)
               :json $ let
@@ -6635,8 +6062,6 @@
                       , 200
                     , &unit
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Data (Option Tag) (-> Unit) (:generics Data) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-ui.util
-          :require $ js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.util $ :require (js-ffi.browser :as browser)
