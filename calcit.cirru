@@ -3,8 +3,8 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |respo-ui
   :entries $ {} $ :default
-    {} (:init-fn 'respo-ui.main/main!) (:mode :js) (:reload-fn 'respo-ui.main/reload!) (:target :browser)
-      :modules $ [] |respo-router.calcit/ |respo.calcit/ |js-ffi/
+    {} (:init-fn 'respo-ui.main/main!) (:reload-fn 'respo-ui.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'respo-ui.schema/Op
   :files $ {}
     'respo-ui.comp $ %{} 'FileEntry
@@ -2070,9 +2070,6 @@
           :doc "|Group crumb handler: clear the overview search so every category is rendered, then open the overview scrolled to this group."
           :code $ quote $ defn on-open-category (group-id)
             fn (e dispatch!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
               dispatch! $ respo-ui.schema/Op :states ([] :components) |
               dispatch! $ respo-ui.schema/Op :router/nav |components.html
               match
@@ -4130,9 +4127,6 @@
         'on-jump $ %{} 'CodeEntry
           :code $ quote $ defn on-jump (selector)
             fn (e d!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
               match (query-selector selector)
                 (:some el) (element-scroll-into-view! el)
                 (:none) &unit
@@ -4145,9 +4139,6 @@
           :doc "|Click handler that navigates to path-name, then scrolls the element matching selector into view."
           :code $ quote $ defn on-route-to (path-name selector)
             fn (e dispatch!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
               dispatch! $ respo-ui.schema/Op :router/nav path-name
               match (query-selector selector)
                 (:some el) (element-scroll-into-view! el)
