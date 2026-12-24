@@ -2,7 +2,7 @@
 Respo UI for calcit-js
 ----
 
-在 [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit) 中在线浏览 `calcit.cirru` 源码。
+在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
 ### 0.16.15 候选 / Calcit 0.62.0-alpha.6
 
