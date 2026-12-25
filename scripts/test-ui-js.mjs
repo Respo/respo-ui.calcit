@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as c from "@calcit/procs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const cli = process.env.CALCIT_BIN ?? "calcit";
