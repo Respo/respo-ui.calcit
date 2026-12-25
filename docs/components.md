@@ -87,7 +87,7 @@ Render a controlled radio group from SelectOption items. Options: :name, :label 
 ```cirru
 comp-radio-group |calcit
   [] (respo-ui.schema/SelectOption :value |calcit :label |Calcit) (respo-ui.schema/SelectOption :value |clojure :label |Clojure)
-  Some $ respo-ui.schema/RadioGroupOptions :name (Some |language) :label (Some |Language)
+  Some $ respo-ui.schema/RadioGroupOptions :name (Some |language) :label $ Some |Language
 ```
 
 ### `comp-field (label control options)`
@@ -97,7 +97,7 @@ Wrap a form control with a label, optional description, and error message. Optio
 ```cirru
 comp-field |Email
   comp-input | $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |you@example.com
-  Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? (Some true)
+  Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? $ Some true
 ```
 
 ## Navigation
@@ -254,10 +254,9 @@ comp-tag :success |Stable None
 Render a responsive label/value grid from AttributesOptions :items. Each item may carry :label, :value (text or a Respo node), and :span; options also set the title, item size, and CSS overrides.
 
 ```cirru
-comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items
-  []
-    respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
-    respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
+comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ []
+  respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
+  respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
 ```
 
 ### `comp-divider (options)`

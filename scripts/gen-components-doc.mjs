@@ -3,18 +3,19 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { format_cirru } from "@calcit/procs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const query = (...args) => JSON.parse(execFileSync(process.env.CALCIT_BIN ?? "calcit",
-  ["query", ...args, "--format", "json"], { cwd: root, encoding: "utf8" })).data;
+const cli = process.env.CALCIT_BIN ?? "calcit";
+const runCalcit = (...args) => execFileSync(cli, args, { cwd: root, encoding: "utf8" });
+const query = (...args) => JSON.parse(runCalcit("query", ...args, "--format", "json")).data;
+const formatCirru = (example) => runCalcit("cirru", "format", JSON.stringify(example)).trim();
 const inventory = query("search", "defcomp", "--exact", "--filter", "respo-ui.comp", "--source", "project");
 const defs = new Map(inventory.definitions
   .filter(({ namespace, name }) => namespace === "respo-ui.comp" && name.startsWith("comp-"))
   .map(({ id, name }) => {
     const { code, doc, examples } = query("def", id);
     return [name, { args: code[2].join(" "), doc,
-      examples: examples.map((example) => format_cirru([example], true).trim()) }];
+      examples: examples.map(formatCirru) }];
   }));
 
 const sections = [
