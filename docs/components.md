@@ -147,6 +147,26 @@ comp-steps 1
   , None
 ```
 
+### `comp-sticky-bar (content scroll options)`
+
+Render a sticky header bar (top: 0, z-index: 20) that elevates with a bottom border and shadow once (.scrolled? scroll) becomes true. Accepts any Scrollable carrier and optional PresentationOptions (:class-name, :style).
+
+```cirru
+comp-sticky-bar "|Section title"
+  respo.hooks/use-scroll ({}) (respo.hooks/scroll-options)
+  , None
+```
+
+### `comp-back-top (scroll options)`
+
+Render an accessible Back to top button (aria-label="Back to top", label ↑) when (.scrolled? scroll) is true, or a hidden placeholder span (data-name="back-top-hidden") at the top. Clicking calls (.scroll-to-top! scroll); ButtonOptions customizes :kind, :disabled, :on-click, :class-name, and :style.
+
+```cirru
+comp-back-top
+  respo.hooks/use-scroll ({}) (respo.hooks/scroll-options)
+  , None
+```
+
 ## Disclosure and hints
 
 ### `comp-collapse (title content options)`

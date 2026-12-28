@@ -20,7 +20,7 @@ const defs = new Map(inventory.definitions
 
 const sections = [
   ["Form controls", ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field"]],
-  ["Navigation", ["tabs", "breadcrumb", "pagination", "steps"]],
+  ["Navigation", ["tabs", "breadcrumb", "pagination", "steps", "sticky-bar", "back-top"]],
   ["Disclosure and hints", ["collapse", "tooltip", "kbd"]],
   ["Feedback", ["alert", "progress", "spinner", "skeleton", "empty", "badge"]],
   ["Data display", ["card", "avatar", "tag", "attributes", "divider", "time"]],

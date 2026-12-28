@@ -4,6 +4,10 @@ Respo UI for calcit-js
 
 在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
+### 0.17.0 / Respo 0.21.0 与 Scrollable 组件
+
+配对 Calcit `>=0.80.1`、Respo `0.21.0`、Router `0.12.42` 和 JS-FFI `0.2.55`。在 `respo-ui.comp` 中新增面向 `respo.hooks/Scrollable` 多态约束的可复用滚动组件 `comp-sticky-bar`（吸顶容器，滚动越过阈值后自动激活底边框与阴影）与 `comp-back-top`（滚动后显示无障碍返回顶部按钮并触发 `.scroll-to-top!`，顶部保持占位 `span`），演示站容器与组件检索改用 `respo.hooks/bind-states-op`、`use-state` 和 `use-scroll`。原有 `respo-ui.core`、`respo-ui.css`、`respo-ui.comp` 和 `respo-ui.schema` 导出保持兼容。
+
 ### 0.16.15 候选 / Calcit 0.62.0-alpha.6
 
 配对 Calcit / `@calcit/procs` 0.62.0-alpha.6、Respo 0.20.13、Router 0.12.29 和 JS-FFI 0.2.44。`AttributeItem` 改用 nominal struct 构造，JS FFI 边界使用 `js-nullish->option` 与 typed JS FFI。升级后重新安装依赖并生成 JS。正式 tag 发布前为候选。

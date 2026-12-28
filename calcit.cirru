@@ -22,6 +22,35 @@
           :ffi $ {} (:backend :js) (:kind :external-object)
             :names $ {} (:format |format) (:is-today? |isToday)
           :schema $ quote Trait
+        'TestScrollCarrier $ %{} 'CodeEntry
+          :code $ quote $ defstruct TestScrollCarrier (:impls Scrollable) (:scrolled Bool) (:near-bottom Bool)
+            :*top $ Ref Number
+            :*resets $ Ref Number
+          :schema $ quote StructDef
+        'TestScrollCarrier-Scrollable $ %{} 'CodeEntry
+          :code $ quote $ defimpl TestScrollCarrier Scrollable
+            .scrolled? $ fn (self) (:scrolled self)
+            .near-bottom? $ fn (self) (:near-bottom self)
+            .raw-top $ fn (self)
+              deref $ :*top self
+            .scroll-to-top! $ fn (self)
+              reset! (:*top self) 0
+              swap! (:*resets self) inc
+              , &unit
+          :schema $ quote Impl
+        'back-top-handler $ %{} 'CodeEntry
+          :code $ quote $ defn back-top-handler (scroll options)
+            fn (e d!) (fn-type respo.schema/EventHandler)
+              if
+                not $ respo-ui.schema/field-or options :disabled false
+                do (trigger-back-top! scroll options)
+                  match (respo-ui.schema/option-field options :on-click)
+                    (:some handler) (handler e d!)
+                    (:none) &unit
+                , &unit
+              , &unit
+          :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> respo.schema/EventHandler) (:generics S)
+            :where $ S Scrollable
         'comp-alert $ %{} 'CodeEntry
           :doc "|Render an accessible alert. Kinds are :info, :success, :warning, and :error; content may be text or a Respo node."
           :code $ quote $ defcomp comp-alert (kind content options)
@@ -123,6 +152,104 @@
           :examples $ [] $ quote
             comp-avatar |CY $ respo-ui.schema/opts respo-ui.schema/AvatarOptions :title "|Chen Yong" :size :large
           :schema $ quote $ Fn String (Option schema/AvatarOptions) (-> respo.schema/Component)
+        'comp-back-top $ %{} 'CodeEntry
+          :doc "|Render an accessible Back to top button (aria-label=\"Back to top\", label ↑) when (.scrolled? scroll) is true, or a hidden placeholder span (data-name=\"back-top-hidden\") at the top. Clicking calls (.scroll-to-top! scroll); ButtonOptions customizes :kind, :disabled, :on-click, :class-name, and :style."
+          :code $ quote $ defcomp comp-back-top (scroll options)
+            if (.scrolled? scroll)
+              let
+                  kind-class $ match (respo-ui.schema/field-or options :kind :default) (:primary css/button-primary) (:danger css/button-danger) (:danger-outline css/button-danger-outline) (_ css/button)
+                button
+                  {}
+                    :type $ respo-ui.schema/field-or options :type |button
+                    :disabled $ respo-ui.schema/field-or options :disabled false
+                    :aria-label "|Back to top"
+                    :data-name |back-top
+                    :class-name $ respo-ui.schema/with-class-name (str-spaced kind-class style-back-top) (respo-ui.schema/option-field options :class-name)
+                    :style $ respo-ui.schema/option-field options :style
+                    :on-click $ back-top-handler scroll options
+                  <> "|↑"
+              span $ {} (:data-name |back-top-hidden) (:aria-hidden |true) (:class-name style-back-top-hidden)
+          :examples $ [] $ quote
+            comp-back-top
+              respo.hooks/use-scroll ({}) (respo.hooks/scroll-options)
+              , None
+          :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> respo.schema/Component) (:generics S)
+            :where $ S Scrollable
+          :tests $ [] $ %{} 'TestEntry
+            :name |polymorphic-element-scroll-hook-and-custom-scrollable
+            :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
+              let
+                  *states $ ref $ assert-type ({}) (Map Tag schema/DemoStateNode)
+                  build-op $ fn (cursor s)
+                    fn-type $ Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
+                    respo-ui.schema/Op :states cursor s
+                  d! $ fn (op)
+                    fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
+                    match op
+                      (:states cursor s)
+                        match
+                          try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
+                          (:ok next-states)
+                            do (reset! *states next-states) &unit
+                          (:err msg) (raise msg)
+                      _ &unit
+                  opts $ -> (respo.hooks/scroll-options) (.with-sticky-threshold 10)
+                  hook0 $ respo.hooks/use-scroll
+                    respo.core/>> (respo.hooks/bind-states-op @*states build-op) :back-top
+                    , opts
+                  hidden-html $ respo.render.html/make-string $ comp-back-top hook0 None
+                assert= false $ .scrolled? hook0
+                assert= true $ .includes? hidden-html |<span
+                assert= true $ .includes? hidden-html "|data-name=\"back-top-hidden\""
+                assert= false $ .includes? hidden-html |<button
+                respo.hooks/sync-scroll-metrics! hook0 64 1000 300 d!
+                let
+                    hook1 $ respo.hooks/use-scroll
+                      respo.core/>> (respo.hooks/bind-states-op @*states build-op) :back-top
+                      , opts
+                    btn-opts $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :kind :primary :class-name |custom-back-top
+                    rendered $ comp-back-top hook1 btn-opts
+                    visible-html $ respo.render.html/make-string rendered
+                    btn-el $ match
+                      .unwrap $ :tree rendered
+                      (:element el) el
+                      (:component _) (raise |expected-button-element)
+                  assert= true $ .scrolled? hook1
+                  assert= 64 $ .raw-top hook1
+                  assert= true $ .includes? visible-html |<button
+                  assert= true $ .includes? visible-html "|aria-label=\"Back to top\""
+                  assert= true $ .includes? visible-html "|>↑<"
+                  assert= true $ .includes? visible-html |custom-back-top
+                  assert= true $ .some? $ .get (:event btn-el) :click
+                  trigger-back-top! hook1 btn-opts
+                  assert= 0 $ .raw-top hook1
+              respo.hooks/clear-all-ephemeral-refs!
+              let
+                  *top $ ref 180
+                  *resets $ ref 0
+                  resting-carrier $ TestScrollCarrier :scrolled false :near-bottom false :*top (ref 0) :*resets $ ref 0
+                  active-carrier $ TestScrollCarrier :scrolled true :near-bottom true :*top *top :*resets *resets
+                  resting-html $ respo.render.html/make-string $ comp-back-top resting-carrier None
+                  disabled-opts $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :disabled true
+                  active-comp $ comp-back-top active-carrier None
+                  active-html $ respo.render.html/make-string active-comp
+                  btn-el $ match
+                    .unwrap $ :tree active-comp
+                    (:element el) el
+                    (:component _) (raise |expected-button-element)
+                assert= true $ .includes? resting-html "|data-name=\"back-top-hidden\""
+                assert= false $ .includes? resting-html |<button
+                assert= true $ .includes? active-html |<button
+                assert= true $ .includes? active-html "|aria-label=\"Back to top\""
+                assert= true $ .includes? active-html "|>↑<"
+                assert= true $ .some? $ .get (:event btn-el) :click
+                trigger-back-top! active-carrier disabled-opts
+                assert= 180 @*top
+                assert= 0 @*resets
+                trigger-back-top! active-carrier None
+                assert= 0 @*top
+                assert= 1 @*resets
+            :tags $ #{} :unit
         'comp-badge $ %{} 'CodeEntry
           :doc "|Render a small count or status badge. Options: :kind (:info, :success, :warning, :error), :dot? (render a dot and expose content as aria-label), :class-name, and :style."
           :code $ quote $ defcomp comp-badge (content options)
@@ -326,6 +453,7 @@
                         fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
+                          :features :io :state
                         if-let
                           on-change $ respo-ui.schema/option-field options :on-change
                           on-change
@@ -674,6 +802,7 @@
                         fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
+                          :features :io :state
                         if-let
                           on-change $ respo-ui.schema/option-field options :on-change
                           on-change item-value d!
@@ -727,6 +856,7 @@
                   fn-type $ Fn respo.schema/RespoEvent
                     Fn Op $ -> Unit
                     -> Unit
+                    :features :io :state
                   if-let
                     on-change $ respo-ui.schema/option-field options :on-change
                     on-change
@@ -865,6 +995,79 @@
                   [] (respo-ui.schema/StepItem :title |A) (respo-ui.schema/StepItem :title |B)
                   Some $ respo-ui.schema/StepsOptions :vertical? $ Some true
               :tags $ #{} :js-only
+        'comp-sticky-bar $ %{} 'CodeEntry
+          :doc "|Render a sticky header bar (top: 0, z-index: 20) that elevates with a bottom border and shadow once (.scrolled? scroll) becomes true. Accepts any Scrollable carrier and optional PresentationOptions (:class-name, :style)."
+          :code $ quote $ defcomp comp-sticky-bar (content scroll options)
+            let
+                scrolled? $ .scrolled? scroll
+                base-class $ if scrolled? (str-spaced style-sticky-bar style-sticky-bar-scrolled) (str-spaced style-sticky-bar)
+              create-element :header
+                {}
+                  :data-scrolled $ if scrolled? |true |false
+                  :class-name $ respo-ui.schema/with-class-name base-class $ respo-ui.schema/option-field options :class-name
+                  :style $ respo-ui.schema/option-field options :style
+                render-content content
+          :examples $ [] $ quote
+            comp-sticky-bar "|Section title"
+              respo.hooks/use-scroll ({}) (respo.hooks/scroll-options)
+              , None
+          :schema $ quote $ Fn schema/Content S (Option schema/PresentationOptions) (-> respo.schema/Component) (:generics S)
+            :where $ S Scrollable
+          :tests $ [] $ %{} 'TestEntry
+            :name |polymorphic-element-scroll-hook-and-custom-scrollable
+            :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
+              let
+                  *states $ ref $ assert-type ({}) (Map Tag schema/DemoStateNode)
+                  build-op $ fn (cursor s)
+                    fn-type $ Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
+                    respo-ui.schema/Op :states cursor s
+                  d! $ fn (op)
+                    fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
+                    match op
+                      (:states cursor s)
+                        match
+                          try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
+                          (:ok next-states)
+                            do (reset! *states next-states) &unit
+                          (:err msg) (raise msg)
+                      _ &unit
+                  opts $ -> (respo.hooks/scroll-options) (.with-sticky-threshold 10)
+                  hook0 $ respo.hooks/use-scroll
+                    respo.core/>> (respo.hooks/bind-states-op @*states build-op) :sticky
+                    , opts
+                  html0 $ respo.render.html/make-string $ comp-sticky-bar "|Section header" hook0 None
+                assert= false $ .scrolled? hook0
+                assert= true $ .includes? html0 |<header
+                assert= true $ .includes? html0 "|data-scrolled=\"false\""
+                assert= true $ .includes? html0 "|>Section header<"
+                assert= false $ .includes? html0 |style-sticky-bar-scrolled
+                respo.hooks/sync-scroll-metrics! hook0 24 800 300 d!
+                let
+                    hook1 $ respo.hooks/use-scroll
+                      respo.core/>> (respo.hooks/bind-states-op @*states build-op) :sticky
+                      , opts
+                    html1 $ respo.render.html/make-string $ comp-sticky-bar "|Section header" hook1 (respo-ui.schema/opts respo-ui.schema/PresentationOptions :class-name |custom-sticky)
+                  assert= true $ .scrolled? hook1
+                  assert= true $ .includes? html1 "|data-scrolled=\"true\""
+                  assert= true $ .includes? html1 |style-sticky-bar-scrolled
+                  assert= true $ .includes? html1 |custom-sticky
+              respo.hooks/clear-all-ephemeral-refs!
+              let
+                  custom-resting $ TestScrollCarrier :scrolled false :near-bottom false :*top (ref 0) :*resets $ ref 0
+                  custom-elevated $ TestScrollCarrier :scrolled true :near-bottom false :*top (ref 96) :*resets $ ref 0
+                  resting-html $ respo.render.html/make-string $ comp-sticky-bar
+                    span ({}) (<> "|Custom top")
+                    , custom-resting None
+                  elevated-html $ respo.render.html/make-string $ comp-sticky-bar
+                    span ({}) (<> "|Custom scrolled")
+                    , custom-elevated None
+                assert= true $ .includes? resting-html "|data-scrolled=\"false\""
+                assert= false $ .includes? resting-html |style-sticky-bar-scrolled
+                assert= true $ .includes? resting-html "|>Custom top<"
+                assert= true $ .includes? elevated-html "|data-scrolled=\"true\""
+                assert= true $ .includes? elevated-html |style-sticky-bar-scrolled
+                assert= true $ .includes? elevated-html "|>Custom scrolled<"
+            :tags $ #{} :unit
         'comp-switch $ %{} 'CodeEntry
           :doc "|Render a controlled accessible switch backed by a native checkbox. Options: :label, :disabled, :on-change, :class-name, and :style."
           :code $ quote $ defcomp comp-switch (checked options)
@@ -884,6 +1087,7 @@
                       fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
+                        :features :io :state
                       if-let
                         on-change $ respo-ui.schema/option-field options :on-change
                         on-change
@@ -1145,6 +1349,7 @@
                       fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
+                        :features :io :state
                       on-change
                         match
                           js-nullish->option $ :value e
@@ -1164,6 +1369,7 @@
             -> $ Option $ Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
+              :features :io :state
             :generics Op
             :features :js-ffi
         'literal? $ %{} 'CodeEntry
@@ -1286,6 +1492,7 @@
                     fn-type $ Fn respo.schema/RespoEvent
                       Fn Op $ -> Unit
                       -> Unit
+                      :features :io :state
                     if-let
                       on-change $ respo-ui.schema/option-field options :on-change
                       if
@@ -1346,6 +1553,19 @@
         'style-avatar-small $ %{} 'CodeEntry
           :code $ quote $ defstyle style-avatar-small
             {} $ |& $ {} (:width tokens/control-sm) (:height tokens/control-sm) (:font-size |10px)
+          :schema $ quote String
+        'style-back-top $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-back-top
+            {}
+              |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:min-width tokens/control-md) (:height tokens/control-md)
+                :padding $ str "|0 " tokens/control-sm-padding
+                :border-radius tokens/radius-full
+                :box-shadow tokens/shadow-sm
+              |&:hover $ {} $ :box-shadow tokens/shadow-md
+          :schema $ quote String
+        'style-back-top-hidden $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-back-top-hidden
+            {} $ |& $ {} (:display :none)
           :schema $ quote String
         'style-badge $ %{} 'CodeEntry
           :code $ quote $ defstyle style-badge
@@ -1649,6 +1869,17 @@
           :code $ quote $ defstyle style-steps-vertical
             {} $ |& $ {} (:flex-direction :column) (:gap tokens/space-4)
           :schema $ quote String
+        'style-sticky-bar $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sticky-bar
+            {} $ |& $ {} (:position :sticky) (:top 0) (:z-index 20) (:display :flex) (:align-items :center) (:background-color tokens/color-surface)
+              :padding $ str tokens/space-3 "| " tokens/space-4
+              :border-bottom "|1px solid transparent"
+              :transition $ str "|box-shadow " tokens/duration-fast "| " tokens/ease "|, border-color " tokens/duration-fast "| " tokens/ease
+          :schema $ quote String
+        'style-sticky-bar-scrolled $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sticky-bar-scrolled
+            {} $ |& $ {} (:box-shadow tokens/shadow-sm) (:border-bottom-color tokens/color-border)
+          :schema $ quote String
         'style-switch-input $ %{} 'CodeEntry
           :code $ quote $ defstyle style-switch-input
             {} $ |& $ {} (:position :absolute) (:top 0) (:left 0) (:width |1px) (:height |1px) (:margin 0) (:opacity 0) (:pointer-events :none)
@@ -1722,6 +1953,15 @@
             {} $ |& $ {} (:position :absolute) (:bottom "|calc(100% + 6px)") (:left |50%) (:transform "|translateX(-50%)") (:z-index tokens/z-tooltip) (:padding "|4px 8px") (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:white-space :nowrap) (:color tokens/color-text-inverse) (:background-color tokens/color-text) (:box-shadow tokens/shadow-md) (:pointer-events :none) (:opacity 0) (:visibility :hidden)
               :transition $ str "|opacity " tokens/duration-fast "| " tokens/ease
           :schema $ quote String
+        'trigger-back-top! $ %{} 'CodeEntry
+          :code $ quote $ defn trigger-back-top! (scroll options)
+            if
+              not $ respo-ui.schema/field-or options :disabled false
+              .scroll-to-top! scroll
+              , &unit
+          :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> Unit) (:generics S)
+            :where $ S Scrollable
+            :features :io :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp $ :require
           respo.core :refer $ defcomp defeffect div list-> input textarea button span select option a <> pre create-element create-list-element
@@ -1739,6 +1979,7 @@
           |dayjs/plugin/isToday.js :default is-today
           js-ffi.browser :as browser
           respo.ffi.browser :as respo-browser
+          respo.hooks :refer $ Scrollable
     'respo-ui.comp.component-docs $ %{} 'FileEntry
       :defs $ {}
         'ArgDoc $ %{} 'CodeEntry (:doc "|One positional argument of a component.")
@@ -1797,6 +2038,13 @@
               ComponentDoc :id |steps :title |Steps :group |navigation :signature "|comp-steps current items options" :summary "|Progress through a sequence. The current step is 0-based; vertical layout shows descriptions." :args
                 [] (ArgDoc :name |current :note "|Index of the active step, starting at 0.") (ArgDoc :name |items :note "|A list of StepItem.")
                 , :structs $ [] |StepsOptions |StepItem
+              ComponentDoc :id |sticky-bar :title "|Sticky bar" :group |navigation :signature "|comp-sticky-bar content scroll options" :summary "|Sticky header bar (top: 0, z-index: 20) that elevates automatically when (.scrolled? scroll) becomes true." :args
+                [] (ArgDoc :name |content :note "|Text or a Respo node.")
+                  ArgDoc :name |scroll :note "|Any Scrollable carrier, such as respo.hooks/ElementScrollHook."
+                , :structs $ [] |PresentationOptions
+              ComponentDoc :id |back-top :title "|Back to top" :group |navigation :signature "|comp-back-top scroll options" :summary "|Accessible back-to-top button shown once (.scrolled? scroll) is true; renders a quiet placeholder span at the top." :args
+                [] $ ArgDoc :name |scroll :note "|Any Scrollable carrier; clicking calls (.scroll-to-top! scroll)."
+                , :structs $ [] |ButtonOptions
               ComponentDoc :id |collapse :title |Collapse :group |disclosure :signature "|comp-collapse title content options" :summary "|Native details/summary disclosure. A shared :name makes the group exclusive." :args
                 [] (ArgDoc :name |title :note "|Summary text that toggles the content.") (ArgDoc :name |content :note "|Text or a Respo node.")
                 , :structs $ [] |CollapseOptions
@@ -1858,7 +2106,7 @@
           :doc "|Field tables for every struct a component page shows. scripts/test-ui-js.mjs checks the field names against respo-ui.schema."
           :code $ quote $ def struct-docs
             []
-              StructDoc :name |ButtonOptions :note "|Options for comp-button, comp-close and comp-tag." :fields $ []
+              StructDoc :name |ButtonOptions :note "|Options for comp-button, comp-back-top, comp-close and comp-tag." :fields $ []
                 FieldDoc :name |:kind :type |Tag :optional? true :note "|:primary, :danger or :danger-outline. Default is neutral."
                 FieldDoc :name |:type :type |String :optional? true :note "|Native button type, such as |submit."
                 FieldDoc :name |:disabled :type |Bool :optional? true :note "|Disables the button."
@@ -2340,10 +2588,22 @@
             js-ffi.browser :refer $ query-selector element-scroll-into-view!
     'respo-ui.comp.components $ %{} 'FileEntry
       :defs $ {}
+        'DemoScrolledState $ %{} 'CodeEntry
+          :code $ quote $ defstruct DemoScrolledState (:impls Scrollable) (:scrolled Bool)
+          :schema $ quote StructDef
+        'DemoScrolledState-Scrollable $ %{} 'CodeEntry
+          :code $ quote $ defimpl DemoScrolledState Scrollable
+            .scrolled? $ fn (self) (:scrolled self)
+            .near-bottom? $ fn (_self) false
+            .raw-top $ fn (_self) 120
+            .scroll-to-top! $ fn (_self) &unit
+          :schema $ quote Impl
         'comp-components-page $ %{} 'CodeEntry
           :doc "|Component overview: a hero, a search box that filters by name, group or summary, then the matching components as cards grouped by category. A card opens the component's own page."
-          :code $ quote $ defcomp comp-components-page (cursor query)
+          :code $ quote $ defcomp comp-components-page (states)
             let
+                query-slot $ use-state states String |
+                query $ .get query-slot
                 matched $ filter component-docs $ fn (doc) (doc-matches? doc query)
               div
                 {} $ :class-name style-components-page
@@ -2369,7 +2629,8 @@
                       fn-type $ Fn String
                         Fn respo-ui.schema/Op $ -> Unit
                         -> Unit
-                      d! $ respo-ui.schema/Op :states cursor text
+                        :features :io :state
+                      .set! query-slot text d!
                   div
                     {} $ :class-name style-search-count
                     <> $ if (blank? query)
@@ -2387,7 +2648,7 @@
                       fn (group)
                         [] group.:id $ render-card-group group $ filter matched
                           fn (doc) (= doc.:group group.:id)
-          :schema $ quote $ Fn (List respo.schema/CoordKey) String (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'component-demo $ %{} 'CodeEntry
           :doc "|Live examples for one component page, keyed by component id. Each branch renders the component and the Cirru code that produced it."
           :code $ quote $ defn component-demo (id)
@@ -2525,6 +2786,20 @@
                     StepItem :title "|Add members" :description $ Some "|Invite people."
                     StepItem :title |Deploy :description $ Some "|Ship the build."
                   Some $ StepsOptions :vertical? $ Some true
+              |sticky-bar $ demo-example $ div
+                {}
+                  :class-name $ str-spaced css/column css/gap8
+                  :style $ {} (:width |360px) (:max-width |100%)
+                comp-sticky-bar "|Resting at top"
+                  use-scroll ({}) (scroll-options)
+                  , None
+                comp-sticky-bar "|Elevated after scroll" demo-scrolled-state None
+              |back-top $ demo-example
+                comp-back-top
+                  use-scroll ({}) (scroll-options)
+                  , None
+                comp-back-top demo-scrolled-state None
+                comp-back-top demo-scrolled-state $ respo-ui.schema/opts ButtonOptions :kind :primary
               _ $ <> |
           :schema $ quote $ Fn String (-> respo.schema/Element)
         'current-iso-string $ %{} 'CodeEntry
@@ -2552,6 +2827,9 @@
                   comp-cirru-snippet ~code $ Option :none
           :schema $ quote $ Macro (& Syntax)
             -> $ Expr respo.schema/Element
+        'demo-scrolled-state $ %{} 'CodeEntry
+          :code $ quote $ def demo-scrolled-state (DemoScrolledState :scrolled true)
+          :schema $ quote DemoScrolledState
         'doc-matches? $ %{} 'CodeEntry
           :doc "|True when the query is blank or appears, ignoring ASCII case, in the doc's title, name, group or summary."
           :code $ quote $ defn doc-matches? (doc query)
@@ -2715,18 +2993,22 @@
             respo-ui.css :as css
             respo-ui.tokens :as tokens
             respo.css :refer $ defstyle
-            respo-ui.comp :refer $ comp-tabs comp-placeholder comp-cirru-snippet comp-button comp-attributes comp-snippet comp-time comp-tag comp-close comp-catoptric-text comp-copy comp-input comp-textarea comp-select comp-switch comp-checkbox comp-avatar comp-skeleton comp-spinner comp-empty comp-card comp-progress comp-alert comp-divider comp-radio-group comp-field comp-badge comp-breadcrumb comp-pagination comp-steps comp-collapse comp-kbd comp-tooltip
+            respo-ui.comp :refer $ comp-tabs comp-placeholder comp-cirru-snippet comp-button comp-attributes comp-snippet comp-time comp-tag comp-close comp-catoptric-text comp-copy comp-input comp-textarea comp-select comp-switch comp-checkbox comp-avatar comp-skeleton comp-spinner comp-empty comp-card comp-progress comp-alert comp-divider comp-radio-group comp-field comp-badge comp-breadcrumb comp-pagination comp-steps comp-sticky-bar comp-back-top comp-collapse comp-kbd comp-tooltip
             js-ffi.shared :as shared
             respo-ui.schema :refer $ ButtonOptions InputOptions SelectOption SelectOptions SwitchOptions RadioGroupOptions FieldOptions BadgeOptions CardOptions CollapseOptions TooltipOptions AvatarOptions SkeletonOptions SpinnerOptions EmptyOptions DividerOptions TabsOptions TabRoute BreadcrumbItem StepItem StepsOptions AttributesOptions PresentationOptions
             respo-ui.comp.sidebar :refer $ on-route component-path component-groups
             respo-ui.comp.component-docs :refer $ component-docs
+            respo.hooks :refer $ Scrollable use-state use-scroll scroll-options
     'respo-ui.comp.container $ %{} 'FileEntry
       :defs $ {}
         'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
                 router $ respo-ui.schema/route-from-parsed $ :router store
-                states store.:states
+                states $ bind-states-op store.:states $ fn (cursor s)
+                  fn-type $ Fn (List respo.schema/CoordKey) respo-ui.schema/DemoStateNode (-> respo-ui.schema/Op) (:features :state)
+                  respo-ui.schema/Op :states cursor s
+                content-scroll $ use-scroll (>> states :content-scroll) (scroll-options)
                 route-name $ match router
                   (:index) :index
                   (:widgets) :widgets
@@ -2754,7 +3036,9 @@
                             _ |
                         []
                       [] $ [] 1 $ div
-                        {} $ :class-name $ if (= route-name :index) css-content-home css-content
+                        ->
+                          DomProps :class-name $ Some $ if (= route-name :index) css-content-home css-content
+                          .attach-behavior content-scroll
                         respo.schema/RenderNode :element $ div $ {} (:id |content-top)
                         respo.schema/RenderNode :component $ match router
                           (:index) (comp-home)
@@ -2763,14 +3047,13 @@
                           (:fonts) (comp-fonts-page)
                           (:design) (comp-design-page)
                           (:components)
-                            let
-                                branch $ >> states :components
-                              comp-components-page (respo.core/state-cursor branch) (respo.core/pick-state branch 'String |)
+                            comp-components-page $ >> states :components
                           (:component id) (comp-component-page id)
                           (:utils) (comp-utils-page)
                           (:not-found pp)
                             respo-ui.comp/comp-empty (to-lispy-string router) None
                           _ $ do (eprintln |unknown-router router) (comp-home)
+                        respo.schema/RenderNode :component $ comp-back-top content-scroll $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :class-name style-shell-back-top
                   if dev?
                     [] $ [] 2 $ comp-inspect |Store store
                       {} $ :bottom 0
@@ -2881,6 +3164,10 @@
           :code $ quote $ defn random-count ()
             floor $ * 100 $ js-ffi.contract/expect-number |Math.random (js/Math.random)
           :schema $ quote $ Fn (-> Number) (:features :js-ffi)
+        'style-shell-back-top $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-shell-back-top
+            {} $ |& $ {} (:position :fixed) (:right |24px) (:bottom |24px) (:z-index 30)
+          :schema $ quote String
         'style-shell-body $ %{} 'CodeEntry
           :code $ quote $ defstyle style-shell-body
             {} $ |& $ {} (:display :flex) (:flex |1) (:min-height |0)
@@ -2904,7 +3191,9 @@
           respo-ui.css :as css
           respo-ui.config :refer $ dev?
           respo-ui.util :refer $ tab-echo!
-          respo-ui.comp :refer $ comp-cirru-snippet
+          respo-ui.comp :refer $ comp-cirru-snippet comp-back-top
+          respo.hooks :refer $ bind-states-op use-scroll scroll-options
+          respo.schema :refer $ DomProps
     'respo-ui.comp.design-page $ %{} 'FileEntry
       :defs $ {}
         'DesignNote $ %{} 'CodeEntry (:doc "|A titled paragraph on the design system page.")
@@ -3490,7 +3779,7 @@
                   <> "|Everything in the box"
                 div
                   {} $ :class-name style-home-sub
-                  <> "|33 components in six groups. Pick a group to jump into the components page."
+                  <> "|35 components in six groups. Pick a group to jump into the components page."
                 keyed->
                   {} $ :class-name style-cat-grid
                   map component-groups $ fn (group)
@@ -4348,7 +4637,7 @@
             {} (:title "|Respo UI") (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-ui)
           :schema $ quote $ Map Tag String
         'version $ %{} 'CodeEntry
-          :code $ quote $ def version |0.16.17
+          :code $ quote $ def version |0.17.0
           :schema $ quote String
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.config
@@ -5005,7 +5294,7 @@
                 (Element actual) (assert |component-kind false)
             :tags $ #{} :js-only :unit
         'DemoStateNode $ %{} 'CodeEntry
-          :code $ quote $ defunion DemoStateNode String Bool (Map respo.schema/CoordKey DemoStateNode)
+          :code $ quote $ defunion DemoStateNode String Bool Number ScrollFlags (Map respo.schema/CoordKey DemoStateNode)
           :schema $ quote UnionDef
         'DividerOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-divider, including vertical orientation."
@@ -5068,13 +5357,11 @@
             :on-input $ Option $ Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
-            :on-change $ :: 'Option $ :: 'Fn
-              {}
-                :args $ [] 'String $ :: 'Fn
-                  {}
-                    :args $ [] $ quote Op
-                    :return 'Unit
-                :return 'Unit
+              :features :io :state
+            :on-change $ Option $ Fn String
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :schema $ quote StructDef
@@ -5092,13 +5379,10 @@
           :code $ quote $ defstruct PaginationOptions
             [] $ quote Op
             :siblings $ Option Number
-            :on-change $ :: 'Option $ :: 'Fn
-              {}
-                :args $ [] 'Number $ :: 'Fn
-                  {}
-                    :args $ [] $ quote Op
-                    :return 'Unit
-                :return 'Unit
+            :on-change $ Option $ Fn Number
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
@@ -5119,13 +5403,10 @@
             :label $ Option String
             :vertical? $ Option Bool
             :disabled $ Option Bool
-            :on-change $ :: 'Option $ :: 'Fn
-              {}
-                :args $ [] 'String $ :: 'Fn
-                  {}
-                    :args $ [] $ quote Op
-                    :return 'Unit
-                :return 'Unit
+            :on-change $ Option $ Fn String
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
@@ -5143,13 +5424,10 @@
             [] $ quote Op
             :id $ Option String
             :disabled $ Option Bool
-            :on-change $ :: 'Option $ :: 'Fn
-              {}
-                :args $ [] 'String $ :: 'Fn
-                  {}
-                    :args $ [] $ quote Op
-                    :return 'Unit
-                :return 'Unit
+            :on-change $ Option $ Fn String
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
@@ -5210,13 +5488,10 @@
             [] $ quote Op
             :label $ Option String
             :disabled $ Option Bool
-            :on-change $ :: 'Option $ :: 'Fn
-              {}
-                :args $ [] 'Bool $ :: 'Fn
-                  {}
-                    :args $ [] $ quote Op
-                    :return 'Unit
-                :return 'Unit
+            :on-change $ Option $ Fn Bool
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
@@ -5397,6 +5672,7 @@
         quote $ ns respo-ui.schema $ :require
           respo-ui.router :refer $ dict
           respo-router.parser :refer $ parse-address
+          respo.hooks :refer $ ScrollFlags
     'respo-ui.tokens $ %{} 'FileEntry
       :defs $ {}
         'DesignToken $ %{} 'CodeEntry

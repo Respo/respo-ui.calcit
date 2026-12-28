@@ -101,7 +101,7 @@ try {
   // Every exported component needs a card on the overview and its own page.
   const categoryTitles = ["Form controls", "Navigation", "Disclosure and hints", "Feedback", "Data display", "Code and utilities"];
   const componentIds = ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "tabs", "breadcrumb",
-    "pagination", "steps", "collapse", "tooltip", "kbd", "alert", "progress", "spinner", "skeleton", "empty", "badge", "card", "avatar",
+    "pagination", "steps", "sticky-bar", "back-top", "collapse", "tooltip", "kbd", "alert", "progress", "spinner", "skeleton", "empty", "badge", "card", "avatar",
     "tag", "attributes", "divider", "time", "cirru-snippet", "snippet", "copy", "close", "placeholder", "catoptric-text"];
   const designSections = ["color", "typography", "spacing", "shape", "sizing", "elevation", "motion", "conventions", "usage"];
   const pageScenarios = routes.flatMap((route) => [["println", `|Showcase route: ${route}`], ["let", [["html", ["respo.render.html/make-string", ["comp-container",
@@ -207,6 +207,19 @@ try {
       "quote $ Fn (-> respo.schema/Component)"]);
     calls.push([`respo-ui.comp/${helper}`]);
   }
+  operations.push(["edit", "def", "respo-ui.comp/replay-back-top-carrier", "--input-format", "cirru", "--code", `quote $ defn replay-back-top-carrier ()
+  TestScrollCarrier :scrolled true :near-bottom false :*top (ref 160) :*resets (ref 0)`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-back-top-carrier", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> TestScrollCarrier)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-carrier-stats", "--input-format", "cirru", "--code", `quote $ defn replay-carrier-stats (carrier)
+  [] (.raw-top carrier) (deref (:*resets carrier))`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-carrier-stats", "--input-format", "cirru", "--code",
+    "quote $ Fn TestScrollCarrier (-> (List Number)) (:features :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-back-top-event", "--input-format", "cirru", "--code", `quote $ defn replay-back-top-event (carrier)
+  comp-back-top carrier None`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-back-top-event", "--input-format", "cirru", "--code",
+    "quote $ Fn TestScrollCarrier (-> respo.schema/Component)"]);
+  calls.push(["respo-ui.comp/replay-back-top-carrier"]);
   const entry = "respo-ui.util/replay-all-attached";
   operations.push(["edit", "def", entry, "--input-format", "json-ast", "--code",
     JSON.stringify(["defn", "replay-all-attached", [], ...calls, "&unit"])]);
@@ -333,6 +346,18 @@ try {
     assert.equal(handler(core.parse_cirru_edn("{}"), value => { dispatched.push(value); }), undefined);
     assert.deepEqual(dispatched, expected, `pagination: button ${index}`);
   }
+  // Back-to-top button click invokes .scroll-to-top! on polymorphic Scrollable carriers.
+  const activeCarrier = components.replay_back_top_carrier();
+  assert.deepEqual(core.listToArray(components.replay_carrier_stats(activeCarrier)), [160, 0]);
+  const backTopButtons = elements(field(components.replay_back_top_event(activeCarrier), "tree"))
+    .filter(element => tagName(field(element, "name")) === "button");
+  assert.equal(backTopButtons.length, 1, "comp-back-top must render one button when scrolled");
+  const backTopClick = field(backTopButtons[0], "event").get(core.newTag("click"));
+  assert.equal(typeof backTopClick, "function", "comp-back-top button must attach a click handler");
+  backTopClick(respoEvent("{}"), () => {});
+  assert.deepEqual(core.listToArray(components.replay_carrier_stats(activeCarrier)), [0, 1],
+    "comp-back-top click must reset scroll position to 0 and call .scroll-to-top! once");
+
   // Preserve horizontal and vertical highlight placement through the 0.45 Bool migration.
   for (const vertical of [false, true]) {
     const target = { offsetTop: 12, offsetLeft: 13, clientHeight: 14, clientWidth: 15 };
