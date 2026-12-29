@@ -167,6 +167,51 @@ comp-back-top
   , None
 ```
 
+## Overlays and menus
+
+### `comp-dialog (states content options)`
+
+Render an accessible modal dialog with backdrop overlay (z-modal), Escape key dismissal via respo.hooks/use-escape-key, and optional :title, :footer, :width, :close-on-backdrop?, :class-name, :style, and :on-close.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-dialog ({}) "|Delete this item?" $ Some $ schema/DialogOptions :open? (Some true) :title (Some "|Confirm delete") :width (Some |440px)
+```
+
+### `comp-drawer (states content options)`
+
+Render a slide-over drawer or bottom sheet (:left, :right, or :bottom) with backdrop overlay, Escape key dismissal via respo.hooks/use-escape-key, and :title, :footer, :size, :close-on-backdrop?, :class-name, :style, and :on-close.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-drawer ({}) "|Drawer navigation" $ Some $ schema/DrawerOptions :open? (Some true) :placement (Some :left) :title (Some |Menu) :size (Some |320px)
+```
+
+### `comp-popover (states trigger content options)`
+
+Render an anchored floating popover panel with outside-click dismissal (respo.hooks/use-click-outside) and Escape key dismissal (respo.hooks/use-escape-key). Supports :open?, :placement (:bottom-start, :bottom-end, :top-start, :top-end), :aria-label, :class-name, :style, and :on-close.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-popover ({}) (comp-button |Filter None) "|Popover body" $ Some $ schema/PopoverOptions :open? (Some true) :placement (Some :bottom-start)
+```
+
+### `comp-dropdown (states trigger items options)`
+
+Render an anchored action dropdown menu with role=menu/menuitem, outside-click dismissal (respo.hooks/use-click-outside), and Escape key dismissal (respo.hooks/use-escape-key). Accepts a list of schema/DropdownItem and optional schema/DropdownOptions.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-dropdown ({}) (comp-button |Actions None)
+    [] (schema/DropdownItem :key |edit :label |Edit)
+      schema/DropdownItem :key |delete :label |Delete :danger? $ Some true
+    Some $ schema/DropdownOptions :open? (Some true) :placement $ Some :bottom-end
+```
+
 ## Disclosure and hints
 
 ### `comp-collapse (title content options)`
@@ -201,6 +246,16 @@ Render an accessible alert. Kinds are :info, :success, :warning, and :error; con
 
 ```cirru
 comp-alert :success "|Changes saved"
+```
+
+### `comp-toast-list (items options)`
+
+Render a non-blocking stack of toast notifications from schema/ToastItem values. Supports :placement (:top-right, :top-left, :bottom-right, :bottom-left, :top-center, :bottom-center), :aria-label, :class-name, :style, and :on-dismiss.
+
+```cirru
+comp-toast-list
+  [] $ schema/ToastItem :id |t1 :kind (Some :success) :title (Some |Saved) :message "|Changes saved."
+  Some $ schema/ToastListOptions :placement $ Some :bottom-right
 ```
 
 ### `comp-progress (value options)`
@@ -251,6 +306,33 @@ Render a composable card. Content may be text or a Respo node; options support :
 
 ```cirru
 comp-card |Content $ respo-ui.schema/opts respo-ui.schema/CardOptions :title |Summary
+```
+
+### `comp-table (columns rows options)`
+
+Render a typed semantic data table from a list of schema/TableColumn descriptors and row values. Supports custom cell rendering, column :width/:align, :compact?, :striped?, :empty-text, :aria-label, :class-name, and :style.
+
+```cirru
+comp-table
+  [] $ schema/TableColumn :key |name :title |Name :render $ fn (row)
+    fn-type $ Fn String $ -> schema/Content
+    , row
+  [] |Ada |Linus
+  Some $ schema/TableOptions :compact? (Some true) :striped? $ Some true
+```
+
+### `comp-virtual-list (states items render-item options)`
+
+Render a fixed-row-height virtual scrolling list backed by respo.hooks/use-scroll. Renders only the visible [start, end) slice plus top and bottom spacer elements. Supports :item-height, :viewport-height, :overscan, :aria-label, :class-name, and :style.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-virtual-list ({}) ([] |Row-0 |Row-1 |Row-2)
+    fn (item idx)
+      fn-type $ Fn String Number $ -> schema/Content
+      str idx "|: " item
+    Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan $ Some 2
 ```
 
 ### `comp-avatar (text options)`
