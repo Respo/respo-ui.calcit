@@ -78,7 +78,7 @@
                       {} (:display |grid)
                         :grid-template-columns $ str "|repeat(auto-fit, minmax(" item-width "|px,1fr))"
                         :gap tokens/space-2
-                      if (.some? options.:style) (.unwrap options.:style) ({})
+                      .unwrap-or options.:style $ {}
                   -> items $ map-indexed $ fn (idx item)
                     [] idx $ div
                       {}
@@ -397,12 +397,12 @@
                 [] $ [] 1 $ div
                   {} $ :class-name style-card-body
                   render-content content
-                if
-                  .some? $ respo-ui.schema/option-field options :footer
-                  [] $ [] 2 $ div
-                    {} $ :class-name style-card-footer
-                    .unwrap $ respo-ui.schema/option-field options :footer
-                  []
+                match (respo-ui.schema/option-field options :footer)
+                  (:some footer)
+                    [] $ [] 2 $ div
+                      {} $ :class-name style-card-footer
+                      , footer
+                  (:none) ([])
           :examples $ [] $ quote
             comp-card |Content $ respo-ui.schema/opts respo-ui.schema/CardOptions :title |Summary
           :schema $ quote $ Fn schema/Content (Option schema/CardOptions) (-> respo.schema/Component)
@@ -469,11 +469,10 @@
                             , d!
                           , &unit
                         , &unit
-                if
-                  .some? $ respo-ui.schema/option-field options :label
-                  [] $ [] 1 $ <>
-                    str $ .unwrap $ respo-ui.schema/option-field options :label
-                  []
+                match (respo-ui.schema/option-field options :label)
+                  (:some label)
+                    [] $ [] 1 $ <> (str label)
+                  (:none) ([])
           :examples $ [] $ quote
             comp-checkbox true $ respo-ui.schema/opts respo-ui.schema/SwitchOptions :label "|Remember me"
           :schema $ quote $ Fn Bool
@@ -577,10 +576,7 @@
               concat
                 [] $ [] 0 $ div
                   {} $ :class-name style-empty-icon
-                  if
-                    .some? $ respo-ui.schema/option-field options :icon
-                    .unwrap $ respo-ui.schema/option-field options :icon
-                    <> "|◇"
+                  .unwrap-or (respo-ui.schema/option-field options :icon) (<> "|◇")
                 [] $ [] 1 $ div
                   {} $ :class-name style-empty-title
                   <> title
@@ -590,11 +586,10 @@
                     {} $ :class-name style-empty-description
                     <> $ respo-ui.schema/field-or options :description |
                   []
-                if
-                  .some? $ respo-ui.schema/option-field options :action
-                  [] $ [] 3 $ div ({})
-                    .unwrap $ respo-ui.schema/option-field options :action
-                  []
+                match (respo-ui.schema/option-field options :action)
+                  (:some action)
+                    [] $ [] 3 $ div ({}) action
+                  (:none) ([])
           :examples $ [] $ quote
             comp-empty "|No results" $ respo-ui.schema/opts respo-ui.schema/EmptyOptions :description "|Try another search term."
           :schema $ quote $ Fn String (Option schema/EmptyOptions) (-> respo.schema/Component)
@@ -1141,7 +1136,7 @@
                           {} $ :width $ .unwrap-or options.:width 0
                           {}
                         Map Tag schema/InlineStyleValue
-                      if (.some? options.:style) (.unwrap options.:style) ({})
+                      .unwrap-or options.:style $ {}
                   div $ {} $ :class-name
                     if vertical? (str-spaced style-tab-highlight style-tab-vertical-highlight) (str-spaced style-tab-highlight)
                   , & $ -> tabs $ map
@@ -1150,17 +1145,18 @@
                       match item $
                         :tab value display
                         let
-                            selected? $ and (.some? selected)
-                              &= (.unwrap selected) value
+                            selected? $ match selected
+                              (:some s) (&= s value)
+                              (:none) false
                           div
                             {}
                               :class-name $ if selected?
                                 str-spaced css-tab (.unwrap-or options.:tab-class-name |) style-selected-tab
                                 str-spaced css-tab $ .unwrap-or options.:tab-class-name |
                               :style $ ui/merge-styles
-                                if (.some? options.:tab-style) (.unwrap options.:tab-style) ({})
+                                .unwrap-or options.:tab-style $ {}
                                 if selected?
-                                  if (.some? options.:selected-tab-style) (.unwrap options.:selected-tab-style) ({})
+                                  .unwrap-or options.:selected-tab-style $ {}
                                   {}
                               :on-click $ fn (e d!)
                                 fn-type $ Fn respo.schema/RespoEvent
@@ -1309,22 +1305,21 @@
                   root $ respo-browser/host-element el
                   target $ browser/element-query-selector root $ str |. style-selected-tab
                   cursor $ browser/element-query-selector root $ str |. style-tab-highlight
-                if
-                  and (.some? target) (.some? cursor)
-                  let
-                      target $ .unwrap target
-                      cursor $ .unwrap cursor
-                    if vertical?
-                      do
-                        browser/element-set-style! cursor |top $ str (target :offset-top) |px
-                        browser/element-set-style! cursor |bottom |0px
-                        browser/element-set-style! cursor |height $ str (target :client-height) |px
-                      do
-                        browser/element-set-style! cursor |left $ str (target :offset-left) |px
-                        browser/element-set-style! cursor |width $ str (target :client-width) |px
-                  when (not vertical?)
-                    if (.some? cursor)
-                      browser/element-set-style! (.unwrap cursor) |width |0px
+                match cursor
+                  (:some cursor)
+                    match target
+                      (:some target)
+                        if vertical?
+                          do
+                            browser/element-set-style! cursor |top $ str (target :offset-top) |px
+                            browser/element-set-style! cursor |bottom |0px
+                            browser/element-set-style! cursor |height $ str (target :client-height) |px
+                          do
+                            browser/element-set-style! cursor |left $ str (target :offset-left) |px
+                            browser/element-set-style! cursor |width $ str (target :client-width) |px
+                      (:none)
+                        when (not vertical?) (browser/element-set-style! cursor |width |0px)
+                  (:none) &unit
           :schema $ quote $ Fn Value Bool (-> respo.schema/Effect) (:generics Value) (:features :js-ffi)
         'format-time-mark $ %{} 'CodeEntry
           :code $ quote $ defn format-time-mark (time)
@@ -5090,7 +5085,9 @@
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'get-mount-target $ %{} 'CodeEntry
           :code $ quote $ defn get-mount-target ()
-            .unwrap $ respo-browser/query-selector |.app
+            match (respo-browser/query-selector |.app)
+              (:some target) target
+              (:none) (raise "|Missing mount target .app")
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
         'initial-router $ %{} 'CodeEntry
           :code $ quote $ defn initial-router ()
@@ -5592,8 +5589,9 @@
                       :fonts $ PageRoute :fonts
                       :design $ PageRoute :design
                       :components $ PageRoute :components
-                      :component $ PageRoute :component $ .unwrap
+                      :component $ PageRoute :component $ .unwrap-or
                         first $ :params entry
+                        , |
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
           :schema $ quote $ Fn respo-router.schema/ParsedRouter (-> PageRoute)
@@ -5622,8 +5620,9 @@
                       :fonts $ PageRoute :fonts
                       :design $ PageRoute :design
                       :components $ PageRoute :components
-                      :component $ PageRoute :component $ .unwrap
+                      :component $ PageRoute :component $ .unwrap-or
                         first $ :params entry
+                        , |
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
           :schema $ quote $ Fn respo-router.schema/Router (-> PageRoute)
@@ -6300,9 +6299,10 @@
                   fn (window)
                     let
                         document window.:document
-                      browser/element-set-inner-html!
-                        .unwrap $ js-nullish->option document.:body
-                        str |<pre> (santinize-html-text content) |</pre>
+                      match (js-nullish->option document.:body)
+                        (:some body)
+                          browser/element-set-inner-html! body $ str |<pre> (santinize-html-text content) |</pre>
+                        (:none) &unit
                     , &unit
               :edn $ let
                   content $ format-cirru-edn data
@@ -6311,9 +6311,10 @@
                   fn (window)
                     let
                         document window.:document
-                      browser/element-set-inner-html!
-                        .unwrap $ js-nullish->option document.:body
-                        str |<pre> (santinize-html-text content) |</pre>
+                      match (js-nullish->option document.:body)
+                        (:some body)
+                          browser/element-set-inner-html! body $ str |<pre> (santinize-html-text content) |</pre>
+                        (:none) &unit
                     , &unit
               _ $ let
                   content $ format-cirru-edn $ TabEcho :tab-echo data
