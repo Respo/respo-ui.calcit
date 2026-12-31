@@ -6695,6 +6695,41 @@
           :code $ quote $ defstyle cover
             {} $ |& $ {} (:display :grid) (:place-items :center) (:min-height |100vh) (:min-width 0)
           :schema $ quote String
+        'cq-grid $ %{} 'CodeEntry
+          :doc "|Container-query responsive grid: 1 column by default, 2 columns at >= 520px container width, 3 columns at >= 840px."
+          :code $ quote $ defstyle cq-grid
+            {}
+              |& $ {} (:display :grid) (:grid-template-columns |1fr) (:gap tokens/space-4) (:min-width 0)
+              "|@container (min-width: 520px)" $ {} $ |&
+                {} $ :grid-template-columns "|repeat(2, minmax(0, 1fr))"
+              "|@container (min-width: 840px)" $ {} $ |&
+                {} $ :grid-template-columns "|repeat(3, minmax(0, 1fr))"
+          :schema $ quote String
+          :tests $ [] $ %{} 'TestEntry (:name |renders-container-query-breakpoints)
+            :code $ quote $ do (assert= |cq-grid__respo-ui_css cq-grid) (assert= |cq-inline__respo-ui_css cq-inline) (assert= |cq-stack-to-row__respo-ui_css cq-stack-to-row) (assert= |cq-sidebar__respo-ui_css cq-sidebar)
+              assert= |respo.ui $ respo.css/infer-style-layer |respo-ui.css
+            :tags $ #{} :unit
+        'cq-inline $ %{} 'CodeEntry
+          :doc "|Mark an element as an inline-size CSS container query root (container-type: inline-size)."
+          :code $ quote $ defstyle cq-inline
+            {} $ |& $ {} (:container-type :inline-size) (:min-width 0)
+          :schema $ quote String
+        'cq-sidebar $ %{} 'CodeEntry
+          :doc "|Container-query two-region sidebar layout: stacked in narrow containers, 240px sidebar + fluid main at >= 680px container width."
+          :code $ quote $ defstyle cq-sidebar
+            {}
+              |& $ {} (:display :grid) (:grid-template-columns |1fr) (:gap tokens/space-4) (:align-items :start) (:min-width 0)
+              "|@container (min-width: 680px)" $ {} $ |&
+                {} $ :grid-template-columns "|240px minmax(0, 1fr)"
+          :schema $ quote String
+        'cq-stack-to-row $ %{} 'CodeEntry
+          :doc "|Container-query layout that stacks vertically in narrow containers and switches to a horizontal row at >= 480px container width."
+          :code $ quote $ defstyle cq-stack-to-row
+            {}
+              |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-3) (:min-width 0)
+              "|@container (min-width: 480px)" $ {} $ |&
+                {} (:flex-direction :row) (:align-items :center)
+          :schema $ quote String
         'expand $ %{} 'CodeEntry
           :code $ quote $ defstyle expand
             {} $ |$0 ui/expand
@@ -6778,7 +6813,7 @@
           :schema $ quote String
         'preset $ %{} 'CodeEntry
           :code $ quote $ defstyle preset
-            {}
+            {} (:$layer :respo.reset)
               |body $ {} (:margin 0) (:overscroll-behavior-x :none) (:overscroll-behavior-y :none)
               "|body *" $ {} $ :box-sizing :border-box
               |* $ {} (:scrollbar-width :thin)
@@ -8238,6 +8273,16 @@
           :doc "|Interface text. Default: Hind, Verdana, 'Hiragino Sans GB', 'WenQuanYi Micro Hei', 'Microsoft Yahei', sans-serif"
           :code $ quote $ def font-sans "|var(--rui-font-sans)"
           :schema $ quote String
+        'force-dark-scheme $ %{} 'CodeEntry
+          :doc "|Force dark color-scheme on a subtree using light-dark-theme."
+          :code $ quote $ defstyle force-dark-scheme
+            {} $ |& $ {} (:color-scheme :dark)
+          :schema $ quote String
+        'force-light-scheme $ %{} 'CodeEntry
+          :doc "|Force light color-scheme on a subtree using light-dark-theme."
+          :code $ quote $ defstyle force-light-scheme
+            {} $ |& $ {} (:color-scheme :light)
+          :schema $ quote String
         'gray-0 $ %{} 'CodeEntry (:doc "|Default: hsl(220 0% 100%)")
           :code $ quote $ def gray-0 "|var(--rui-gray-0)"
           :schema $ quote String
@@ -8292,6 +8337,58 @@
         'leading-tight $ %{} 'CodeEntry (:doc "|Headings, controls. Default: 1.25")
           :code $ quote $ def leading-tight "|var(--rui-leading-tight)"
           :schema $ quote String
+        'light-dark-theme $ %{} 'CodeEntry
+          :doc "|Single-class unified theme using color-scheme: light dark and CSS light-dark() tokens. Compose with force-light-scheme or force-dark-scheme to override subtrees."
+          :code $ quote $ defstyle light-dark-theme
+            {} $ |& $ .assoc (css-variables light-dark-tokens) |color-scheme "|light dark"
+          :schema $ quote String
+          :tests $ [] $ %{} 'TestEntry (:name |renders-unified-light-dark-theme)
+            :code $ quote $ let
+                vars $ css-variables light-dark-tokens
+              assert= |light-dark-theme__respo-ui_tokens light-dark-theme
+              assert= |respo.tokens $ respo.css/infer-style-layer |respo-ui.tokens
+              assert= true $ starts-with?
+                .unwrap-or (.get vars |--rui-color-bg) |
+                , "|light-dark("
+              assert= true $ starts-with?
+                .unwrap-or (.get vars |--rui-color-surface) |
+                , "|light-dark("
+              assert= true $ starts-with?
+                .unwrap-or (.get vars |--rui-color-text) |
+                , "|light-dark("
+            :tags $ #{} :unit
+        'light-dark-tokens $ %{} 'CodeEntry
+          :doc "|Unified light/dark semantic color tokens using native CSS light-dark()."
+          :code $ quote $ def light-dark-tokens
+            let
+                light-map $ foldl design-tokens
+                  assert-type ({}) (Map String String)
+                  fn (acc t)
+                    .assoc acc (:name t) (:value t)
+                init-list $ assert-type ([]) (List DesignToken)
+              foldl dark-tokens init-list $ fn (acc dt)
+                if
+                  &= (:group dt) |color
+                  match
+                    get light-map $ :name dt
+                    (:some light-val)
+                      let
+                          val-str $ str "|light-dark(" light-val "|, " (:value dt) "|)"
+                          note-str $ str (:note dt) "| (unified light-dark)"
+                        append acc $ DesignToken :group |color :name (:name dt) :value val-str :note note-str
+                    (:none) acc
+                  , acc
+          :schema $ quote $ List DesignToken
+          :tests $ [] $ %{} 'TestEntry (:name |generates-light-dark-color-tokens)
+            :code $ quote $ do
+              assert |has-color-tokens $ >= (count light-dark-tokens) 30
+              let
+                  vars $ css-variables light-dark-tokens
+                match (get vars |--rui-color-bg)
+                  (:some v)
+                    assert |uses-light-dark-fn $ starts-with? v "|light-dark("
+                  (:none) (raise "|expected --rui-color-bg in light-dark-tokens")
+            :tags $ #{} :unit
         'radius-full $ %{} 'CodeEntry (:doc "|Pills, switches, avatars. Default: 999px")
           :code $ quote $ def radius-full "|var(--rui-radius-full)"
           :schema $ quote String
