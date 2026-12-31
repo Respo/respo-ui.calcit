@@ -56,6 +56,10 @@
               , &unit
           :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> respo.schema/EventHandler) (:generics S)
             :where $ S Scrollable
+        'clamp-ratio $ %{} 'CodeEntry
+          :code $ quote $ defn clamp-ratio (v lo hi)
+            if (< v lo) lo $ if (> v hi) hi v
+          :schema $ quote $ Fn Number Number Number (-> Number)
         'close-click-handler $ %{} 'CodeEntry
           :code $ quote $ defn close-click-handler (on-close-opt)
             match on-close-opt
@@ -1506,11 +1510,17 @@
                   , &unit
                 click-hook $ respo.hooks/use-click-outside (respo.core/>> states :popover-outside) open? on-close-fn
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :popover-escape) open? on-close-fn
+                anchor-ident $ cursor->anchor-name $ respo.core/state-cursor states
                 placement-class $ match placement (:bottom-end style-popover-bottom-end) (:top-start style-popover-top-start) (:top-end style-popover-top-end) (_ style-popover-bottom-start)
                 placement-str $ match placement (:bottom-end |bottom-end) (:top-start |top-start) (:top-end |top-end) (_ |bottom-start)
                 anchor-props $ .attach-behavior
                   respo.schema/DomProps :data-name (Some |popover-anchor) :class-name $ Some style-popover-anchor
                   , click-hook
+                panel-style $ ui/merge-styles
+                  assert-type
+                    {} $ :position-anchor anchor-ident
+                    Map Tag schema/InlineStyleValue
+                  schema/field-or options :style $ {}
                 panel-nodes $ if open?
                   [] $ [] 1 $ popover-layer-wrapper open?
                     div
@@ -1518,12 +1528,13 @@
                         :attrs $ {} (:data-placement placement-str) (:aria-modal |false) (:popover |manual)
                         :aria-label $ schema/option-field options :aria-label
                         :class-name $ schema/with-class-name (str-spaced style-popover-panel placement-class) (schema/option-field options :class-name)
-                        :style $ schema/option-field options :style
+                        :style $ to-dom-style panel-style
                       render-content content
                   []
               create-list-element :div anchor-props $ concat
                 [] $ [] 0 $ div
                   {} (:data-name |popover-trigger)
+                    :style $ {} $ :anchor-name anchor-ident
                     :attrs $ {} (:aria-haspopup |dialog)
                       :aria-expanded $ if open? |true |false
                   render-content trigger
@@ -1750,6 +1761,67 @@
           :examples $ [] $ quote
             comp-spinner $ respo-ui.schema/opts respo-ui.schema/SpinnerOptions :label "|Loading results"
           :schema $ quote $ Fn (Option schema/SpinnerOptions) (-> respo.schema/Component) (:features :io :state)
+        'comp-split-pane $ %{} 'CodeEntry
+          :doc "|Accessible resizable split pane with WAI-ARIA separator and keyboard resizing (Arrow keys, Home, End)."
+          :code $ quote $ defcomp comp-split-pane (states primary secondary options)
+            let
+                dir $ schema/field-or options :direction :horizontal
+                vertical? $ &= dir :vertical
+                min-r $ clamp-ratio (schema/field-or options :min-ratio 0.15) 0.05 0.9
+                max-r $ clamp-ratio (schema/field-or options :max-ratio 0.85) min-r 0.95
+                init-r $ clamp-ratio (schema/field-or options :default-ratio 0.35) min-r max-r
+                ratio-slot $ respo.hooks/use-state (respo.core/>> states :split-ratio) Number init-r
+                ratio $ clamp-ratio (.get ratio-slot) min-r max-r
+                pct $ round $ * ratio 100
+                pct-str $ str pct |%
+                root-class $ schema/with-class-name
+                  if vertical? (str-spaced style-split-pane style-split-pane-vertical) style-split-pane
+                  schema/option-field options :class-name
+                sep-class $ if vertical? (str-spaced style-split-separator style-split-separator-vertical) style-split-separator
+                orientation $ if vertical? |horizontal |vertical
+              div
+                {} (:data-name |split-pane) (:class-name root-class)
+                  :style $ schema/option-field options :style
+                div
+                  {} (:data-name |split-primary)
+                    :style $ {}
+                      :flex $ str "|0 0 " pct-str
+                      :min-width 0
+                      :min-height 0
+                      :overflow :auto
+                  render-content primary
+                div $ {} (:role |separator) (:data-name |split-separator) (:class-name sep-class)
+                  :aria-label $ Some $ schema/field-or options :aria-label "|Resize panes"
+                  :attrs $ {} (:tabindex |0) (:aria-orientation orientation)
+                    :aria-valuenow $ str pct
+                    :aria-valuemin $ str $ round (* min-r 100)
+                    :aria-valuemax $ str $ round (* max-r 100)
+                  :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                    let
+                        k $ event-key-string e
+                        dec-key $ if vertical? |ArrowUp |ArrowLeft
+                        inc-key $ if vertical? |ArrowDown |ArrowRight
+                      cond
+                          &= k dec-key
+                          .set! ratio-slot
+                            clamp-ratio (- ratio 0.05) min-r max-r
+                            , d!
+                        (&= k inc-key)
+                          .set! ratio-slot
+                            clamp-ratio (+ ratio 0.05) min-r max-r
+                            , d!
+                        (&= k |Home) (.set! ratio-slot min-r d!)
+                        (&= k |End) (.set! ratio-slot max-r d!)
+                        true &unit
+                div
+                  {} (:data-name |split-secondary) (:class-name style-split-pane-secondary)
+                  render-content secondary
+          :schema $ quote $ Fn StateInput schema/Content schema/Content (Option schema/SplitPaneOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
+          :tests $ [] $ %{} 'TestEntry (:name |renders-split-pane-with-separator)
+            :code $ quote $ let
+                node $ comp-split-pane ({}) |Left |Right $ schema/opts schema/SplitPaneOptions :default-ratio 0.4
+              assert= :comp-split-pane $ :name node
+            :tags $ #{} :unit
         'comp-steps $ %{} 'CodeEntry
           :doc "|Render a step indicator. current is the 0-based active step; earlier steps show as done. Items carry :title and optional :description. Options: :vertical?, :class-name, and :style."
           :code $ quote $ defcomp comp-steps (current items options)
@@ -2340,6 +2412,74 @@
                 assert= true $ .includes? html "|popover=\"manual\""
                 assert= true $ .includes? html |>Hint<
               :tags $ #{} :js-only
+        'comp-tree $ %{} 'CodeEntry
+          :doc "|Accessible WAI-ARIA collapsible tree with keyboard navigation (ArrowUp/Down/Left/Right) and controlled selection."
+          :code $ quote $ defcomp comp-tree (states nodes options)
+            let
+                init-exp $ schema/field-or options :default-expanded $ assert-type (#{}) (Set String)
+                expanded-slot $ respo.hooks/use-state (respo.core/>> states :tree-expanded) (Set String) init-exp
+                expanded $ .get expanded-slot
+                selected-id $ schema/field-or options :selected-id |
+                on-select $ schema/option-field options :on-select
+                visible-ids $ flatten-visible-tree-ids nodes expanded
+                children-pairs $ render-tree-nodes nodes 0 expanded selected-id expanded-slot on-select
+                tree-class $ schema/with-class-name style-tree $ schema/option-field options :class-name
+              respo.core/create-keyed-element :div
+                {} (:role |tree) (:data-name |tree) (:class-name tree-class)
+                  :aria-label $ schema/option-field options :aria-label
+                  :style $ schema/option-field options :style
+                  :attrs $ {} $ :tabindex |0
+                  :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                    let
+                        k $ event-key-string e
+                        cur-idx $ match (.index-of visible-ids selected-id)
+                          (:some i) i
+                          (:none) -1
+                      cond
+                          and (&= k |ArrowDown)
+                            > (count visible-ids) 0
+                          let
+                              next-i $ if
+                                < (+ cur-idx 1) (count visible-ids)
+                                + cur-idx 1
+                                , 0
+                            match (nth visible-ids next-i)
+                              (:some next-id)
+                                match on-select
+                                  (:some cb) (cb next-id)
+                                  (:none) &unit
+                              (:none) &unit
+                        (and (&= k |ArrowUp) (> (count visible-ids) 0))
+                          let
+                              prev-i $ if (> cur-idx 0) (- cur-idx 1)
+                                - (count visible-ids) 1
+                            match (nth visible-ids prev-i)
+                              (:some prev-id)
+                                match on-select
+                                  (:some cb) (cb prev-id)
+                                  (:none) &unit
+                              (:none) &unit
+                        (and (&= k |ArrowRight) (not (empty? selected-id)))
+                          .set! expanded-slot (include expanded selected-id) d!
+                        (and (&= k |ArrowLeft) (not (empty? selected-id)))
+                          .set! expanded-slot (exclude expanded selected-id) d!
+                        true &unit
+                , children-pairs
+          :schema $ quote $ Fn StateInput (List schema/TreeNode) (Option schema/TreeOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
+          :tests $ [] $ %{} 'TestEntry (:name |flattens-and-renders-tree-nodes)
+            :code $ quote $ let
+                leaf $ schema/TreeNode :id |a-1 :label |Leaf :children
+                  assert-type ([]) (List schema/TreeNode)
+                  , :disabled? false
+                branch $ schema/TreeNode :id |a :label |Root :children ([] leaf) :disabled? false
+                collapsed-ids $ flatten-visible-tree-ids ([] branch)
+                  assert-type (#{}) (Set String)
+                expanded-ids $ flatten-visible-tree-ids ([] branch) (#{} |a)
+                node $ comp-tree ({}) ([] branch) (schema/opts schema/TreeOptions :selected-id |a)
+              assert= ([] |a) collapsed-ids
+              assert= ([] |a |a-1) expanded-ids
+              assert= :comp-tree $ :name node
+            :tags $ #{} :unit
         'comp-virtual-list $ %{} 'CodeEntry
           :doc "|Render a fixed-row-height virtual scrolling list backed by respo.hooks/use-scroll. Renders only the visible [start, end) slice plus top and bottom spacer elements. Supports :item-height, :viewport-height, :overscan, :aria-label, :class-name, and :style."
           :code $ quote $ defcomp comp-virtual-list (states items render-item options)
@@ -2433,6 +2573,72 @@
                     assert= false $ .includes? mid-html |item-40
               respo.hooks/clear-all-ephemeral-refs!
             :tags $ #{} :unit
+        'comp-virtual-list-dynamic $ %{} 'CodeEntry
+          :doc "|Variable-row-height virtual scrolling list backed by dynamic-virtual-list-window and respo.hooks/use-scroll."
+          :code $ quote $ defcomp comp-virtual-list-dynamic (states items estimate-height render-item options)
+            let
+                viewport-height $ schema/field-or options :viewport-height 320
+                overscan $ schema/field-or options :overscan 3
+                scroll-hook $ respo.hooks/use-scroll (respo.core/>> states :dyn-virtual-scroll) (respo.hooks/scroll-options)
+                row-slot $ respo.hooks/use-state (respo.core/>> states :dyn-virtual-row) Number 0
+                heights $ map-indexed items $ fn (idx item) (estimate-height item idx)
+                win $ dynamic-virtual-list-window heights (.raw-top scroll-hook) viewport-height overscan
+                base-style $ ui/merge-styles
+                  assert-type
+                    {} $ :height $ str viewport-height |px
+                    Map Tag schema/InlineStyleValue
+                  schema/field-or options :style $ {}
+                class-str $ schema/with-class-name (str-spaced style-virtual-list) (schema/option-field options :class-name)
+                base-props $ respo.schema/DomProps :role (Some |list) :data-name (Some |virtual-list-dynamic) :aria-label (schema/option-field options :aria-label) :class-name (Some class-str) :style $ Some (to-dom-style base-style)
+                attached-props $ -> base-props (.attach-behavior scroll-hook)
+                  .chain-on :scroll $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                    let
+                        next-bucket $ floor $ / (.raw-top scroll-hook) 24
+                      if
+                        not= next-bucket $ .get row-slot
+                        .set! row-slot next-bucket d!
+                        , &unit
+                visible-nodes $ ->
+                  range (:start win) (:end win)
+                  map $ fn (idx)
+                    [] idx $ match (.get items idx)
+                      (:some item)
+                        let
+                            h $ match (nth heights idx)
+                              (:some v) v
+                              (:none) 40
+                          Some $ div
+                            {} (:role |listitem)
+                              :attrs $ {} $ :data-index (str idx)
+                              :class-name style-virtual-item
+                              :style $ {} $ :min-height (str h |px)
+                            render-content $ render-item item idx
+                      (:none) None
+                top-node $ [] -1 $ Some
+                  div $ {} (:data-name |virtual-spacer-top) (:aria-hidden |true)
+                    :style $ {} $ :height
+                      str (:top-spacer win) |px
+                bottom-node $ [] -2 $ Some
+                  div $ {} (:data-name |virtual-spacer-bottom) (:aria-hidden |true)
+                    :style $ {} $ :height
+                      str (:bottom-spacer win) |px
+              create-list-element :div attached-props $ concat ([] top-node) visible-nodes $ [] bottom-node
+          :schema $ quote $ Fn StateInput (List Item)
+            Fn Item Number $ -> Number
+            Fn Item Number $ -> schema/Content
+            Option schema/VirtualListOptions
+            -> respo.schema/Component
+            :generics StateInput Item
+            :features :io :state
+          :tests $ [] $ %{} 'TestEntry (:name |renders-variable-height-items)
+            :code $ quote $ let
+                node $ comp-virtual-list-dynamic ({}) ([] |short |tall)
+                  fn (s _i)
+                    if (&= s |tall) 90 30
+                  fn (s _i) s
+                  , None
+              assert= :comp-virtual-list-dynamic $ :name node
+            :tags $ #{} :unit
         'copy-handler $ %{} 'CodeEntry
           :code $ quote $ defn copy-handler (code)
             fn (_e _d!) (fn-type respo.schema/EventHandler) (write-clipboard-safe! code)
@@ -2460,6 +2666,93 @@
               |$0:hover $ {} (:color tokens/color-text) (:background-color tokens/color-surface-subtle)
               |$0:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
           :schema $ quote String
+        'cursor->anchor-name $ %{} 'CodeEntry
+          :doc "|Convert a Respo state cursor into a deterministic CSS anchor-name dashed-ident."
+          :code $ quote $ defn cursor->anchor-name (cursor)
+            let
+                raw $ if (empty? cursor) |root $ respo.schema/format-coord cursor
+                clean $ -> raw (&str:replace |[ |) (&str:replace |] |) (&str:replace |: |-) (&str:replace |/ |-) (&str:replace |. |-) (&str:replace "| " |-) (&str:replace |, |-)
+              str |--rui-anc- clean
+          :schema $ quote $ Fn (List respo.schema/CoordKey) (-> String)
+          :tests $ [] $ %{} 'TestEntry (:name |formats-deterministic-anchor-ident)
+            :code $ quote $ do
+              assert= |--rui-anc-root $ cursor->anchor-name $ assert-type ([]) (List respo.schema/CoordKey)
+              assert= true $ starts-with?
+                cursor->anchor-name $ assert-type ([] :demo 1) (List respo.schema/CoordKey)
+                , |--rui-anc-
+            :tags $ #{} :unit
+        'dynamic-virtual-list-window $ %{} 'CodeEntry
+          :doc "|Compute O(log N) visible slice [start, end) and exact top/bottom spacers for variable-height rows."
+          :code $ quote $ defn dynamic-virtual-list-window (heights scroll-top viewport-height overscan)
+            let
+                n $ count heights
+              if (<= n 0)
+                schema/VirtualWindow :start 0 :end 0 :top-spacer 0 :bottom-spacer 0 :total-height 0
+                let
+                    init-prefix $ assert-type ([] 0) (List Number)
+                    prefix $ foldl heights init-prefix $ fn (acc h)
+                      let
+                          safe-h $ if (<= h 0) 1 h
+                          last-val $ match (last acc)
+                            (:some v) v
+                            (:none) 0
+                        append acc $ + last-val safe-h
+                    total-h $ match (nth prefix n)
+                      (:some v) v
+                      (:none) 0
+                    safe-scroll $ if (< scroll-top 0) 0 scroll-top
+                    safe-vp $ if (<= viewport-height 0) 1 viewport-height
+                    safe-over $ if (< overscan 0) 0 overscan
+                    raw-start $ loop
+                        lo 0
+                        hi $ - n 1
+                      if (>= lo hi) lo $ let
+                          mid $ floor $ / (+ lo hi) 2
+                          end-y $ match
+                            nth prefix $ + mid 1
+                            (:some v) v
+                            (:none) total-h
+                        if (<= end-y safe-scroll)
+                          recur (+ mid 1) hi
+                          recur lo mid
+                    start-idx $ if (> raw-start safe-over) (- raw-start safe-over) 0
+                    bottom-y $ + safe-scroll safe-vp
+                    raw-end $ loop
+                        idx raw-start
+                      if (>= idx n) n $ let
+                          y $ match (nth prefix idx)
+                            (:some v) v
+                            (:none) total-h
+                        if (>= y bottom-y) idx $ recur $ + idx 1
+                    end-idx $ let
+                        cand $ + raw-end safe-over
+                      if (> cand n) n cand
+                    top-sp $ match (nth prefix start-idx)
+                      (:some v) v
+                      (:none) 0
+                    end-y-val $ match (nth prefix end-idx)
+                      (:some v) v
+                      (:none) total-h
+                    bot-sp $ let
+                        rem $ - total-h end-y-val
+                      if (< rem 0) 0 rem
+                  schema/VirtualWindow :start start-idx :end end-idx :top-spacer top-sp :bottom-spacer bot-sp :total-height total-h
+          :schema $ quote $ Fn (List Number) Number Number Number (-> schema/VirtualWindow)
+          :tests $ [] $ %{} 'TestEntry (:name |computes-variable-height-window)
+            :code $ quote $ let
+                heights $ [] 40 80 40 120 40
+                w0 $ dynamic-virtual-list-window heights 0 100 0
+                w1 $ dynamic-virtual-list-window heights 120 100 1
+              assert= 320 $ :total-height w0
+              assert= 0 $ :start w0
+              assert= 2 $ :end w0
+              assert= 0 $ :top-spacer w0
+              assert= 200 $ :bottom-spacer w0
+              assert= 1 $ :start w1
+              assert= 5 $ :end w1
+              assert= 40 $ :top-spacer w1
+              assert= 0 $ :bottom-spacer w1
+            :tags $ #{} :unit
         'effect-dataset-text $ %{} 'CodeEntry
           :doc "|Respo does not support dataset from attribute, write with effect"
           :code $ quote $ defeffect effect-dataset-text (text) (action el at?)
@@ -2664,6 +2957,21 @@
                 :label item
                 , acc
           :schema $ quote $ Fn (List schema/ComboboxItem) String (-> String)
+        'flatten-visible-tree-ids $ %{} 'CodeEntry
+          :code $ quote $ defn flatten-visible-tree-ids (nodes expanded)
+            let
+                init-ids $ assert-type ([]) (List String)
+              foldl nodes init-ids $ fn (acc node)
+                let
+                    with-self $ append acc $ :id node
+                  if
+                    and
+                      not $ empty? $ :children node
+                      includes? expanded $ :id node
+                    concat with-self $ flatten-visible-tree-ids (:children node) expanded
+                    , with-self
+          :schema $ quote $ Fn (List schema/TreeNode) (Set String)
+            -> $ List String
         'focus-tab-at! $ %{} 'CodeEntry
           :code $ quote $ defn focus-tab-at! (e next-idx)
             when
@@ -2686,6 +2994,44 @@
                   (:none) &unit
             , &unit
           :schema $ quote $ Fn respo.schema/RespoEvent Number (-> Unit) (:features :js-ffi)
+        'form-field-options $ %{} 'CodeEntry
+          :doc "|Build FieldOptions for comp-field with :error populated automatically once the field is touched or the form has been submitted."
+          :code $ quote $ defn form-field-options (state rules field for-id description)
+            let
+                show-err? $ or (:submitted? state)
+                  includes? (:touched state) field
+                errs $ if show-err?
+                  validate-form-values (:values state) rules
+                  assert-type ({}) (Map Tag String)
+                err-opt $ get errs field
+                req? $ foldl rules false $ fn (acc r)
+                  or acc $ and
+                    &= (:field r) field
+                    :required? r
+              schema/FieldOptions :for (Some for-id) :html-for None :description description :error err-opt :required? (Some req?) :class-name None :style None
+          :schema $ quote $ Fn schema/FormState (List schema/FormRule) Tag String (Option String) (-> schema/FieldOptions)
+        'form-mark-submitted $ %{} 'CodeEntry
+          :code $ quote $ defn form-mark-submitted (state)
+            schema/FormState :values (:values state) :touched (:touched state) :submitted? true
+          :schema $ quote $ Fn schema/FormState (-> schema/FormState)
+        'form-set-field $ %{} 'CodeEntry
+          :code $ quote $ defn form-set-field (state field value)
+            schema/FormState :values
+              .assoc (:values state) field value
+              , :touched
+                include (:touched state) field
+                , :submitted? $ :submitted? state
+          :schema $ quote $ Fn schema/FormState Tag String (-> schema/FormState)
+        'form-touch-field $ %{} 'CodeEntry
+          :code $ quote $ defn form-touch-field (state field)
+            schema/FormState :values (:values state) :touched
+              include (:touched state) field
+              , :submitted? $ :submitted? state
+          :schema $ quote $ Fn schema/FormState Tag (-> schema/FormState)
+        'form-valid? $ %{} 'CodeEntry
+          :code $ quote $ defn form-valid? (values rules)
+            empty? $ validate-form-values values rules
+          :schema $ quote $ Fn (Map Tag String) (List schema/FormRule) (-> Bool)
         'format-time-mark $ %{} 'CodeEntry
           :code $ quote $ defn format-time-mark (time) (ensure-dayjs-plugins!)
             let
@@ -2956,6 +3302,50 @@
               assert= "|<button aria-label=\"Two\" class=\"style-pagination-item__respo-ui_comp\" type=\"button\">2</button>" $ respo.render.html/make-string $ render-page-button 1 3 2 |2 |Two None
               assert= "|<button aria-current=\"page\" aria-label=\"Two\" class=\"style-pagination-item__respo-ui_comp style-pagination-current__respo-ui_comp\" type=\"button\">2</button>" $ respo.render.html/make-string $ render-page-button 2 3 2 |2 |Two None
             :tags $ #{} :js-only
+        'render-tree-nodes $ %{} 'CodeEntry
+          :code $ quote $ defn render-tree-nodes (nodes level expanded selected-id expanded-slot on-select)
+            let
+                init-pairs $ assert-type ([]) (List respo.schema/ChildPair)
+              foldl nodes init-pairs $ fn (acc node)
+                let
+                    nid $ :id node
+                    has-children? $ not $ empty? (:children node)
+                    open? $ and has-children? $ includes? expanded nid
+                    selected? $ &= selected-id nid
+                    indent-px $ str (* level 16) |px
+                    item-class $ if selected? (str-spaced style-tree-item style-tree-item-selected) style-tree-item
+                    glyph $ if has-children? (if open? "|▾" "|▸") |
+                    base-attrs $ {} (:data-node-id nid)
+                      :aria-level $ str $ inc level
+                      :aria-selected $ if selected? |true |false
+                    item-attrs $ if has-children?
+                      .assoc base-attrs :aria-expanded $ if open? |true |false
+                      , base-attrs
+                    row-el $ div
+                      {} (:role |treeitem) (:data-name |tree-item) (:class-name item-class)
+                        :style $ {} $ :padding-left indent-px
+                        :attrs item-attrs
+                        :on-click $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                          when
+                            not $ :disabled? node
+                            when has-children? $ let
+                                next-exp $ if open? (exclude expanded nid) (include expanded nid)
+                              .set! expanded-slot next-exp d!
+                            match on-select
+                              (:some cb) (cb nid)
+                              (:none) &unit
+                      span $ {} (:class-name style-tree-toggle) (:aria-hidden |true) (:inner-text glyph)
+                      span $ {} $ :inner-text (:label node)
+                    with-row $ append acc $ respo.schema/ChildPair :key nid :node
+                      Some $ respo.schema/RenderNode :element row-el
+                  if open?
+                    concat with-row $ render-tree-nodes (:children node) (inc level) expanded selected-id expanded-slot on-select
+                    , with-row
+          :schema $ quote $ Fn (List schema/TreeNode) Number (Set String) String
+            respo.hooks/StateSlot $ Set String
+            Option $ Fn String (-> Unit) (:features :io :state)
+            -> $ List respo.schema/ChildPair
+            :features :io :state
         'style-alert $ %{} 'CodeEntry
           :code $ quote $ defstyle style-alert
             {} $ |& $ {} (:padding "|10px 12px") (:border "|1px solid transparent") (:border-radius tokens/radius-lg) (:font-size tokens/text-md) (:line-height tokens/leading-normal)
@@ -3367,24 +3757,39 @@
           :schema $ quote String
         'style-popover-bottom-end $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-bottom-end
-            {} $ |& $ {} (:top |100%) (:right |0) (:margin-top tokens/space-1-5)
+            {}
+              |& $ {} (:top |100%) (:right |0) (:margin-top tokens/space-1-5)
+              "|@supports (position-anchor: --rui-a)" $ {} $ |&
+                {} (:top :auto) (:right :auto) (:position-area "|bottom span-left")
           :schema $ quote String
         'style-popover-bottom-start $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-bottom-start
-            {} $ |& $ {} (:top |100%) (:left |0) (:margin-top tokens/space-1-5)
+            {}
+              |& $ {} (:top |100%) (:left |0) (:margin-top tokens/space-1-5)
+              "|@supports (position-anchor: --rui-a)" $ {} $ |&
+                {} (:top :auto) (:left :auto) (:position-area "|bottom span-right")
           :schema $ quote String
         'style-popover-panel $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-panel
-            {} $ |& $ {} (:position :absolute) (:z-index tokens/z-dropdown) (:min-width |180px) (:margin 0) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-md) (:padding tokens/space-3)
-              :border $ str "|1px solid " tokens/color-border
+            {}
+              |& $ {} (:position :absolute) (:z-index tokens/z-dropdown) (:min-width |180px) (:margin 0) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-md) (:padding tokens/space-3)
+                :border $ str "|1px solid " tokens/color-border
+              "|@supports (position-anchor: --rui-a)" $ {} $ |&
+                {} (:position :fixed) (:inset :auto) (:position-try-fallbacks "|flip-block, flip-inline")
           :schema $ quote String
         'style-popover-top-end $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-top-end
-            {} $ |& $ {} (:bottom |100%) (:right |0) (:margin-bottom tokens/space-1-5)
+            {}
+              |& $ {} (:bottom |100%) (:right |0) (:margin-bottom tokens/space-1-5)
+              "|@supports (position-anchor: --rui-a)" $ {} $ |&
+                {} (:bottom :auto) (:right :auto) (:position-area "|top span-left")
           :schema $ quote String
         'style-popover-top-start $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-top-start
-            {} $ |& $ {} (:bottom |100%) (:left |0) (:margin-bottom tokens/space-1-5)
+            {}
+              |& $ {} (:bottom |100%) (:left |0) (:margin-bottom tokens/space-1-5)
+              "|@supports (position-anchor: --rui-a)" $ {} $ |&
+                {} (:bottom :auto) (:left :auto) (:position-area "|top span-right")
           :schema $ quote String
         'style-progress $ %{} 'CodeEntry
           :code $ quote $ defstyle style-progress
@@ -3445,6 +3850,29 @@
                 {} $ :transform "|rotate(360deg)"
               "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
                 {} $ :animation :none
+          :schema $ quote String
+        'style-split-pane $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-split-pane
+            {} $ |& $ {} (:display :flex) (:flex-direction :row) (:width |100%) (:height |100%) (:min-width 0) (:min-height 0) (:overflow :hidden)
+          :schema $ quote String
+        'style-split-pane-secondary $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-split-pane-secondary
+            {} $ |& $ {} (:flex "|1 1 0%") (:min-width 0) (:min-height 0) (:overflow :auto)
+          :schema $ quote String
+        'style-split-pane-vertical $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-split-pane-vertical
+            {} $ |& $ {} (:flex-direction :column)
+          :schema $ quote String
+        'style-split-separator $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-split-separator
+            {}
+              |& $ {} (:flex "|0 0 6px") (:cursor :col-resize) (:background-color tokens/color-border) (:transition tokens/transition-colors) (:outline :none)
+              |&:hover $ {} $ :background-color tokens/color-primary
+              |&:focus-visible $ {} (:background-color tokens/color-primary) (:box-shadow tokens/focus-ring)
+          :schema $ quote String
+        'style-split-separator-vertical $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-split-separator-vertical
+            {} $ |& $ {} (:cursor :row-resize)
           :schema $ quote String
         'style-step $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step
@@ -3636,6 +4064,24 @@
             {} $ |& $ {} (:position :absolute) (:bottom "|calc(100% + 6px)") (:left |50%) (:transform "|translateX(-50%)") (:z-index tokens/z-tooltip) (:padding "|4px 8px") (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:white-space :nowrap) (:color tokens/color-text-inverse) (:background-color tokens/color-text) (:box-shadow tokens/shadow-md) (:pointer-events :none) (:opacity 0) (:visibility :hidden)
               :transition $ str "|opacity " tokens/duration-fast "| " tokens/ease
           :schema $ quote String
+        'style-tree $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-tree
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-0-5) (:font-size tokens/text-sm) (:color tokens/color-text) (:outline :none)
+          :schema $ quote String
+        'style-tree-item $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-tree-item
+            {}
+              |& $ {} (:display :flex) (:align-items :center) (:gap tokens/space-1-5) (:padding "|4px 8px") (:border-radius tokens/radius-sm) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
+              |&:hover $ {} $ :background-color tokens/color-surface-subtle
+          :schema $ quote String
+        'style-tree-item-selected $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-tree-item-selected
+            {} $ |& $ {} (:background-color tokens/color-primary-soft) (:color tokens/color-primary-active) (:font-weight tokens/weight-medium)
+          :schema $ quote String
+        'style-tree-toggle $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-tree-toggle
+            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width |16px) (:height |16px) (:color tokens/color-text-muted) (:font-size tokens/text-xs)
+          :schema $ quote String
         'style-virtual-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-virtual-item
             {} $ |& $ {} (:box-sizing :border-box) (:display :flex) (:align-items :center)
@@ -3664,6 +4110,44 @@
           :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> Unit) (:generics S)
             :where $ S Scrollable
             :features :io :state
+        'validate-form-values $ %{} 'CodeEntry
+          :doc "|Validate form values against declarative FormRule list, returning a map of first error message per field."
+          :code $ quote $ defn validate-form-values (values rules)
+            let
+                init-errs $ assert-type ({}) (Map Tag String)
+              foldl rules init-errs $ fn (acc rule)
+                let
+                    f $ :field rule
+                    val $ trim $ match (get values f)
+                      (:some s) s
+                      (:none) |
+                    missing? $ and (:required? rule) (empty? val)
+                    too-short? $ and
+                      > (:min-length rule) 0
+                      < (count val) (:min-length rule)
+                  if
+                    and
+                      .none? $ get acc f
+                      or missing? too-short?
+                    .assoc acc f $ :message rule
+                    , acc
+          :schema $ quote $ Fn (Map Tag String) (List schema/FormRule)
+            -> $ Map Tag String
+          :tests $ [] $ %{} 'TestEntry (:name |validates-required-and-min-length)
+            :code $ quote $ let
+                rules $ []
+                  schema/FormRule :field :email :required? true :min-length 5 :message "|Email required (min 5 chars)"
+                  schema/FormRule :field :name :required? true :min-length 0 :message "|Name required"
+                errs1 $ validate-form-values
+                  {} (:email |ab) (:name |)
+                  , rules
+                errs2 $ validate-form-values
+                  {} (:email |a@b.c) (:name |Ada)
+                  , rules
+              assert= (Some "|Email required (min 5 chars)") (get errs1 :email)
+              assert= (Some "|Name required") (get errs1 :name)
+              assert= true $ empty? errs2
+            :tags $ #{} :unit
         'virtual-list-window $ %{} 'CodeEntry
           :doc "|Compute visible [start, end) slice and top/bottom spacer heights for a fixed-row-height virtual list."
           :code $ quote $ defn virtual-list-window (total-count scroll-top item-height viewport-height overscan)
@@ -7303,6 +7787,16 @@
           :examples $ [] $ quote
             FieldOptions :error $ Some "|Required field"
           :schema $ quote StructDef
+        'FormRule $ %{} 'CodeEntry (:doc "|Declarative validation rule for one form field.")
+          :code $ quote $ defstruct FormRule (:field Tag) (:required? Bool) (:min-length Number) (:message String)
+          :schema $ quote StructDef
+        'FormState $ %{} 'CodeEntry
+          :doc "|Immutable form state tracking field values, touched fields, and submission attempt."
+          :code $ quote $ defstruct FormState
+            :values $ Map Tag String
+            :touched $ Set Tag
+            :submitted? Bool
+          :schema $ quote StructDef
         'InlineStyleValue $ %{} 'CodeEntry
           :doc "|Inline CSS values: scalar StyleValue or Option StyleValue; none omits a property. Existing exported static StyleValue maps stay scalar."
           :code $ quote $ defunion InlineStyleValue respo-ui.schema/StyleValue (Option respo-ui.schema/StyleValue)
@@ -7453,6 +7947,20 @@
           :examples $ [] $ quote
             SpinnerOptions :label $ Some "|Loading results"
           :schema $ quote StructDef
+        'SplitDirection $ %{} 'CodeEntry
+          :code $ quote $ defenum SplitDirection (:horizontal) (:vertical)
+          :schema $ quote EnumDef
+        'SplitPaneOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-split-pane: :direction (:horizontal or :vertical), :default-ratio, :min-ratio, :max-ratio, :aria-label, :class-name, and :style."
+          :code $ quote $ defstruct SplitPaneOptions
+            :direction $ Option Tag
+            :default-ratio $ Option Number
+            :min-ratio $ Option Number
+            :max-ratio $ Option Number
+            :aria-label $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+          :schema $ quote StructDef
         'StepItem $ %{} 'CodeEntry
           :code $ quote $ defstruct StepItem (:title String)
             :description $ Option String
@@ -7571,6 +8079,21 @@
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
             TooltipOptions :placement $ Some :bottom
+          :schema $ quote StructDef
+        'TreeNode $ %{} 'CodeEntry (:doc "|Hierarchical node item for comp-tree.")
+          :code $ quote $ defstruct TreeNode (:id String) (:label String)
+            :children $ List TreeNode
+            :disabled? Bool
+          :schema $ quote StructDef
+        'TreeOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-tree: :selected-id, :default-expanded, :on-select, :aria-label, :class-name, and :style."
+          :code $ quote $ defstruct TreeOptions
+            :selected-id $ Option String
+            :default-expanded $ Option $ Set String
+            :on-select $ Option $ Fn String (-> Unit) (:features :io :state)
+            :aria-label $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :schema $ quote StructDef
         'VirtualListOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-virtual-list: fixed item-height, viewport-height, overscan count, aria-label, class-name, and style."
