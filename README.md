@@ -4,6 +4,16 @@ Respo UI for calcit-js
 
 在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
+### 0.20.0 / 原生 Popover API 顶层浮层、封闭 Enum 变体与高阶 SaaS 组件
+
+配对 Calcit `>=0.80.8`、Respo `0.23.1`、Router `0.13.1` 和 JS-FFI `0.2.59`（100% 向后兼容 `0.19.0`）：
+
+- **原生 HTML Popover API 顶层支持**：新增 `respo-ui.comp/effect-popover-layer`（检测 `js-ffi.browser/popover-supported?` 并管理 `popover-show!` / `popover-hide!` 挂载与卸载生命周期）；`comp-popover`、`comp-dropdown` 及受控模式（`:open?`）的 `comp-tooltip` 为浮层节点启用 `:popover |manual`，在不支持 Popover API 的旧浏览器、SSR 或测试环境下自动回退至 CSS 定位。
+- **封闭名义 `defenum` 变体类型（`respo-ui.schema`）**：新增 `ButtonKind`（`button-kind->tag`）、`AlertKind`（`alert-kind->tag`）、`BadgeKind`（`badge-kind->tag`）、`AvatarSize`（`avatar-size->tag`）与 `OverlayPlacement`（`placement->tag`），在保留现有 `Option Tag` 选项字段完全兼容的同时，提供编译期穷尽校验的变体构造入口。
+- **高阶 SaaS 组件**：
+  - `comp-combobox`（`ComboboxItem` / `ComboboxOptions` / `default-combobox-options`）：支持 `role="combobox"`、`aria-expanded`、`aria-autocomplete="list"`、按 `:label` / `:value` / `:keywords` 大小写不敏感检索、`ArrowDown` / `ArrowUp` / `Enter` / `Escape` 键盘导航（含 IME 组合输入防护）、空状态提示与可选清除按钮。
+  - `comp-command-palette`（`CommandItem` / `CommandPaletteOptions` / `default-command-palette-options`）：基于原生顶层 `<dialog>`（复用 `effect-dialog-modal`）与全局 `Cmd+K` / `Ctrl+K` 快捷键（`respo.hooks/use-keydown`），支持按 `:label` / `:group` / `:keywords` 实时过滤、键盘导航、快捷键徽章与 `:on-select` 分发。
+
 ### 0.19.0 / 原生 `<dialog>` 顶层模态、系统深色主题与无障碍增强
 
 配对 Calcit `>=0.80.8`、Respo `0.22.1`、Router `0.13.0` 和 JS-FFI `0.2.59`：

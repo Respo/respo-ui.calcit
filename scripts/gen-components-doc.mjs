@@ -19,8 +19,8 @@ const defs = new Map(inventory.definitions
   }));
 
 const sections = [
-  ["Form controls", ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field"]],
-  ["Navigation", ["tabs", "breadcrumb", "pagination", "steps", "sticky-bar", "back-top"]],
+  ["Form controls", ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "combobox"]],
+  ["Navigation", ["tabs", "breadcrumb", "pagination", "steps", "sticky-bar", "back-top", "command-palette"]],
   ["Overlays and menus", ["dialog", "drawer", "popover", "dropdown"]],
   ["Disclosure and hints", ["collapse", "tooltip", "kbd"]],
   ["Feedback", ["alert", "toast-list", "progress", "spinner", "skeleton", "empty", "badge"]],

@@ -100,8 +100,8 @@ try {
   const routes = ["index", "design", "layouts", "widgets", "fonts", "components", "utils"];
   // Every exported component needs a card on the overview and its own page.
   const categoryTitles = ["Form controls", "Navigation", "Disclosure and hints", "Feedback", "Data display", "Code and utilities"];
-  const componentIds = ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "tabs", "breadcrumb",
-    "pagination", "steps", "sticky-bar", "back-top", "collapse", "tooltip", "kbd", "alert", "progress", "spinner", "skeleton", "empty", "badge", "card", "avatar",
+  const componentIds = ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "combobox", "tabs", "breadcrumb",
+    "pagination", "steps", "sticky-bar", "back-top", "command-palette", "collapse", "tooltip", "kbd", "alert", "progress", "spinner", "skeleton", "empty", "badge", "card", "avatar",
     "tag", "attributes", "divider", "time", "cirru-snippet", "snippet", "copy", "close", "placeholder", "catoptric-text"];
   const designSections = ["color", "typography", "spacing", "shape", "sizing", "elevation", "motion", "conventions", "usage"];
   const pageScenarios = routes.flatMap((route) => [["println", `|Showcase route: ${route}`], ["let", [["html", ["respo.render.html/make-string", ["comp-container",
@@ -258,6 +258,57 @@ try {
     Some $ respo-ui.schema/DropdownOptions :open? $ Some true`]);
   operations.push(["edit", "schema", "respo-ui.comp/replay-dropdown-event", "--input-format", "cirru", "--code",
     "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/*combobox-selected", "--input-format", "cirru", "--code",
+    "quote $ def *combobox-selected $ ref |"]);
+  operations.push(["edit", "schema", "respo-ui.comp/*combobox-selected", "--input-format", "cirru", "--code",
+    "quote $ Ref String"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-combobox-selected", "--input-format", "cirru", "--code",
+    "quote $ defn replay-combobox-selected () $ deref *combobox-selected"]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-combobox-selected", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> String) (:features :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-combobox-event", "--input-format", "cirru", "--code", `quote $ defn replay-combobox-event ()
+  comp-combobox
+    assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
+    , |cr
+    [] (respo-ui.schema/ComboboxItem :value |ts :label |TypeScript :keywords $ Some |js)
+      respo-ui.schema/ComboboxItem :value |cr :label |Calcit :keywords $ Some |cirru
+    Some $ respo-ui.schema/ComboboxOptions :open? (Some true) :clearable? (Some true) :on-select $ Some
+      fn (val)
+        fn-type $ Fn String (-> Unit) (:features :io :state)
+        reset! *combobox-selected val
+        , &unit`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-combobox-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/*palette-selected", "--input-format", "cirru", "--code",
+    "quote $ def *palette-selected $ ref |"]);
+  operations.push(["edit", "schema", "respo-ui.comp/*palette-selected", "--input-format", "cirru", "--code",
+    "quote $ Ref String"]);
+  operations.push(["edit", "def", "respo-ui.comp/*palette-closed-count", "--input-format", "cirru", "--code",
+    "quote $ def *palette-closed-count $ ref 0"]);
+  operations.push(["edit", "schema", "respo-ui.comp/*palette-closed-count", "--input-format", "cirru", "--code",
+    "quote $ Ref Number"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-palette-stats", "--input-format", "cirru", "--code",
+    "quote $ defn replay-palette-stats () $ [] (deref *palette-selected) (to-string (deref *palette-closed-count))"]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-palette-stats", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> (List String)) (:features :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-command-palette-event", "--input-format", "cirru", "--code", `quote $ defn replay-command-palette-event ()
+  comp-command-palette
+    assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
+    [] (respo-ui.schema/CommandItem :id |new-file :label "|New File" :group (Some |File) :shortcut $ Some |Cmd+N)
+      respo-ui.schema/CommandItem :id |toggle-theme :label "|Toggle Dark Mode" :group (Some |View) :shortcut $ Some |Cmd+D
+    Some $ respo-ui.schema/CommandPaletteOptions :open? (Some true)
+      , :on-select $ Some
+        fn (cmd-id)
+          fn-type $ Fn String (-> Unit) (:features :io :state)
+          reset! *palette-selected cmd-id
+          , &unit
+      , :on-close $ Some
+        fn ()
+          fn-type $ Fn (-> Unit) (:features :io :state)
+          swap! *palette-closed-count inc
+          , &unit`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-command-palette-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
   operations.push(["edit", "def", "respo-ui.comp/replay-unknown-fallbacks", "--input-format", "cirru", "--code", `quote $ defn replay-unknown-fallbacks ()
   let
       states $ assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
@@ -284,6 +335,11 @@ try {
     ["respo-ui.comp/replay-dialog-event"],
     ["respo-ui.comp/replay-dialog-closed-count"],
     ["respo-ui.comp/replay-dropdown-event"],
+    ["respo-ui.comp/replay-combobox-event"],
+    ["respo-ui.comp/replay-combobox-selected"],
+    ["respo-ui.comp/replay-command-palette-event"],
+    ["respo-ui.comp/replay-palette-stats"],
+    ["identity", "respo-ui.comp/effect-popover-layer"],
     ["identity", "respo-ui.comp/replay-unknown-fallbacks"],
     ["identity", "respo-ui.tokens/theme"],
     ["identity", "respo-ui.tokens/dark-theme"],
@@ -640,6 +696,84 @@ try {
     assert.ok(allCss.includes("@media (prefers-color-scheme: dark)"), "system-dark-theme must emit @media (prefers-color-scheme: dark)");
     assert.ok(allCss.includes("scrollbar-width:thin;"), "preset must emit standard scrollbar-width: thin");
     assert.ok(allCss.includes("@media (prefers-reduced-motion: reduce)"), "styles must emit @media (prefers-reduced-motion: reduce)");
+  }
+
+  // Verify HTML Popover API top-layer effect (graceful fallback when unsupported + showPopover/hidePopover lifecycle).
+  {
+    const mockPopoverDom = {
+      open: false,
+      showCalls: 0,
+      hideCalls: 0,
+      showPopover() { this.open = true; this.showCalls += 1; },
+      hidePopover() { this.open = false; this.hideCalls += 1; },
+      togglePopover() { this.open = !this.open; },
+    };
+    const openPopEffect = components.effect_popover_layer(true);
+    const closePopEffect = components.effect_popover_layer(false);
+    const makeEffectParams = (action) => core._$n__PCT__$M_(EffectParams,
+      core.newTag("action"), core.newTag(action), core.newTag("target"), mockPopoverDom, core.newTag("at-place?"), false);
+    // In Node without HTMLElement.prototype.showPopover, effect must gracefully no-op.
+    field(openPopEffect, "method")(field(openPopEffect, "args"), makeEffectParams("mount"));
+    assert.equal(mockPopoverDom.showCalls, 0, "effect_popover_layer must no-op when Popover API is unsupported");
+    // When HTMLElement.prototype.showPopover exists, effect must call showPopover / hidePopover.
+    const origHtmlElement = globalThis.HTMLElement;
+    globalThis.HTMLElement = { prototype: { showPopover() {}, hidePopover() {} } };
+    try {
+      field(openPopEffect, "method")(field(openPopEffect, "args"), makeEffectParams("mount"));
+      assert.equal(mockPopoverDom.open, true, "effect_popover_layer(true) must call showPopover() on mount");
+      assert.equal(mockPopoverDom.showCalls, 1);
+      field(closePopEffect, "method")(field(closePopEffect, "args"), makeEffectParams("update"));
+      assert.equal(mockPopoverDom.open, false, "effect_popover_layer(false) must call hidePopover() on update");
+      assert.equal(mockPopoverDom.hideCalls, 1);
+      field(openPopEffect, "method")(field(openPopEffect, "args"), makeEffectParams("mount"));
+      field(openPopEffect, "method")(field(openPopEffect, "args"), makeEffectParams("unmount"));
+      assert.equal(mockPopoverDom.open, false, "effect_popover_layer must call hidePopover() on unmount");
+      assert.equal(mockPopoverDom.hideCalls, 2);
+    } finally {
+      if (origHtmlElement === undefined) delete globalThis.HTMLElement;
+      else globalThis.HTMLElement = origHtmlElement;
+    }
+  }
+
+  // Verify comp-combobox keyboard navigation (IME guard, Enter select, clear button).
+  {
+    const comboboxEls = elements(field(components.replay_combobox_event(), "tree"));
+    const inputEl = comboboxEls.find(el => tagName(field(el, "name")) === "input");
+    assert.ok(inputEl, "comp-combobox must render an input[role=combobox]");
+    const keydown = field(inputEl, "event").get(core.newTag("keydown"));
+    assert.equal(typeof keydown, "function", "comp-combobox input must attach a keydown handler");
+    keydown(makeKeyEvent("Enter", {}, true).ev, () => {});
+    assert.equal(components.replay_combobox_selected(), "", "comp-combobox must ignore Enter during IME composition");
+    keydown(makeKeyEvent("Enter", {}, false).ev, () => {});
+    assert.equal(components.replay_combobox_selected(), "ts", "comp-combobox Enter must select highlighted item");
+    const clearBtn = comboboxEls.find(el => {
+      if (tagName(field(el, "name")) !== "button") return false;
+      const attrs = core.listToArray(field(el, "attrs"));
+      return attrs.some(([k, v]) => tagName(k) === "data-name" && v === "combobox-clear");
+    });
+    assert.ok(clearBtn, "clearable comp-combobox must render clear button");
+    field(clearBtn, "event").get(core.newTag("click"))(respoEvent("{}"), () => {});
+    assert.equal(components.replay_combobox_selected(), "", "comp-combobox clear button must reset selection");
+  }
+
+  // Verify comp-command-palette <dialog>, IME guard, Enter select + close, Escape close.
+  {
+    const paletteEls = elements(field(components.replay_command_palette_event(), "tree"));
+    const dialogEl = paletteEls.find(el => tagName(field(el, "name")) === "dialog");
+    assert.ok(dialogEl, "comp-command-palette must render a native <dialog> root");
+    const inputEl = paletteEls.find(el => tagName(field(el, "name")) === "input");
+    assert.ok(inputEl, "comp-command-palette must render its search input");
+    const keydown = field(inputEl, "event").get(core.newTag("keydown"));
+    assert.equal(typeof keydown, "function", "comp-command-palette input must attach a keydown handler");
+    keydown(makeKeyEvent("Enter", {}, true).ev, () => {});
+    assert.deepEqual(core.listToArray(components.replay_palette_stats()), ["", "0"],
+      "comp-command-palette must ignore Enter during IME composition");
+    keydown(makeKeyEvent("Enter", {}, false).ev, () => {});
+    assert.deepEqual(core.listToArray(components.replay_palette_stats()), ["new-file", "1"],
+      "comp-command-palette Enter must select active command and close");
+    keydown(makeKeyEvent("Escape", {}, false).ev, () => {});
+    assert.deepEqual(core.listToArray(components.replay_palette_stats()), ["new-file", "2"],
+      "comp-command-palette Escape must close");
   }
 
   console.log(`Generated JS replay passed: ${listed.selected}/${listed.selected} attached ASTs, ${scenarios.length} skeleton scenarios, ${routes.length} showcase routes and checked/value host-event boundaries`);

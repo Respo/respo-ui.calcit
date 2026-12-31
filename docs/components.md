@@ -100,6 +100,16 @@ comp-field |Email
   Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? $ Some true
 ```
 
+### `comp-combobox (states value items options)`
+
+Render a searchable combobox widget with role="combobox", case-insensitive filtering by :label/:value/:keywords, keyboard navigation (ArrowDown/ArrowUp/Enter/Escape with IME guard), optional clear button, and Popover API top-layer listbox.
+
+```cirru
+comp-combobox ({}) |calcit
+  [] $ schema/ComboboxItem :value |calcit :label |Calcit
+  Some $ schema/ComboboxOptions :placeholder (Some "|Select language...") :clearable? $ Some true
+```
+
 ## Navigation
 
 ### `comp-tabs (options tabs on-route)`
@@ -165,6 +175,16 @@ Render an accessible Back to top button (aria-label="Back to top", label ↑) wh
 comp-back-top
   respo.hooks/use-scroll ({}) (respo.hooks/scroll-options)
   , None
+```
+
+### `comp-command-palette (states items options)`
+
+Render a Cmd+K / Ctrl+K modal command launcher built on native Top-Layer <dialog> (reusing effect-dialog-modal) with live search by :label/:group/:keywords, keyboard navigation (ArrowDown/ArrowUp/Enter/Escape with IME guard), optional shortcut badges, and :on-select dispatch.
+
+```cirru
+comp-command-palette ({})
+  [] $ schema/CommandItem :id |new-file :label "|New File" :group (Some |File) :shortcut $ Some |Cmd+N
+  Some $ schema/CommandPaletteOptions :open? $ Some true
 ```
 
 ## Overlays and menus
