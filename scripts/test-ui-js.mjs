@@ -204,7 +204,7 @@ try {
       fn-type $ Fn ${type} (Fn ${type} (-> Unit)) (-> Unit)
       d! value`]);
     operations.push(["edit", "schema", `respo-ui.comp/${helper}`, "--input-format", "cirru", "--code",
-      "quote $ Fn (-> respo.schema/Component)"]);
+      "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
     calls.push([`respo-ui.comp/${helper}`]);
   }
   operations.push(["edit", "def", "respo-ui.comp/replay-back-top-carrier", "--input-format", "cirru", "--code", `quote $ defn replay-back-top-carrier ()
@@ -218,8 +218,78 @@ try {
   operations.push(["edit", "def", "respo-ui.comp/replay-back-top-event", "--input-format", "cirru", "--code", `quote $ defn replay-back-top-event (carrier)
   comp-back-top carrier None`]);
   operations.push(["edit", "schema", "respo-ui.comp/replay-back-top-event", "--input-format", "cirru", "--code",
-    "quote $ Fn TestScrollCarrier (-> respo.schema/Component)"]);
-  calls.push(["respo-ui.comp/replay-back-top-carrier"]);
+    "quote $ Fn TestScrollCarrier (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-tabs-event", "--input-format", "cirru", "--code", `quote $ defn replay-tabs-event ()
+  comp-tabs
+    assert-type (respo-ui.schema/TabsOptions :selected (Some |a)) (respo-ui.schema/TabsOptions String)
+    [] (respo-ui.schema/TabRoute :tab |a |Alpha) (respo-ui.schema/TabRoute :tab |b |Beta) (respo-ui.schema/TabRoute :tab |c |Gamma)
+    fn (item d!)
+      fn-type $ Fn (respo-ui.schema/TabRoute String) (Fn String (-> Unit)) (-> Unit)
+      match item
+        (:tab val _label) (d! val)`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-tabs-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/*dialog-closed-count", "--input-format", "cirru", "--code",
+    "quote $ def *dialog-closed-count $ ref 0"]);
+  operations.push(["edit", "schema", "respo-ui.comp/*dialog-closed-count", "--input-format", "cirru", "--code",
+    "quote $ Ref Number"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-dialog-closed-count", "--input-format", "cirru", "--code",
+    "quote $ defn replay-dialog-closed-count () $ deref *dialog-closed-count"]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-dialog-closed-count", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> Number) (:features :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-dialog-event", "--input-format", "cirru", "--code", `quote $ defn replay-dialog-event ()
+  comp-dialog
+    assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
+    , |Body
+    Some $ respo-ui.schema/DialogOptions :open? (Some true) :title (Some |Confirm) :on-close $ Some
+      fn ()
+        fn-type $ Fn (-> Unit) (:features :io :state)
+        swap! *dialog-closed-count inc
+        , &unit`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-dialog-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-dropdown-event", "--input-format", "cirru", "--code", `quote $ defn replay-dropdown-event ()
+  comp-dropdown
+    assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
+    , |Actions
+    [] (respo-ui.schema/DropdownItem :key |rename :label |Rename)
+      respo-ui.schema/DropdownItem :key |archive :label |Archive :disabled? $ Some true
+      respo-ui.schema/DropdownItem :key |delete :label |Delete :danger? $ Some true
+    Some $ respo-ui.schema/DropdownOptions :open? $ Some true`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-dropdown-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  operations.push(["edit", "def", "respo-ui.comp/replay-unknown-fallbacks", "--input-format", "cirru", "--code", `quote $ defn replay-unknown-fallbacks ()
+  let
+      states $ assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
+      _ $ comp-button |Save $ Some $ respo-ui.schema/ButtonOptions :kind $ Some :bogus-kind
+      _ $ comp-alert :danger |Alert None
+      _ $ comp-tag :bogus-tag |Tag None
+      _ $ comp-badge |1 $ Some $ respo-ui.schema/BadgeOptions :kind $ Some :bogus-badge
+      _ $ comp-avatar |CY $ Some $ respo-ui.schema/AvatarOptions :size $ Some :huge
+      _ $ comp-drawer states |Body $ Some $ respo-ui.schema/DrawerOptions :open? (Some true) :placement $ Some :upwards
+      _ $ comp-popover states |Open |Body $ Some $ respo-ui.schema/PopoverOptions :open? (Some true) :placement $ Some :center
+      _ $ comp-dropdown states |Open ([]) $ Some $ respo-ui.schema/DropdownOptions :open? (Some true) :placement $ Some :diagonal
+      _ $ comp-toast-list
+        [] $ respo-ui.schema/ToastItem :id |1 :kind (Some :fatal) :message |Oops
+        Some $ respo-ui.schema/ToastListOptions :placement $ Some :middle
+      _ $ comp-tooltip |Save |Tip $ Some $ respo-ui.schema/TooltipOptions :placement $ Some :sideways
+      _ $ comp-skeleton $ Some $ respo-ui.schema/SkeletonOptions :kind $ Some :hexagon
+      _ $ format-time-mark |not-a-valid-date
+    , &unit`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-unknown-fallbacks", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> Unit) (:features :io :js-ffi :state)"]);
+  calls.push(
+    ["respo-ui.comp/replay-back-top-carrier"],
+    ["respo-ui.comp/replay-tabs-event"],
+    ["respo-ui.comp/replay-dialog-event"],
+    ["respo-ui.comp/replay-dialog-closed-count"],
+    ["respo-ui.comp/replay-dropdown-event"],
+    ["identity", "respo-ui.comp/replay-unknown-fallbacks"],
+    ["identity", "respo-ui.tokens/theme"],
+    ["identity", "respo-ui.tokens/dark-theme"],
+    ["identity", "respo-ui.tokens/system-dark-theme"],
+    ["identity", "respo-ui.css/preset"],
+  );
   const entry = "respo-ui.util/replay-all-attached";
   operations.push(["edit", "def", entry, "--input-format", "json-ast", "--code",
     JSON.stringify(["defn", "replay-all-attached", [], ...calls, "&unit"])]);
@@ -372,6 +442,206 @@ try {
       ? { top: "12px", bottom: "0px", height: "14px" }
       : { left: "13px", width: "15px" });
   }
+
+  // Verify native <dialog> Top Layer showModal() / close() lifecycle and :cancel handler.
+  const dialogEl = elements(field(components.replay_dialog_event(), "tree")).find(
+    element => tagName(field(element, "name")) === "dialog"
+  );
+  assert.ok(dialogEl, "comp-dialog must render a native <dialog> root element");
+  const mockDialogDom = {
+    open: false,
+    showCalls: 0,
+    closeCalls: 0,
+    show() { this.open = true; },
+    showModal() { this.open = true; this.showCalls += 1; },
+    close(val) { this.open = false; this.returnValue = val; this.closeCalls += 1; },
+  };
+  const openDialogEffect = components.effect_dialog_modal(true);
+  field(openDialogEffect, "method")(
+    field(openDialogEffect, "args"),
+    core._$n__PCT__$M_(EffectParams, core.newTag("action"), core.newTag("mount"), core.newTag("target"), mockDialogDom, core.newTag("at-place?"), false)
+  );
+  assert.equal(mockDialogDom.open, true, "effect_dialog_modal(true) must open <dialog> via showModal()");
+  assert.equal(mockDialogDom.showCalls, 1);
+  const closeDialogEffect = components.effect_dialog_modal(false);
+  field(closeDialogEffect, "method")(
+    field(closeDialogEffect, "args"),
+    core._$n__PCT__$M_(EffectParams, core.newTag("action"), core.newTag("update"), core.newTag("target"), mockDialogDom, core.newTag("at-place?"), false)
+  );
+  assert.equal(mockDialogDom.open, false, "effect_dialog_modal(false) must close <dialog> via close()");
+  assert.equal(mockDialogDom.closeCalls, 1);
+  field(openDialogEffect, "method")(
+    field(openDialogEffect, "args"),
+    core._$n__PCT__$M_(EffectParams, core.newTag("action"), core.newTag("mount"), core.newTag("target"), mockDialogDom, core.newTag("at-place?"), false)
+  );
+  field(openDialogEffect, "method")(
+    field(openDialogEffect, "args"),
+    core._$n__PCT__$M_(EffectParams, core.newTag("action"), core.newTag("unmount"), core.newTag("target"), mockDialogDom, core.newTag("at-place?"), false)
+  );
+  assert.equal(mockDialogDom.open, false, "unmounting an open <dialog> must close it");
+  const dialogCancel = field(dialogEl, "event").get(core.newTag("cancel"));
+  assert.equal(typeof dialogCancel, "function", "comp-dialog must attach a native :cancel handler");
+  let cancelPrevented = false;
+  const cancelEvent = core._$n__PCT__$M_(RespoEvent, ...RespoEvent.fields.flatMap((name) => {
+    const tag = typeof name === "string" ? core.newTag(name) : name;
+    const key = typeof name === "string" ? name : name.value;
+    if (key === "type") return [tag, core.newTag("cancel")];
+    if (key === "original-event") return [tag, { preventDefault() { cancelPrevented = true; } }];
+    if (key === "is-composing?") return [tag, false];
+    return [tag, null];
+  }));
+  const beforeCloseCount = components.replay_dialog_closed_count();
+  dialogCancel(cancelEvent, () => {});
+  assert.equal(cancelPrevented, true, "comp-dialog :cancel must prevent uncontrolled native close");
+  assert.equal(components.replay_dialog_closed_count(), beforeCloseCount + 1, "comp-dialog :cancel must invoke :on-close");
+
+  // Verify comp-tabs semantic <button role="tab"> and keyboard navigation (ArrowLeft/ArrowRight/Home/End + IME guard).
+  const tabButtons = elements(field(components.replay_tabs_event(), "tree")).filter(
+    element => tagName(field(element, "name")) === "button"
+  );
+  assert.equal(tabButtons.length, 3, "comp-tabs must render one <button role=tab> per TabRoute");
+  let focusedTabIndex = -1;
+  const mockTabDoms = [0, 1, 2].map((idx) => ({
+    matches: (sel) => sel === '[role="tab"]',
+    focus() { focusedTabIndex = idx; },
+    closest: (sel) => sel === '[role="tablist"]' ? mockTabListDom : null,
+  }));
+  const mockTabListDom = {
+    children: {
+      length: mockTabDoms.length,
+      item: (idx) => mockTabDoms[idx] ?? null,
+    },
+  };
+  const makeKeyEvent = (keyName, targetDom, isComposing = false) => {
+    let prevented = false;
+    const ev = core._$n__PCT__$M_(RespoEvent, ...RespoEvent.fields.flatMap((name) => {
+      const tag = typeof name === "string" ? core.newTag(name) : name;
+      const key = typeof name === "string" ? name : name.value;
+      if (key === "type") return [tag, core.newTag("keydown")];
+      if (key === "key") return [tag, keyName];
+      if (key === "is-composing?") return [tag, isComposing];
+      if (key === "original-event") return [tag, { target: targetDom, preventDefault() { prevented = true; } }];
+      return [tag, null];
+    }));
+    return { ev, wasPrevented: () => prevented };
+  };
+  {
+    const tab0Keydown = field(tabButtons[0], "event").get(core.newTag("keydown"));
+    const composing = makeKeyEvent("ArrowRight", mockTabDoms[0], true);
+    const composingDispatched = [];
+    tab0Keydown(composing.ev, (v) => composingDispatched.push(v));
+    assert.deepEqual(composingDispatched, [], "comp-tabs must ignore keydown during IME composition");
+    assert.equal(composing.wasPrevented(), false);
+
+    const right = makeKeyEvent("ArrowRight", mockTabDoms[0], false);
+    const rightDispatched = [];
+    tab0Keydown(right.ev, (v) => rightDispatched.push(v));
+    assert.deepEqual(rightDispatched, ["b"], "ArrowRight from tab 0 must activate tab 1");
+    assert.equal(focusedTabIndex, 1, "ArrowRight must focus tab button 1");
+    assert.equal(right.wasPrevented(), true);
+
+    const leftWrap = makeKeyEvent("ArrowLeft", mockTabDoms[0], false);
+    const leftDispatched = [];
+    tab0Keydown(leftWrap.ev, (v) => leftDispatched.push(v));
+    assert.deepEqual(leftDispatched, ["c"], "ArrowLeft from tab 0 must wrap to last tab");
+    assert.equal(focusedTabIndex, 2);
+
+    const endKey = makeKeyEvent("End", mockTabDoms[0], false);
+    const endDispatched = [];
+    tab0Keydown(endKey.ev, (v) => endDispatched.push(v));
+    assert.deepEqual(endDispatched, ["c"], "End key must jump to last tab");
+
+    const tab2Keydown = field(tabButtons[2], "event").get(core.newTag("keydown"));
+    const homeKey = makeKeyEvent("Home", mockTabDoms[2], false);
+    const homeDispatched = [];
+    tab2Keydown(homeKey.ev, (v) => homeDispatched.push(v));
+    assert.deepEqual(homeDispatched, ["a"], "Home key must jump to first tab");
+    assert.equal(focusedTabIndex, 0);
+  }
+
+  // Verify comp-dropdown keyboard navigation skips disabled menuitems and ignores IME composition.
+  {
+    const dropdownEls = elements(field(components.replay_dropdown_event(), "tree"));
+    const anchorEl = dropdownEls[0];
+    const dropdownKeydown = field(anchorEl, "event").get(core.newTag("keydown"));
+    assert.equal(typeof dropdownKeydown, "function", "open comp-dropdown must attach keydown navigation handler");
+    let focusedMenuKey = null;
+    const mockMenuItems = [
+      { key: "rename", disabled: false },
+      { key: "archive", disabled: true },
+      { key: "delete", disabled: false },
+    ].map((item) => ({
+      matches: (sel) => sel === '[role="menuitem"]:not([disabled])' ? !item.disabled : false,
+      contains: () => false,
+      focus() { focusedMenuKey = item.key; },
+      closest: (sel) => sel === '[data-name="dropdown-anchor"]' ? mockDropdownAnchor : null,
+    }));
+    const mockMenuDom = {
+      children: {
+        length: mockMenuItems.length,
+        item: (idx) => mockMenuItems[idx] ?? null,
+      },
+    };
+    const mockDropdownAnchor = {
+      closest: (sel) => sel === '[data-name="dropdown-anchor"]' ? mockDropdownAnchor : null,
+      querySelector: (sel) => sel === '[role="menu"]' ? mockMenuDom : null,
+    };
+    dropdownKeydown(makeKeyEvent("ArrowDown", mockDropdownAnchor, true).ev, () => {});
+    assert.equal(focusedMenuKey, null, "comp-dropdown must ignore keydown during IME composition");
+    dropdownKeydown(makeKeyEvent("ArrowDown", mockDropdownAnchor, false).ev, () => {});
+    assert.equal(focusedMenuKey, "rename", "ArrowDown from trigger must focus first enabled menuitem");
+    dropdownKeydown(makeKeyEvent("ArrowDown", mockMenuItems[0], false).ev, () => {});
+    assert.equal(focusedMenuKey, "delete", "ArrowDown must skip disabled Archive menuitem and focus Delete");
+    dropdownKeydown(makeKeyEvent("ArrowUp", mockMenuItems[2], false).ev, () => {});
+    assert.equal(focusedMenuKey, "rename", "ArrowUp from Delete must skip disabled Archive and focus Rename");
+  }
+
+  // Verify unknown variant/placement/date fallbacks emit console.warn diagnostics instead of failing silently.
+  {
+    const warnings = [];
+    const origWarn = console.warn;
+    console.warn = (...args) => { warnings.push(args.join(" ")); };
+    try {
+      components.replay_unknown_fallbacks();
+    } finally {
+      console.warn = origWarn;
+    }
+    for (const expected of [
+      "comp-button received unknown :kind :bogus-kind",
+      "comp-alert received unknown :kind :danger",
+      "comp-tag received unknown :kind :bogus-tag",
+      "comp-badge received unknown :kind :bogus-badge",
+      "comp-avatar received unknown :size :huge",
+      "comp-drawer received unknown :placement :upwards",
+      "comp-popover received unknown :placement :center",
+      "comp-dropdown received unknown :placement :diagonal",
+      "comp-toast-list received unknown :placement :middle",
+      "comp-toast-list item received unknown :kind :fatal",
+      "comp-tooltip received unknown :placement :sideways",
+      "comp-skeleton received unknown :kind :hexagon",
+      "comp-time received invalid time string",
+    ]) {
+      assert.ok(
+        warnings.some((w) => w.includes("[respo-ui]") && w.includes(expected)),
+        `Expected console.warn containing "${expected}", got:\n${warnings.join("\n")}`
+      );
+    }
+  }
+
+  // Verify modern CSS tokens (color-scheme, system_dark_theme, scrollbar-width: thin, prefers-reduced-motion).
+  {
+    const tokensMod = await import(pathToFileURL(path.join(output, "respo-ui.tokens.mjs")).href);
+    const respoCssMod = await import(pathToFileURL(path.join(output, "respo.css.mjs")).href);
+    assert.equal(typeof tokensMod.system_dark_theme, "string");
+    assert.ok(tokensMod.system_dark_theme.includes("system-dark-theme"));
+    const allCss = core.listToArray(core.deref(respoCssMod._$starstyle_list_in_nodejs)).join("\n");
+    assert.ok(allCss.includes("color-scheme:light;"), "theme :root must declare color-scheme: light");
+    assert.ok(allCss.includes("color-scheme:dark;"), "dark-theme/system-dark-theme must declare color-scheme: dark");
+    assert.ok(allCss.includes("@media (prefers-color-scheme: dark)"), "system-dark-theme must emit @media (prefers-color-scheme: dark)");
+    assert.ok(allCss.includes("scrollbar-width:thin;"), "preset must emit standard scrollbar-width: thin");
+    assert.ok(allCss.includes("@media (prefers-reduced-motion: reduce)"), "styles must emit @media (prefers-reduced-motion: reduce)");
+  }
+
   console.log(`Generated JS replay passed: ${listed.selected}/${listed.selected} attached ASTs, ${scenarios.length} skeleton scenarios, ${routes.length} showcase routes and checked/value host-event boundaries`);
 } finally {
   assert.deepEqual(readFileSync(path.join(root, "calcit.cirru")), original, "Canonical Snapshot changed during replay");

@@ -4,6 +4,15 @@ Respo UI for calcit-js
 
 在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
+### 0.19.0 / 原生 `<dialog>` 顶层模态、系统深色主题与无障碍增强
+
+配对 Calcit `>=0.80.8`、Respo `0.22.1`、Router `0.13.0` 和 JS-FFI `0.2.59`：
+
+- **原生 `<dialog>` 顶层模态框（`comp-dialog`）**：改用原生 `<dialog>` 元素与 `js-ffi.browser/dialog-show-modal!` / `dialog-close!` 管理顶层（Top Layer）展示、焦点捕获与受控 `:cancel` / 背景遮罩关闭。
+- **语义化按钮与键盘无障碍**：`comp-tabs` 渲染 `role="tablist"` 与 `<button type="button" role="tab">`（支持 `ArrowLeft` / `ArrowRight` / `Home` / `End` 键盘导航并忽略 IME 组合输入）；`comp-copy`（切换至 `respo.hooks/write-clipboard-safe!`）与 `comp-close` 改为语义化 `<button>`；`comp-dropdown` 与 `comp-popover` 补齐触发器 `aria-haspopup` / `aria-expanded` 与菜单项上下方向键导航；`comp-switch`、`comp-progress`、`comp-input`（`InputOptions` 新增可选 `:invalid?`、`:read-only?`、`:name`、`:aria-label`、`:aria-describedby`）与 `comp-field`（支持 `:for` / `:html-for`）补齐 WAI-ARIA 状态属性。
+- **现代 CSS Token 与动效偏好**：`respo-ui.tokens/theme` 与 `dark-theme` 分别声明 `color-scheme: light` / `dark`，并导出 `system-dark-theme`（基于 `@media (prefers-color-scheme: dark)` 自动跟随系统深色模式）；`respo-ui.css/preset`、`comp-spinner`、`comp-skeleton` 补齐标准 `scrollbar-width: thin` 与 `@media (prefers-reduced-motion: reduce)`。
+- **可观测性诊断**：组件未知 `:kind` / `:size` / `:placement` 回退、`comp-time` 非法日期（且 `dayjs.extend(isToday)` 收敛为单次初始化）及 `respo-ui.util/tab-echo!` 弹窗拦截均通过 `respo.schema/warn-log!` 输出明确告警；`respo-ui.util` 新增导出拼写修正后的 `sanitize-html-text`（保留 `santinize-html-text` 兼容别名）。
+
 ### 0.17.0 / Respo 0.21.0 与 Scrollable 组件
 
 配对 Calcit `>=0.80.1`、Respo `0.21.0`、Router `0.12.42` 和 JS-FFI `0.2.55`。在 `respo-ui.comp` 中新增面向 `respo.hooks/Scrollable` 多态约束的可复用滚动组件 `comp-sticky-bar`（吸顶容器，滚动越过阈值后自动激活底边框与阴影）与 `comp-back-top`（滚动后显示无障碍返回顶部按钮并触发 `.scroll-to-top!`，顶部保持占位 `span`），演示站容器与组件检索改用 `respo.hooks/bind-states-op`、`use-state` 和 `use-scroll`。原有 `respo-ui.core`、`respo-ui.css`、`respo-ui.comp` 和 `respo-ui.schema` 导出保持兼容。

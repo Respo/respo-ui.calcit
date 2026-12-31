@@ -4,11 +4,15 @@
   :package |respo-ui
   :entries $ {} $ :default
     {} (:init-fn 'respo-ui.main/main!) (:reload-fn 'respo-ui.main/reload!) (:target :browser)
+      :feature-policy $ {} (:io :warn) (:state :warn)
       :modules $ []
       :type-slots $ {} $ :dispatch-op 'respo-ui.schema/Op
   :files $ {}
     'respo-ui.comp $ %{} 'FileEntry
       :defs $ {}
+        '*dayjs-initialized? $ %{} 'CodeEntry
+          :code $ quote $ def *dayjs-initialized? (ref false)
+          :schema $ quote $ Ref Bool
         'DayjsFactoryHost $ %{} 'CodeEntry
           :code $ quote $ deftrait DayjsFactoryHost
             .extend! $ Fn respo-ui.comp/DayjsFactoryHost JsObject $ -> Unit
@@ -19,8 +23,9 @@
           :code $ quote $ deftrait DayjsHost
             .format $ Fn respo-ui.comp/DayjsHost String $ -> String
             .is-today? $ Fn respo-ui.comp/DayjsHost $ -> Bool
+            .is-valid? $ Fn respo-ui.comp/DayjsHost $ -> Bool
           :ffi $ {} (:backend :js) (:kind :external-object)
-            :names $ {} (:format |format) (:is-today? |isToday)
+            :names $ {} (:format |format) (:is-today? |isToday) (:is-valid? |isValid)
           :schema $ quote Trait
         'TestScrollCarrier $ %{} 'CodeEntry
           :code $ quote $ defstruct TestScrollCarrier (:impls Scrollable) (:scrolled Bool) (:near-bottom Bool)
@@ -60,18 +65,37 @@
           :schema $ quote $ Fn
             Option $ Fn (-> Unit) (:features :io :state)
             -> $ Option respo.schema/EventHandler
+        'collect-matching-children $ %{} 'CodeEntry
+          :code $ quote $ defn collect-matching-children (parent selector)
+            let
+                children $ parent :children
+                total $ children :length
+              foldl (range total)
+                assert-type ([]) (List dom/DomElement)
+                fn (acc idx)
+                  match
+                    js-nullish->option $ .item children idx
+                    (:some child)
+                      if (.matches? child selector) (append acc child) acc
+                    (:none) acc
+          :schema $ quote $ Fn dom/DomElement String
+            -> $ List dom/DomElement
+            :features :js-ffi
         'comp-alert $ %{} 'CodeEntry
           :doc "|Render an accessible alert. Kinds are :info, :success, :warning, and :error; content may be text or a Respo node."
           :code $ quote $ defcomp comp-alert (kind content options)
-            div
-              {} (:role |alert)
-                :class-name $ respo-ui.schema/with-class-name
-                  str-spaced style-alert $ match kind (:success style-alert-success) (:warning style-alert-warning) (:error style-alert-error) (_ style-alert-info)
-                  respo-ui.schema/option-field options :class-name
-                :style $ respo-ui.schema/option-field options :style
-              render-content content
+            let
+                kind-class $ match kind (:info style-alert-info) (:success style-alert-success) (:warning style-alert-warning) (:error style-alert-error)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-alert received unknown :kind " kind "| (expected :info, :success, :warning, :error); falling back to :info"
+                    , style-alert-info
+              div
+                {} (:role |alert)
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-alert kind-class) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                render-content content
           :examples $ [] $ quote (comp-alert :success "|Changes saved")
-          :schema $ quote $ Fn Tag schema/Content (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn Tag schema/Content (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-attributes $ %{} 'CodeEntry
           :doc "|Render a responsive label/value grid from AttributesOptions :items. Each item may carry :label, :value (text or a Respo node), and :span; options also set the title, item size, and CSS overrides."
           :code $ quote $ defcomp comp-attributes (options)
@@ -119,7 +143,7 @@
             comp-attributes $ respo-ui.schema/AttributesOptions :title (Some |Project) :items $ []
               respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
               respo-ui.schema/AttributeItem :label (Some |Description) :value (Some "|A virtual DOM library in Calcit") :span $ Some 2
-          :schema $ quote $ Fn schema/AttributesOptions (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/AttributesOptions (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let
                 render $ fn (items)
@@ -144,23 +168,27 @@
         'comp-avatar $ %{} 'CodeEntry
           :doc "|Render initials or an image avatar. Options: :src, :alt, :title, :size (:small or :large), :class-name, and :style."
           :code $ quote $ defcomp comp-avatar (text options)
-            div
-              {}
-                :title $ respo-ui.schema/option-field options :title
-                :class-name $ respo-ui.schema/with-class-name
-                  str-spaced style-avatar $ match (respo-ui.schema/field-or options :size :medium) (:small style-avatar-small) (:large style-avatar-large) (_ |)
-                  respo-ui.schema/option-field options :class-name
-                :style $ respo-ui.schema/option-field options :style
-              if
-                .some? $ respo-ui.schema/option-field options :src
-                create-element :img $ {}
-                  :src $ respo-ui.schema/option-field options :src
-                  :alt $ respo-ui.schema/field-or options :alt $ str text
-                  :class-name style-avatar-image
-                <> text
+            let
+                raw-size $ respo-ui.schema/field-or options :size :medium
+                size-class $ match raw-size (:small style-avatar-small) (:medium |) (:default |) (:large style-avatar-large)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-avatar received unknown :size " raw-size "| (expected :small, :medium, :large); falling back to :medium"
+                    , |
+              div
+                {}
+                  :title $ respo-ui.schema/option-field options :title
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-avatar size-class) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                if
+                  .some? $ respo-ui.schema/option-field options :src
+                  create-element :img $ {}
+                    :src $ respo-ui.schema/option-field options :src
+                    :alt $ respo-ui.schema/field-or options :alt $ str text
+                    :class-name style-avatar-image
+                  <> text
           :examples $ [] $ quote
             comp-avatar |CY $ respo-ui.schema/opts respo-ui.schema/AvatarOptions :title "|Chen Yong" :size :large
-          :schema $ quote $ Fn String (Option schema/AvatarOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/AvatarOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-back-top $ %{} 'CodeEntry
           :doc "|Render an accessible Back to top button (aria-label=\"Back to top\", label ↑) when (.scrolled? scroll) is true, or a hidden placeholder span (data-name=\"back-top-hidden\") at the top. Clicking calls (.scroll-to-top! scroll); ButtonOptions customizes :kind, :disabled, :on-click, :class-name, and :style."
           :code $ quote $ defcomp comp-back-top (scroll options)
@@ -184,6 +212,7 @@
               , None
           :schema $ quote $ Fn S (Option schema/ButtonOptions) (-> respo.schema/Component) (:generics S)
             :where $ S Scrollable
+            :features :io :state
           :tests $ [] $ %{} 'TestEntry
             :name |polymorphic-element-scroll-hook-and-custom-scrollable
             :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
@@ -264,7 +293,11 @@
           :code $ quote $ defcomp comp-badge (content options)
             let
                 dot? $ respo-ui.schema/field-or options :dot? false
-                kind-class $ match (respo-ui.schema/field-or options :kind :neutral) (:info style-badge-info) (:success style-badge-success) (:warning style-badge-warning) (:error style-badge-error) (_ |)
+                raw-kind $ respo-ui.schema/field-or options :kind :neutral
+                kind-class $ match raw-kind (:neutral |) (:default |) (:info style-badge-info) (:success style-badge-success) (:warning style-badge-warning) (:error style-badge-error)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-badge received unknown :kind " raw-kind "| (expected :neutral, :default, :info, :success, :warning, :error); falling back to :neutral"
+                    , |
               create-list-element :span
                 .merge
                   {}
@@ -279,7 +312,7 @@
                   [] $ [] 0 $ <> content
           :examples $ [] $ quote
             comp-badge |12 $ respo-ui.schema/opts respo-ui.schema/BadgeOptions :kind :error
-          :schema $ quote $ Fn String (Option schema/BadgeOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/BadgeOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ []
             %{} 'TestEntry (:name |render-options)
               :code $ quote $ let
@@ -351,7 +384,7 @@
                 respo-ui.schema/BreadcrumbItem :label |Home :href $ Some |#/
                 respo-ui.schema/BreadcrumbItem :label |Components
               , None
-          :schema $ quote $ Fn (List schema/BreadcrumbItem) (Option schema/BreadcrumbOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (List schema/BreadcrumbItem) (Option schema/BreadcrumbOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ []
             %{} 'TestEntry (:name |render-links)
               :code $ quote $ let
@@ -376,19 +409,23 @@
         'comp-button $ %{} 'CodeEntry
           :doc "|Render a native button with Respo UI variants. Options: :kind (:primary, :danger, :danger-outline), :type, :disabled, :on-click, :class-name, :style."
           :code $ quote $ defcomp comp-button (content options)
-            button
-              {}
-                :type $ respo-ui.schema/field-or options :type |button
-                :disabled $ respo-ui.schema/field-or options :disabled false
-                :class-name $ respo-ui.schema/with-class-name
-                  str-spaced $ match (respo-ui.schema/field-or options :kind :default) (:primary css/button-primary) (:danger css/button-danger) (:danger-outline css/button-danger-outline) (_ css/button)
-                  respo-ui.schema/option-field options :class-name
-                :style $ respo-ui.schema/option-field options :style
-                :on-click $ respo-ui.schema/option-field options :on-click
-              render-content content
+            let
+                raw-kind $ respo-ui.schema/field-or options :kind :default
+                kind-class $ match raw-kind (:default css/button) (:neutral css/button) (:primary css/button-primary) (:danger css/button-danger) (:danger-outline css/button-danger-outline)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-button received unknown :kind " raw-kind "| (expected :default, :neutral, :primary, :danger, :danger-outline); falling back to :default"
+                    , css/button
+              button
+                {}
+                  :type $ respo-ui.schema/field-or options :type |button
+                  :disabled $ respo-ui.schema/field-or options :disabled false
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced kind-class) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                  :on-click $ respo-ui.schema/option-field options :on-click
+                render-content content
           :examples $ [] $ quote
             comp-button |Save $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :kind :primary
-          :schema $ quote $ Fn schema/Content (Option schema/ButtonOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/Content (Option schema/ButtonOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-card $ %{} 'CodeEntry
           :doc "|Render a composable card. Content may be text or a Respo node; options support :title, :footer, :class-name, and :style."
           :code $ quote $ defcomp comp-card (content options)
@@ -414,7 +451,7 @@
                   (:none) ([])
           :examples $ [] $ quote
             comp-card |Content $ respo-ui.schema/opts respo-ui.schema/CardOptions :title |Summary
-          :schema $ quote $ Fn schema/Content (Option schema/CardOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/Content (Option schema/CardOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ let
                 plain $ comp-card |Body None
@@ -445,7 +482,7 @@
                 :class-name $ respo-ui.schema/with-class-name (str-spaced style-catoptric) (respo-ui.schema/option-field options :class-name)
                 :style $ respo-ui.schema/option-field options :style
           :examples $ [] $ quote (comp-catoptric-text |Respo None)
-          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-checkbox $ %{} 'CodeEntry
           :doc "|Render a controlled native checkbox. Shares SwitchOptions with comp-switch: :label, :disabled, :on-change (receives the next Bool and d!), :class-name, and :style."
           :code $ quote $ defcomp comp-checkbox (checked options) (assert-type checked Bool)
@@ -488,7 +525,7 @@
             Option $ schema/SwitchOptions Op
             -> respo.schema/Component
             :generics Op
-            :features :js-ffi
+            :features :io :js-ffi :state
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
               assert= "|<label class=\"checkbox-label__respo-ui_css\" data-comp=\"comp-checkbox\"><input class=\"checkbox__respo-ui_css\" type=\"checkbox\" ></label>" $ respo.render.html/make-string $ comp-checkbox false None
@@ -510,16 +547,28 @@
                   {} $ :class-name style-copy-wrapper
                   comp-copy text
           :examples $ [] $ quote (comp-cirru-snippet "|defn f (x) x" None)
-          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :js-ffi :state)
         'comp-close $ %{} 'CodeEntry
           :doc "|Render a clickable close (✕) mark. ButtonOptions :on-click handles the click; :class-name and :style adjust presentation."
           :code $ quote $ defcomp comp-close (options)
-            span $ {} (:inner-text "|✕")
+            button $ {}
+              :type $ respo-ui.schema/field-or options :type |button
+              :aria-label |Close
+              :disabled $ respo-ui.schema/field-or options :disabled false
+              :inner-text "|✕"
               :style $ respo-ui.schema/option-field options :style
               :class-name $ respo-ui.schema/with-class-name (str-spaced style-close) (respo-ui.schema/option-field options :class-name)
               :on-click $ respo-ui.schema/option-field options :on-click
           :examples $ [] $ quote (comp-close None)
-          :schema $ quote $ Fn (Option schema/ButtonOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option schema/ButtonOptions) (-> respo.schema/Component) (:features :io :state)
+          :tests $ [] $ %{} 'TestEntry (:name |renders-semantic-close-button)
+            :code $ quote $ let
+                html $ respo.render.html/make-string $ comp-close None
+              assert= true $ .includes? html |<button
+              assert= true $ .includes? html "|type=\"button\""
+              assert= true $ .includes? html "|aria-label=\"Close\""
+              assert= true $ .includes? html "|✕"
+            :tags $ #{} :js-only
         'comp-collapse $ %{} 'CodeEntry
           :doc "|Render a native details/summary disclosure. Content may be text or a Respo node. Options: :open? (initial state), :name (details sharing a name open one at a time), :class-name, and :style."
           :code $ quote $ defcomp comp-collapse (title content options)
@@ -537,7 +586,7 @@
                 render-content content
           :examples $ [] $ quote
             comp-collapse "|What is Respo?" "|A virtual DOM library in Calcit." $ respo-ui.schema/opts respo-ui.schema/CollapseOptions :open? true
-          :schema $ quote $ Fn String schema/Content (Option schema/CollapseOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String schema/Content (Option schema/CollapseOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |render-disclosure)
             :code $ quote $ let
                 html $ respo.render.html/make-string $ comp-collapse |Title |Body
@@ -554,16 +603,23 @@
         'comp-copy $ %{} 'CodeEntry
           :doc "|Render a copy icon. Clicking copies code to the clipboard, unless a handler is passed, which then replaces the default copy."
           :code $ quote $ defcomp comp-copy (code f)
-            div
-              {}
+            button
+              {} (:type |button) (:aria-label "|Copy to clipboard") (:title "|Copy to clipboard")
                 :class-name $ str-spaced style-copy-outline style-copy-container
                 :on-click $ match f
                   (:some handler) handler
                   (:none) (copy-handler code)
-              div $ {} (:class-name style-copy-outline)
+              span $ {} (:aria-hidden true) (:class-name style-copy-outline)
                 :style $ {} (:top -5) (:right -2)
           :examples $ [] $ quote (comp-copy "|caps --ci" None)
-          :schema $ quote $ Fn String (Option respo.schema/EventHandler) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option respo.schema/EventHandler) (-> respo.schema/Component) (:features :io :state)
+          :tests $ [] $ %{} 'TestEntry (:name |renders-semantic-button-with-aria-label)
+            :code $ quote $ let
+                html $ respo.render.html/make-string $ comp-copy "|println |hi" None
+              assert= true $ .includes? html |<button
+              assert= true $ .includes? html "|type=\"button\""
+              assert= true $ .includes? html "|aria-label=\"Copy to clipboard\""
+            :tags $ #{} :js-only
         'comp-dialog $ %{} 'CodeEntry
           :doc "|Render an accessible modal dialog with backdrop overlay (z-modal), Escape key dismissal via respo.hooks/use-escape-key, and optional :title, :footer, :width, :close-on-backdrop?, :class-name, :style, and :on-close."
           :code $ quote $ defcomp comp-dialog (states content options)
@@ -575,63 +631,66 @@
                   fn-type $ Fn (-> Unit) (:features :io :state)
                   , &unit
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :dialog-escape) open? on-close-fn
-              if (not open?)
-                span
-                  {} (:data-name |dialog-closed) (:aria-hidden |true)
-                    :style $ {} $ :display :none
-                  .ui esc-hook
-                let
-                    title-opt $ schema/option-field options :title
-                    footer-opt $ schema/option-field options :footer
-                    width-val $ schema/field-or options :width |480px
-                    aria-label-opt $ match (schema/option-field options :aria-label)
-                      (:some lbl) (Some lbl)
-                      (:none) title-opt
-                    panel-style $ ui/merge-styles
-                      assert-type
-                        {} $ :width width-val
-                        Map Tag schema/InlineStyleValue
-                      schema/field-or options :style $ {}
-                    has-header? $ or (.some? title-opt) (.some? on-close-opt)
-                    header-nodes $ if has-header?
-                      [] $ [] 0 $ create-list-element :div
-                        {} $ :class-name style-dialog-header
-                        concat
-                          match title-opt
-                            (:some title-text)
-                              [] $ [] 0 $ div
-                                {} $ :class-name style-dialog-title
-                                <> title-text
-                            (:none) ([])
-                          match (close-click-handler on-close-opt)
-                            (:some handler)
-                              [] $ [] 1 $ button
-                                {} (:type |button) (:aria-label |Close) (:data-name |dialog-close) (:class-name style-dialog-close) (:on-click handler)
-                                <> "|×"
-                            (:none) ([])
-                      []
-                    footer-nodes $ match footer-opt
-                      (:some footer)
-                        [] $ [] 2 $ div
-                          {} $ :class-name style-dialog-footer
-                          , footer
-                      (:none) ([])
-                  div
-                    {} (:data-name |dialog-root) (:class-name style-dialog-root)
-                    div $ {} (:role |presentation) (:data-name |dialog-backdrop) (:class-name style-dialog-backdrop)
-                      :on-click $ if close-on-backdrop? (close-click-handler on-close-opt) None
-                    create-list-element :div
-                      {} (:role |dialog) (:data-name |dialog-panel)
+                cancel-handler $ fn (e _d!) (fn-type respo.schema/EventHandler) (prevent-event-default! e) (on-close-fn)
+              [] (effect-dialog-modal open?)
+                if (not open?)
+                  create-list-element :dialog
+                    {} (:data-name |dialog-closed) (:aria-hidden |true)
+                      :style $ {} $ :display :none
+                    [] $ [] 0 $ .ui esc-hook
+                  let
+                      title-opt $ schema/option-field options :title
+                      footer-opt $ schema/option-field options :footer
+                      width-val $ schema/field-or options :width |480px
+                      aria-label-opt $ match (schema/option-field options :aria-label)
+                        (:some lbl) (Some lbl)
+                        (:none) title-opt
+                      panel-style $ ui/merge-styles
+                        assert-type
+                          {} $ :width width-val
+                          Map Tag schema/InlineStyleValue
+                        schema/field-or options :style $ {}
+                      has-header? $ or (.some? title-opt) (.some? on-close-opt)
+                      header-nodes $ if has-header?
+                        [] $ [] 0 $ create-list-element :div
+                          {} $ :class-name style-dialog-header
+                          concat
+                            match title-opt
+                              (:some title-text)
+                                [] $ [] 0 $ div
+                                  {} $ :class-name style-dialog-title
+                                  <> title-text
+                              (:none) ([])
+                            match (close-click-handler on-close-opt)
+                              (:some handler)
+                                [] $ [] 1 $ button
+                                  {} (:type |button) (:aria-label |Close) (:data-name |dialog-close) (:class-name style-dialog-close) (:on-click handler)
+                                  <> "|×"
+                              (:none) ([])
+                        []
+                      footer-nodes $ match footer-opt
+                        (:some footer)
+                          [] $ [] 2 $ div
+                            {} $ :class-name style-dialog-footer
+                            , footer
+                        (:none) ([])
+                    create-list-element :dialog
+                      {} (:role |dialog) (:data-name |dialog-root) (:class-name style-dialog-root) (:on-cancel cancel-handler)
                         :attrs $ {} $ :aria-modal |true
                         :aria-label aria-label-opt
-                        :class-name $ schema/with-class-name (str-spaced style-dialog-panel) (schema/option-field options :class-name)
-                        :style panel-style
-                      concat header-nodes
-                        [] $ [] 1 $ div
-                          {} $ :class-name style-dialog-body
-                          render-content content
-                        , footer-nodes
-                    .ui esc-hook
+                      []
+                        [] 0 $ div $ {} (:role |presentation) (:data-name |dialog-backdrop) (:class-name style-dialog-backdrop)
+                          :on-click $ if close-on-backdrop? (close-click-handler on-close-opt) None
+                        [] 1 $ create-list-element :div
+                          {} (:data-name |dialog-panel)
+                            :class-name $ schema/with-class-name (str-spaced style-dialog-panel) (schema/option-field options :class-name)
+                            :style panel-style
+                          concat header-nodes
+                            [] $ [] 1 $ div
+                              {} $ :class-name style-dialog-body
+                              render-content content
+                            , footer-nodes
+                        [] 2 $ .ui esc-hook
           :examples $ [] $ quote
             fn ()
               fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
@@ -651,8 +710,10 @@
                   Some $ schema/DialogOptions :open? (Some true) :title (Some |Confirm) :width (Some |520px) :footer
                     Some $ div ({}) (<> |Actions)
                     , :class-name (Some |custom-dialog) :on-close $ Some on-close
+              assert= true $ .includes? closed-html |<dialog
               assert= true $ .includes? closed-html "|data-name=\"dialog-closed\""
               assert= false $ .includes? closed-html "|role=\"dialog\""
+              assert= true $ .includes? open-html |<dialog
               assert= true $ .includes? open-html "|role=\"dialog\""
               assert= true $ .includes? open-html "|aria-modal=\"true\""
               assert= true $ .includes? open-html |Confirm
@@ -673,13 +734,17 @@
               :style $ respo-ui.schema/option-field options :style
           :examples $ [] $ quote
             comp-divider $ respo-ui.schema/opts respo-ui.schema/DividerOptions :vertical? true
-          :schema $ quote $ Fn (Option schema/DividerOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option schema/DividerOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-drawer $ %{} 'CodeEntry
           :doc "|Render a slide-over drawer or bottom sheet (:left, :right, or :bottom) with backdrop overlay, Escape key dismissal via respo.hooks/use-escape-key, and :title, :footer, :size, :close-on-backdrop?, :class-name, :style, and :on-close."
           :code $ quote $ defcomp comp-drawer (states content options)
             let
                 open? $ schema/field-or options :open? false
-                placement $ schema/field-or options :placement :right
+                raw-placement $ schema/field-or options :placement :right
+                placement $ match raw-placement (:left :left) (:right :right) (:bottom :bottom)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-drawer received unknown :placement " raw-placement "| (expected :left, :right, :bottom); falling back to :right"
+                    , :right
                 close-on-backdrop? $ schema/field-or options :close-on-backdrop? true
                 on-close-opt $ schema/option-field options :on-close
                 on-close-fn $ .unwrap-or on-close-opt $ fn ()
@@ -776,7 +841,11 @@
           :code $ quote $ defcomp comp-dropdown (states trigger items options)
             let
                 open? $ schema/field-or options :open? false
-                placement $ schema/field-or options :placement :bottom-start
+                raw-placement $ schema/field-or options :placement :bottom-start
+                placement $ match raw-placement (:bottom-start :bottom-start) (:bottom-end :bottom-end) (:top-start :top-start) (:top-end :top-end)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-dropdown received unknown :placement " raw-placement "| (expected :bottom-start, :bottom-end, :top-start, :top-end); falling back to :bottom-start"
+                    , :bottom-start
                 on-close-opt $ schema/option-field options :on-close
                 on-close-fn $ .unwrap-or on-close-opt $ fn ()
                   fn-type $ Fn (-> Unit) (:features :io :state)
@@ -785,9 +854,10 @@
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :dropdown-escape) open? on-close-fn
                 placement-class $ match placement (:bottom-end style-popover-bottom-end) (:top-start style-popover-top-start) (:top-end style-popover-top-end) (_ style-popover-bottom-start)
                 placement-str $ match placement (:bottom-end |bottom-end) (:top-start |top-start) (:top-end |top-end) (_ |bottom-start)
-                anchor-props $ .attach-behavior
+                base-anchor-props $ .attach-behavior
                   respo.schema/DomProps :data-name (Some |dropdown-anchor) :class-name $ Some style-popover-anchor
                   , click-hook
+                anchor-props $ if open? (.chain-on base-anchor-props :keydown handle-dropdown-keydown!) base-anchor-props
                 menu-nodes $ if open?
                   [] $ [] 1 $ create-list-element :div
                     {} (:role |menu) (:data-name |dropdown-menu)
@@ -815,7 +885,11 @@
                             <> $ :label item
                   []
               create-list-element :div anchor-props $ concat
-                [] $ [] 0 $ render-content trigger
+                [] $ [] 0 $ div
+                  {} (:data-name |dropdown-trigger)
+                    :attrs $ {} (:aria-haspopup |menu)
+                      :aria-expanded $ if open? |true |false
+                  render-content trigger
                 , menu-nodes
                   [] $ [] 2 $ .ui click-hook
                   [] $ [] 3 $ .ui esc-hook
@@ -837,8 +911,12 @@
                 open-html $ respo.render.html/make-string $ comp-dropdown states |Menu items
                   Some $ schema/DropdownOptions :open? (Some true) :placement $ Some :bottom-end
               assert= false $ .includes? closed-html "|role=\"menu\""
+              assert= true $ .includes? closed-html "|aria-haspopup=\"menu\""
+              assert= true $ .includes? closed-html "|aria-expanded=\"false\""
               assert= true $ .includes? open-html "|role=\"menu\""
               assert= true $ .includes? open-html "|role=\"menuitem\""
+              assert= true $ .includes? open-html "|aria-haspopup=\"menu\""
+              assert= true $ .includes? open-html "|aria-expanded=\"true\""
               assert= true $ .includes? open-html |Rename
               assert= true $ .includes? open-html |Archive
               assert= true $ .includes? open-html |Delete
@@ -872,7 +950,7 @@
                   (:none) ([])
           :examples $ [] $ quote
             comp-empty "|No results" $ respo-ui.schema/opts respo-ui.schema/EmptyOptions :description "|Try another search term."
-          :schema $ quote $ Fn String (Option schema/EmptyOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/EmptyOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
               assert= "|<div class=\"style-empty__respo-ui_comp\" data-comp=\"comp-empty\"><div class=\"style-empty-icon__respo-ui_comp\"><span>◇</span></div><div class=\"style-empty-title__respo-ui_comp\"><span>Empty</span></div></div>" $ respo.render.html/make-string $ comp-empty |Empty None
@@ -882,38 +960,41 @@
         'comp-field $ %{} 'CodeEntry
           :doc "|Wrap a form control with a label, optional description, and error message. Options: :for (id of the labelled control), :description, :error (rendered with role=alert), :required?, :class-name, and :style."
           :code $ quote $ defcomp comp-field (label control options)
-            create-list-element :div
-              {}
-                :class-name $ respo-ui.schema/with-class-name (str-spaced style-field) (respo-ui.schema/option-field options :class-name)
-                :style $ respo-ui.schema/option-field options :style
-              concat
-                [] $ [] 0 $ create-list-element :label
-                  {} (:class-name style-field-label)
-                    :for $ respo-ui.schema/option-field options :for
-                  concat
-                    [] $ [] 0 $ <> label
-                    if (respo-ui.schema/field-or options :required? false)
-                      [] $ [] 1 $ span
-                        {} (:class-name style-field-required) (:aria-hidden |true) (:inner-text |*)
-                      []
-                [] $ [] 1 control
-                if
-                  .some? $ respo-ui.schema/option-field options :description
-                  [] $ [] 2 $ div
-                    {} $ :class-name style-field-description
-                    <> $ respo-ui.schema/field-or options :description |
-                  []
-                if
-                  .some? $ respo-ui.schema/option-field options :error
-                  [] $ [] 3 $ div
-                    {} (:class-name style-field-error) (:role |alert)
-                    <> $ respo-ui.schema/field-or options :error |
-                  []
+            let
+                for-opt $ match (respo-ui.schema/option-field options :for)
+                  (:some id) (Some id)
+                  (:none) (respo-ui.schema/option-field options :html-for)
+              create-list-element :div
+                {}
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-field) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                concat
+                  [] $ [] 0 $ create-list-element :label
+                    {} (:class-name style-field-label) (:for for-opt)
+                    concat
+                      [] $ [] 0 $ <> label
+                      if (respo-ui.schema/field-or options :required? false)
+                        [] $ [] 1 $ span
+                          {} (:class-name style-field-required) (:aria-hidden |true) (:inner-text |*)
+                        []
+                  [] $ [] 1 control
+                  if
+                    .some? $ respo-ui.schema/option-field options :description
+                    [] $ [] 2 $ div
+                      {} $ :class-name style-field-description
+                      <> $ respo-ui.schema/field-or options :description |
+                    []
+                  if
+                    .some? $ respo-ui.schema/option-field options :error
+                    [] $ [] 3 $ div
+                      {} (:class-name style-field-error) (:role |alert)
+                      <> $ respo-ui.schema/field-or options :error |
+                    []
           :examples $ [] $ quote
             comp-field |Email
               comp-input | $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |you@example.com
               Some $ respo-ui.schema/FieldOptions :description (Some "|Used for notifications.") :required? $ Some true
-          :schema $ quote $ Fn String respo.schema/ChildPresent (Option schema/FieldOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String respo.schema/ChildPresent (Option schema/FieldOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ []
             %{} 'TestEntry (:name |render-options)
               :code $ quote $ let
@@ -939,21 +1020,42 @@
         'comp-input $ %{} 'CodeEntry
           :doc "|Render a controlled text input. Pass the current value and optional :type, :placeholder, :disabled, :on-input, :class-name, and :style."
           :code $ quote $ defcomp comp-input (value options)
-            input $ {}
-              :id $ respo-ui.schema/option-field options :id
-              :type $ respo-ui.schema/field-or options :type |text
-              :value value
-              :placeholder $ respo-ui.schema/option-field options :placeholder
-              :disabled $ respo-ui.schema/field-or options :disabled false
-              :class-name $ respo-ui.schema/with-class-name (str-spaced css/input) (respo-ui.schema/option-field options :class-name)
-              :style $ respo-ui.schema/option-field options :style
-              :on-input $ input-handler options
+            let
+                invalid? $ respo-ui.schema/field-or options :invalid? false
+              input $ {}
+                :id $ respo-ui.schema/option-field options :id
+                :type $ respo-ui.schema/field-or options :type |text
+                :name $ respo-ui.schema/option-field options :name
+                :value value
+                :placeholder $ respo-ui.schema/option-field options :placeholder
+                :disabled $ respo-ui.schema/field-or options :disabled false
+                :read-only $ respo-ui.schema/option-field options :read-only?
+                :aria-label $ respo-ui.schema/option-field options :aria-label
+                :aria-describedby $ respo-ui.schema/option-field options :aria-describedby
+                :attrs $ if invalid?
+                  {} $ :aria-invalid |true
+                  {}
+                :class-name $ respo-ui.schema/with-class-name (str-spaced css/input) (respo-ui.schema/option-field options :class-name)
+                :style $ respo-ui.schema/option-field options :style
+                :on-input $ input-handler options
           :examples $ [] $ quote
             comp-input |query $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |Search
           :schema $ quote $ Fn String
             Option $ schema/InputOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :io :state
+          :tests $ [] $ %{} 'TestEntry (:name |renders-aria-invalid-and-attributes)
+            :code $ quote $ let
+                valid-html $ respo.render.html/make-string $ comp-input |ada None
+                invalid-html $ respo.render.html/make-string $ comp-input |bad
+                  Some $ respo-ui.schema/InputOptions :id (Some |email-input) :name (Some |email) :invalid? (Some true) :read-only? (Some true) :aria-describedby $ Some |email-err
+              assert= false $ .includes? valid-html |aria-invalid
+              assert= true $ .includes? invalid-html "|aria-invalid=\"true\""
+              assert= true $ .includes? invalid-html "|aria-describedby=\"email-err\""
+              assert= true $ .includes? invalid-html "|name=\"email\""
+              assert= true $ .includes? invalid-html "|id=\"email-input\""
+            :tags $ #{} :js-only
         'comp-kbd $ %{} 'CodeEntry
           :doc "|Render a keyboard shortcut from key names, joined with +. Options: :class-name and :style."
           :code $ quote $ defcomp comp-kbd (key-names options)
@@ -970,7 +1072,7 @@
                       create-element :kbd $ {} (:class-name style-kbd) (:inner-text key)
           :examples $ [] $ quote
             comp-kbd ([] |Ctrl |K) None
-          :schema $ quote $ Fn (List String) (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (List String) (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |render-keys)
             :code $ quote $ let
                 html $ respo.render.html/make-string $ comp-kbd ([] |Ctrl |Shift |P) None
@@ -1007,6 +1109,7 @@
             Option $ schema/PaginationOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :io :state
           :tests $ []
             %{} 'TestEntry (:name |render-and-current)
               :code $ quote $ let
@@ -1037,13 +1140,17 @@
               {} $ :class-name css-placeholder
               <> text
           :examples $ [] $ quote (comp-placeholder "|Nothing here yet")
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'comp-popover $ %{} 'CodeEntry
           :doc "|Render an anchored floating popover panel with outside-click dismissal (respo.hooks/use-click-outside) and Escape key dismissal (respo.hooks/use-escape-key). Supports :open?, :placement (:bottom-start, :bottom-end, :top-start, :top-end), :aria-label, :class-name, :style, and :on-close."
           :code $ quote $ defcomp comp-popover (states trigger content options)
             let
                 open? $ schema/field-or options :open? false
-                placement $ schema/field-or options :placement :bottom-start
+                raw-placement $ schema/field-or options :placement :bottom-start
+                placement $ match raw-placement (:bottom-start :bottom-start) (:bottom-end :bottom-end) (:top-start :top-start) (:top-end :top-end)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-popover received unknown :placement " raw-placement "| (expected :bottom-start, :bottom-end, :top-start, :top-end); falling back to :bottom-start"
+                    , :bottom-start
                 on-close-opt $ schema/option-field options :on-close
                 on-close-fn $ .unwrap-or on-close-opt $ fn ()
                   fn-type $ Fn (-> Unit) (:features :io :state)
@@ -1058,14 +1165,18 @@
                 panel-nodes $ if open?
                   [] $ [] 1 $ div
                     {} (:role |dialog) (:data-name |popover-panel)
-                      :attrs $ {} $ :data-placement placement-str
+                      :attrs $ {} (:data-placement placement-str) (:aria-modal |false)
                       :aria-label $ schema/option-field options :aria-label
                       :class-name $ schema/with-class-name (str-spaced style-popover-panel placement-class) (schema/option-field options :class-name)
                       :style $ schema/option-field options :style
                     render-content content
                   []
               create-list-element :div anchor-props $ concat
-                [] $ [] 0 $ render-content trigger
+                [] $ [] 0 $ div
+                  {} (:data-name |popover-trigger)
+                    :attrs $ {} (:aria-haspopup |dialog)
+                      :aria-expanded $ if open? |true |false
+                  render-content trigger
                 , panel-nodes
                   [] $ [] 2 $ .ui click-hook
                   [] $ [] 3 $ .ui esc-hook
@@ -1082,8 +1193,13 @@
                   schema/PopoverOptions :open? (Some true) :placement (Some :top-end) :aria-label (Some "|Quick filter") :class-name $ Some |custom-pop
                 open-html $ respo.render.html/make-string open-comp
               assert= false $ .includes? closed-html "|data-name=\"popover-panel\""
+              assert= true $ .includes? closed-html "|aria-haspopup=\"dialog\""
+              assert= true $ .includes? closed-html "|aria-expanded=\"false\""
               assert= true $ .includes? closed-html |Open
               assert= true $ .includes? open-html "|data-name=\"popover-panel\""
+              assert= true $ .includes? open-html "|role=\"dialog\""
+              assert= true $ .includes? open-html "|aria-haspopup=\"dialog\""
+              assert= true $ .includes? open-html "|aria-expanded=\"true\""
               assert= true $ .includes? open-html "|data-placement=\"top-end\""
               assert= true $ .includes? open-html "|aria-label=\"Quick filter\""
               assert= true $ .includes? open-html |Details
@@ -1094,17 +1210,32 @@
         'comp-progress $ %{} 'CodeEntry
           :doc "|Render an accessible progress bar. Value is clamped visually to 0..100; options support :class-name and :style."
           :code $ quote $ defcomp comp-progress (value options)
-            div
-              {} (:role |progressbar)
-                :class-name $ respo-ui.schema/with-class-name (str-spaced style-progress) (respo-ui.schema/option-field options :class-name)
-                :style $ respo-ui.schema/option-field options :style
-              div $ {} (:class-name style-progress-value)
-                :style $ {} $ :width
-                  str
-                    &min 100 $ &max 0 value
-                    , |%
+            let
+                clamped $ &min 100 $ &max 0 value
+              div
+                {} (:role |progressbar)
+                  :attrs $ {}
+                    :aria-valuenow $ str clamped
+                    :aria-valuemin |0
+                    :aria-valuemax |100
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-progress) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                div $ {} (:class-name style-progress-value)
+                  :style $ {} $ :width (str clamped |%)
           :examples $ [] $ quote (comp-progress 72)
-          :schema $ quote $ Fn Number (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn Number (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
+          :tests $ [] $ %{} 'TestEntry (:name |exposes-aria-progress-range)
+            :code $ quote $ let
+                mid-html $ respo.render.html/make-string $ comp-progress 42 None
+                low-html $ respo.render.html/make-string $ comp-progress -10 None
+                high-html $ respo.render.html/make-string $ comp-progress 150 None
+              assert= true $ .includes? mid-html "|role=\"progressbar\""
+              assert= true $ .includes? mid-html "|aria-valuenow=\"42\""
+              assert= true $ .includes? mid-html "|aria-valuemin=\"0\""
+              assert= true $ .includes? mid-html "|aria-valuemax=\"100\""
+              assert= true $ .includes? low-html "|aria-valuenow=\"0\""
+              assert= true $ .includes? high-html "|aria-valuenow=\"100\""
+            :tags $ #{} :unit
         'comp-radio-group $ %{} 'CodeEntry
           :doc "|Render a controlled radio group from SelectOption items. Options: :name, :label (group aria-label), :vertical?, :disabled, :on-change (receives the picked value and d!), :class-name, and :style."
           :code $ quote $ defcomp comp-radio-group (value items options)
@@ -1145,6 +1276,7 @@
             Option $ schema/RadioGroupOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :io :state
           :tests $ []
             %{} 'TestEntry (:name |render-options)
               :code $ quote $ let
@@ -1218,31 +1350,33 @@
             Option $ schema/SelectOptions Op
             -> respo.schema/Component
             :generics Op
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-skeleton $ %{} 'CodeEntry
           :doc "|Render an animated loading placeholder. Unlabeled skeletons are decorative; pass :label to expose role=status. Options: :kind (:text or :circle), :width, :height, :class-name, and :style."
           :code $ quote $ defcomp comp-skeleton (options)
-            div $ {}
-              :role $ if
-                .some? $ respo-ui.schema/option-field options :label
-                , |status |
-              :aria-label $ respo-ui.schema/option-field options :label
-              :aria-hidden $ .none? $ respo-ui.schema/option-field options :label
-              :class-name $ respo-ui.schema/with-class-name
-                str-spaced style-skeleton $ if
-                  = :circle $ respo-ui.schema/field-or options :kind :text
-                  , style-skeleton-circle style-skeleton-text
-                respo-ui.schema/option-field options :class-name
-              :style $ ui/merge-styles
-                assert-type
-                  {}
-                    :width $ respo-ui.schema/option-field options :width
-                    :height $ respo-ui.schema/option-field options :height
-                  Map Tag schema/InlineStyleValue
-                respo-ui.schema/field-or options :style $ {}
+            let
+                raw-kind $ respo-ui.schema/field-or options :kind :text
+                kind-class $ match raw-kind (:text style-skeleton-text) (:circle style-skeleton-circle)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-skeleton received unknown :kind " raw-kind "| (expected :text, :circle); falling back to :text"
+                    , style-skeleton-text
+              div $ {}
+                :role $ if
+                  .some? $ respo-ui.schema/option-field options :label
+                  , |status |
+                :aria-label $ respo-ui.schema/option-field options :label
+                :aria-hidden $ .none? $ respo-ui.schema/option-field options :label
+                :class-name $ respo-ui.schema/with-class-name (str-spaced style-skeleton kind-class) (respo-ui.schema/option-field options :class-name)
+                :style $ ui/merge-styles
+                  assert-type
+                    {}
+                      :width $ respo-ui.schema/option-field options :width
+                      :height $ respo-ui.schema/option-field options :height
+                    Map Tag schema/InlineStyleValue
+                  respo-ui.schema/field-or options :style $ {}
           :examples $ [] $ quote
             comp-skeleton $ respo-ui.schema/opts respo-ui.schema/SkeletonOptions :label "|Loading title" :width |60%
-          :schema $ quote $ Fn (Option schema/SkeletonOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option schema/SkeletonOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-snippet $ %{} 'CodeEntry
           :doc "|Render plain preformatted code. Options: :class-name and :style."
           :code $ quote $ defcomp comp-snippet (code options)
@@ -1255,7 +1389,7 @@
                 {} $ :class-name style-copy-wrapper
                 comp-copy code
           :examples $ [] $ quote (comp-snippet "|yarn install" None)
-          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn String (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-spinner $ %{} 'CodeEntry
           :doc "|Render an accessible loading spinner. Options support :label, :class-name, and :style."
           :code $ quote $ defcomp comp-spinner (options)
@@ -1265,7 +1399,7 @@
               :style $ respo-ui.schema/option-field options :style
           :examples $ [] $ quote
             comp-spinner $ respo-ui.schema/opts respo-ui.schema/SpinnerOptions :label "|Loading results"
-          :schema $ quote $ Fn (Option schema/SpinnerOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option schema/SpinnerOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-steps $ %{} 'CodeEntry
           :doc "|Render a step indicator. current is the 0-based active step; earlier steps show as done. Items carry :title and optional :description. Options: :vertical?, :class-name, and :style."
           :code $ quote $ defcomp comp-steps (current items options)
@@ -1298,7 +1432,7 @@
             comp-steps 1
               [] (respo-ui.schema/StepItem :title |Account) (respo-ui.schema/StepItem :title |Profile) (respo-ui.schema/StepItem :title |Done)
               , None
-          :schema $ quote $ Fn Number (List schema/StepItem) (Option schema/StepsOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn Number (List schema/StepItem) (Option schema/StepsOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ []
             %{} 'TestEntry (:name |render-status)
               :code $ quote $ let
@@ -1341,6 +1475,7 @@
               , None
           :schema $ quote $ Fn schema/Content S (Option schema/PresentationOptions) (-> respo.schema/Component) (:generics S)
             :where $ S Scrollable
+            :features :io :state
           :tests $ [] $ %{} 'TestEntry
             :name |polymorphic-element-scroll-hook-and-custom-scrollable
             :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
@@ -1407,7 +1542,8 @@
                 :style $ respo-ui.schema/option-field options :style
               concat
                 [] $ [] 0 $ input
-                  {} (:type |checkbox) (:checked checked)
+                  {} (:type |checkbox) (:role |switch) (:checked checked)
+                    :attrs $ {} $ :aria-checked (if checked |true |false)
                     :disabled $ respo-ui.schema/field-or options :disabled false
                     :aria-label $ respo-ui.schema/option-field options :label
                     :class-name style-switch-input
@@ -1446,11 +1582,11 @@
             Option $ schema/SwitchOptions Op
             -> respo.schema/Component
             :generics Op
-            :features :js-ffi
+            :features :io :js-ffi :state
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ do
-              assert= "|<label class=\"style-switch-label__respo-ui_comp\" data-comp=\"comp-switch\"><input class=\"style-switch-input__respo-ui_comp\" type=\"checkbox\" ><span class=\"style-switch-track__respo-ui_comp\"></span></label>" $ respo.render.html/make-string $ comp-switch false None
-              assert= "|<label class=\"style-switch-label__respo-ui_comp style-control-disabled__respo-ui_comp\" data-comp=\"comp-switch\"><input aria-label=\"Label\" checked=\"true\" class=\"style-switch-input__respo-ui_comp\" disabled=\"true\" type=\"checkbox\" ><span class=\"style-switch-track__respo-ui_comp style-switch-track-checked__respo-ui_comp\"></span><span><span>Label</span></span></label>" $ respo.render.html/make-string $ comp-switch true
+              assert= "|<label class=\"style-switch-label__respo-ui_comp\" data-comp=\"comp-switch\"><input aria-checked=\"false\" class=\"style-switch-input__respo-ui_comp\" role=\"switch\" type=\"checkbox\" ><span class=\"style-switch-track__respo-ui_comp\"></span></label>" $ respo.render.html/make-string $ comp-switch false None
+              assert= "|<label class=\"style-switch-label__respo-ui_comp style-control-disabled__respo-ui_comp\" data-comp=\"comp-switch\"><input aria-checked=\"true\" aria-label=\"Label\" checked=\"true\" class=\"style-switch-input__respo-ui_comp\" disabled=\"true\" role=\"switch\" type=\"checkbox\" ><span class=\"style-switch-track__respo-ui_comp style-switch-track-checked__respo-ui_comp\"></span><span><span>Label</span></span></label>" $ respo.render.html/make-string $ comp-switch true
                 Some $ respo-ui.schema/SwitchOptions :label (Some |Label) :disabled $ Some true
             :tags $ #{} :js-only
         'comp-table $ %{} 'CodeEntry
@@ -1531,6 +1667,7 @@
             Option schema/TableOptions
             -> respo.schema/Component
             :generics Row
+            :features :io :state
           :tests $ [] $ %{} 'TestEntry (:name |renders-columns-rows-and-empty-state)
             :code $ quote $ let
                 cols $ []
@@ -1560,9 +1697,13 @@
             let
                 selected options.:selected
                 vertical? $ .unwrap-or options.:vertical? false
+                tab-count $ count tabs
               [] (effect-tab-highlight selected vertical?)
                 div
-                  {}
+                  {} (:role |tablist)
+                    :attrs $ if vertical?
+                      {} $ :aria-orientation |vertical
+                      {}
                     :class-name $ str-spaced style-tabs (if vertical? css/column css/row) (.unwrap-or options.:class-name |)
                     :style $ ui/merge-styles
                       assert-type
@@ -1573,17 +1714,19 @@
                       .unwrap-or options.:style $ {}
                   div $ {} $ :class-name
                     if vertical? (str-spaced style-tab-highlight style-tab-vertical-highlight) (str-spaced style-tab-highlight)
-                  , & $ -> tabs $ map
-                    fn (item)
-                      fn-type $ Fn (schema/TabRoute Value) (-> respo.schema/Element)
+                  , & $ -> tabs $ map-indexed
+                    fn (idx item)
+                      fn-type $ Fn Number (schema/TabRoute Value) (-> respo.schema/Element)
                       match item $
                         :tab value display
                         let
                             selected? $ match selected
                               (:some s) (&= s value)
                               (:none) false
-                          div
-                            {}
+                          button
+                            {} (:type |button) (:role |tab)
+                              :tab-index $ if selected? 0 -1
+                              :attrs $ {} $ :aria-selected (if selected? |true |false)
                               :class-name $ if selected?
                                 str-spaced css-tab (.unwrap-or options.:tab-class-name |) style-selected-tab
                                 str-spaced css-tab $ .unwrap-or options.:tab-class-name |
@@ -1592,13 +1735,43 @@
                                 if selected?
                                   .unwrap-or options.:selected-tab-style $ {}
                                   {}
-                              :on-click $ fn (e d!)
+                              :on-click $ fn (_e d!)
                                 fn-type $ Fn respo.schema/RespoEvent
                                   Fn Op $ -> Unit
                                   -> Unit
                                 on-route item $ fn (op)
                                   fn-type $ Fn Op $ -> Unit
                                   d! op
+                              :on-keydown $ fn (e d!)
+                                fn-type $ Fn respo.schema/RespoEvent
+                                  Fn Op $ -> Unit
+                                  -> Unit
+                                if
+                                  or (:is-composing? e) (<= tab-count 0)
+                                  , &unit $ let
+                                      key $ event-key-string e
+                                      next-idx $ if
+                                        >= (+ idx 1) tab-count
+                                        , 0 $ + idx 1
+                                      prev-idx $ if (<= idx 0) (- tab-count 1) (- idx 1)
+                                      next-idx-opt $ match key
+                                        |ArrowRight $ Some next-idx
+                                        |ArrowLeft $ Some prev-idx
+                                        |ArrowDown $ if vertical? (Some next-idx) None
+                                        |ArrowUp $ if vertical? (Some prev-idx) None
+                                        |Home $ Some 0
+                                        |End $ Some $ - tab-count 1
+                                        _ None
+                                    match next-idx-opt
+                                      (:some target-idx)
+                                        match (.get tabs target-idx)
+                                          (:some next-item)
+                                            do (focus-tab-at! e target-idx)
+                                              on-route next-item $ fn (op)
+                                                fn-type $ Fn Op $ -> Unit
+                                                d! op
+                                          (:none) &unit
+                                      (:none) &unit
                             <> display
           :examples $ [] $ quote
             comp-tabs
@@ -1616,6 +1789,7 @@
               -> Unit
             -> respo.schema/Component
             :generics Value Op
+            :features :io :state
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ let
                 callback $ fn (route d!)
@@ -1623,46 +1797,61 @@
                     Fn Tag $ -> Unit
                     -> Unit
                   , &unit
-              assert= "|<div class=\"style-tabs__respo-ui_comp row__respo-ui_css \" data-comp=\"comp-tabs\"><div class=\"style-tab-highlight__respo-ui_comp\"></div><div class=\"css-tab__respo-ui_comp \"><span>Alpha</span></div></div>" $ respo.render.html/make-string $ comp-tabs
-                assert-type (respo-ui.schema/TabsOptions) (schema/TabsOptions Tag)
-                [] $ respo-ui.schema/TabRoute :tab :a |Alpha
-                , callback
-              assert= "|<div class=\"style-tabs__respo-ui_comp column__respo-ui_css \" data-comp=\"comp-tabs\"><div class=\"style-tab-highlight__respo-ui_comp style-tab-vertical-highlight__respo-ui_comp\"></div><div class=\"css-tab__respo-ui_comp  style-selected-tab__respo-ui_comp\"><span>Alpha</span></div></div>" $ respo.render.html/make-string $ comp-tabs
-                assert-type
-                  respo-ui.schema/TabsOptions :vertical? (Some true) :selected $ Some :a
-                  schema/TabsOptions Tag
-                [] $ respo-ui.schema/TabRoute :tab :a |Alpha
-                , callback
+                horizontal $ respo.render.html/make-string $ comp-tabs
+                  assert-type (respo-ui.schema/TabsOptions) (schema/TabsOptions Tag)
+                  [] $ respo-ui.schema/TabRoute :tab :a |Alpha
+                  , callback
+                vertical $ respo.render.html/make-string $ comp-tabs
+                  assert-type
+                    respo-ui.schema/TabsOptions :vertical? (Some true) :selected $ Some :a
+                    schema/TabsOptions Tag
+                  [] $ respo-ui.schema/TabRoute :tab :a |Alpha
+                  , callback
+              assert= "|<div class=\"style-tabs__respo-ui_comp row__respo-ui_css \" data-comp=\"comp-tabs\" role=\"tablist\"><div class=\"style-tab-highlight__respo-ui_comp\"></div><button aria-selected=\"false\" class=\"css-tab__respo-ui_comp \" role=\"tab\" tabindex=\"-1\" type=\"button\"><span>Alpha</span></button></div>" horizontal
+              assert= "|<div aria-orientation=\"vertical\" class=\"style-tabs__respo-ui_comp column__respo-ui_css \" data-comp=\"comp-tabs\" role=\"tablist\"><div class=\"style-tab-highlight__respo-ui_comp style-tab-vertical-highlight__respo-ui_comp\"></div><button aria-selected=\"true\" class=\"css-tab__respo-ui_comp  style-selected-tab__respo-ui_comp\" role=\"tab\" tabindex=\"0\" type=\"button\"><span>Alpha</span></button></div>" vertical
             :tags $ #{} :js-only
         'comp-tag $ %{} 'CodeEntry
           :doc "|Render a small semantic tag. Kinds are :info, :success, :warning, and :error; any other tag uses the neutral style. ButtonOptions :on-click, :class-name, and :style apply."
           :code $ quote $ defcomp comp-tag (kind content options)
-            div
-              {}
-                :class-name $ respo-ui.schema/with-class-name
-                  str-spaced style-tag $ match kind (:info style-tag-info) (:success style-tag-success) (:warning style-tag-warning) (:error style-tag-error) (_ |)
-                  respo-ui.schema/option-field options :class-name
-                :style $ respo-ui.schema/option-field options :style
-                :on-click $ respo-ui.schema/option-field options :on-click
-              render-content content
+            let
+                kind-class $ match kind (:default |) (:neutral |) (:info style-tag-info) (:success style-tag-success) (:warning style-tag-warning) (:error style-tag-error)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-tag received unknown :kind " kind "| (expected :default, :neutral, :info, :success, :warning, :error); falling back to :default"
+                    , |
+              div
+                {}
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-tag kind-class) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                  :on-click $ respo-ui.schema/option-field options :on-click
+                render-content content
           :examples $ [] $ quote (comp-tag :success |Stable None)
-          :schema $ quote $ Fn Tag schema/Content (Option schema/ButtonOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn Tag schema/Content (Option schema/ButtonOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-textarea $ %{} 'CodeEntry
           :doc "|Render a controlled textarea. Pass the current value and optional :placeholder, :disabled, :on-input, :class-name, and :style."
           :code $ quote $ defcomp comp-textarea (value options)
-            textarea $ {} (:value value)
-              :id $ respo-ui.schema/option-field options :id
-              :placeholder $ respo-ui.schema/option-field options :placeholder
-              :disabled $ respo-ui.schema/field-or options :disabled false
-              :class-name $ respo-ui.schema/with-class-name (str-spaced css/textarea) (respo-ui.schema/option-field options :class-name)
-              :style $ respo-ui.schema/option-field options :style
-              :on-input $ input-handler options
+            let
+                invalid? $ respo-ui.schema/field-or options :invalid? false
+              textarea $ {} (:value value)
+                :id $ respo-ui.schema/option-field options :id
+                :name $ respo-ui.schema/option-field options :name
+                :placeholder $ respo-ui.schema/option-field options :placeholder
+                :disabled $ respo-ui.schema/field-or options :disabled false
+                :read-only $ respo-ui.schema/option-field options :read-only?
+                :aria-label $ respo-ui.schema/option-field options :aria-label
+                :aria-describedby $ respo-ui.schema/option-field options :aria-describedby
+                :attrs $ if invalid?
+                  {} $ :aria-invalid |true
+                  {}
+                :class-name $ respo-ui.schema/with-class-name (str-spaced css/textarea) (respo-ui.schema/option-field options :class-name)
+                :style $ respo-ui.schema/option-field options :style
+                :on-input $ input-handler options
           :examples $ [] $ quote
             comp-textarea |notes $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeholder |Notes
           :schema $ quote $ Fn String
             Option $ schema/InputOptions Op
             -> respo.schema/Component
             :generics Op
+            :features :io :state
         'comp-time $ %{} 'CodeEntry
           :doc "|Render a time string, parsed with dayjs. Today's times show only the clock time; other days show the date and weekday."
           :code $ quote $ defcomp comp-time (time)
@@ -1671,12 +1860,16 @@
               span $ {} (:class-name css/font-fancy) (:title time) (:inner-text mark)
                 :on-click $ fn (e d!) (js/console.log :time time) &unit
           :examples $ [] $ quote (comp-time |2026-10-20T08:00:00Z)
-          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :js-ffi :state)
         'comp-toast-list $ %{} 'CodeEntry
           :doc "|Render a non-blocking stack of toast notifications from schema/ToastItem values. Supports :placement (:top-right, :top-left, :bottom-right, :bottom-left, :top-center, :bottom-center), :aria-label, :class-name, :style, and :on-dismiss."
           :code $ quote $ defcomp comp-toast-list (items options)
             let
-                placement $ schema/field-or options :placement :top-right
+                raw-placement $ schema/field-or options :placement :top-right
+                placement $ match raw-placement (:top-right :top-right) (:top-left :top-left) (:bottom-right :bottom-right) (:bottom-left :bottom-left) (:top-center :top-center) (:bottom-center :bottom-center)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-toast-list received unknown :placement " raw-placement "| (expected :top-right, :top-left, :bottom-right, :bottom-left, :top-center, :bottom-center); falling back to :top-right"
+                    , :top-right
                 placement-class $ match placement (:top-left style-toast-top-left) (:bottom-right style-toast-bottom-right) (:bottom-left style-toast-bottom-left) (:top-center style-toast-top-center) (:bottom-center style-toast-bottom-center) (_ style-toast-top-right)
                 placement-str $ match placement (:top-left |top-left) (:bottom-right |bottom-right) (:bottom-left |bottom-left) (:top-center |top-center) (:bottom-center |bottom-center) (_ |top-right)
                 on-dismiss-opt $ schema/option-field options :on-dismiss
@@ -1689,7 +1882,11 @@
                   :style $ schema/option-field options :style
                 -> items $ map $ fn (item)
                   let
-                      kind $ .unwrap-or (:kind item) :info
+                      raw-kind $ .unwrap-or (:kind item) :info
+                      kind $ match raw-kind (:info :info) (:success :success) (:warning :warning) (:error :error)
+                        _ $ do
+                          warn-log! $ str "|[respo-ui] comp-toast-list item received unknown :kind " raw-kind "| (expected :info, :success, :warning, :error); falling back to :info"
+                          , :info
                       kind-class $ match kind (:success style-alert-success) (:warning style-alert-warning) (:error style-alert-error) (_ style-alert-info)
                       item-role $ if (= kind :error) |alert |status
                       item-id $ :id item
@@ -1721,7 +1918,7 @@
             comp-toast-list
               [] $ schema/ToastItem :id |t1 :kind (Some :success) :title (Some |Saved) :message "|Changes saved."
               Some $ schema/ToastListOptions :placement $ Some :bottom-right
-          :schema $ quote $ Fn (List schema/ToastItem) (Option schema/ToastListOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn (List schema/ToastItem) (Option schema/ToastListOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |renders-toasts-kinds-and-dismiss)
             :code $ quote $ let
                 *dismissed $ ref |
@@ -1748,17 +1945,21 @@
         'comp-tooltip $ %{} 'CodeEntry
           :doc "|Show a CSS-only tooltip when the content is hovered or focused. Options: :placement (:top by default, or :bottom), :class-name, and :style."
           :code $ quote $ defcomp comp-tooltip (content tip options)
-            span
-              {}
-                :class-name $ respo-ui.schema/with-class-name
-                  str-spaced style-tooltip $ match (respo-ui.schema/field-or options :placement :top) (:bottom style-tooltip-bottom) (_ |)
-                  respo-ui.schema/option-field options :class-name
-                :style $ respo-ui.schema/option-field options :style
-              render-content content
-              span $ {} (:role |tooltip) (:class-name style-tooltip-tip) (:inner-text tip)
+            let
+                raw-placement $ respo-ui.schema/field-or options :placement :top
+                placement-class $ match raw-placement (:top |) (:bottom style-tooltip-bottom)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-tooltip received unknown :placement " raw-placement "| (expected :top, :bottom); falling back to :top"
+                    , |
+              span
+                {}
+                  :class-name $ respo-ui.schema/with-class-name (str-spaced style-tooltip placement-class) (respo-ui.schema/option-field options :class-name)
+                  :style $ respo-ui.schema/option-field options :style
+                render-content content
+                span $ {} (:role |tooltip) (:class-name style-tooltip-tip) (:inner-text tip)
           :examples $ [] $ quote
             comp-tooltip |Save "|Saves the draft" $ respo-ui.schema/opts respo-ui.schema/TooltipOptions :placement :bottom
-          :schema $ quote $ Fn schema/Content String (Option schema/TooltipOptions) (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/Content String (Option schema/TooltipOptions) (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |render-tip)
             :code $ quote $ let
                 html $ respo.render.html/make-string $ comp-tooltip |Save |Hint
@@ -1864,10 +2065,8 @@
             :tags $ #{} :unit
         'copy-handler $ %{} 'CodeEntry
           :code $ quote $ defn copy-handler (code)
-            let
-                copy-fn $ js-cast copy! $ Fn String (-> Unit) (:features :js-ffi)
-              fn (e d!) (copy-fn code) &unit
-          :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :js-ffi)
+            fn (_e _d!) (fn-type respo.schema/EventHandler) (write-clipboard-safe! code)
+          :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
         'css-item-label $ %{} 'CodeEntry
           :code $ quote $ defstyle css-item-label
             {} $ |$0 $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:line-height tokens/leading-normal) (:color tokens/color-text-muted)
@@ -1887,8 +2086,9 @@
         'css-tab $ %{} 'CodeEntry
           :code $ quote $ defstyle css-tab
             {}
-              |$0 $ {} (:padding "|0 12px") (:border-radius tokens/radius-sm) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:line-height tokens/control-md) (:color tokens/color-text-secondary) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
+              |$0 $ {} (:appearance :none) (:border :none) (:background :transparent) (:text-align :left) (:padding "|0 12px") (:border-radius tokens/radius-sm) (:font-family tokens/font-sans) (:font-size tokens/text-md) (:line-height tokens/control-md) (:color tokens/color-text-secondary) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
               |$0:hover $ {} (:color tokens/color-text) (:background-color tokens/color-surface-subtle)
+              |$0:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
           :schema $ quote String
         'effect-dataset-text $ %{} 'CodeEntry
           :doc "|Respo does not support dataset from attribute, write with effect"
@@ -1897,6 +2097,35 @@
               or (= action :update) (= action :mount)
               browser/element-data-set! (respo-browser/host-element el) |text text
           :schema $ quote $ Fn String (-> respo.schema/Effect) (:features :js-ffi)
+        'effect-dialog-modal $ %{} 'CodeEntry
+          :code $ quote $ defeffect effect-dialog-modal (open?) (action el _at?)
+            let
+                root $ respo-browser/host-element el
+              cond
+                  = action :unmount
+                  do
+                    when (browser/dialog-open? root)
+                      let
+                          _ $ browser/dialog-close! root |
+                        , &unit
+                    , &unit
+                (or (= action :mount) (= action :update))
+                  if open?
+                    do
+                      when
+                        not $ browser/dialog-open? root
+                        let
+                            _ $ browser/dialog-show-modal! root
+                          , &unit
+                      , &unit
+                    do
+                      when (browser/dialog-open? root)
+                        let
+                            _ $ browser/dialog-close! root |
+                          , &unit
+                      , &unit
+                true &unit
+          :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
         'effect-tab-highlight $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-tab-highlight (selected vertical?) (action el at?)
             when
@@ -1921,18 +2150,138 @@
                         when (not vertical?) (browser/element-set-style! cursor |width |0px)
                   (:none) &unit
           :schema $ quote $ Fn Value Bool (-> respo.schema/Effect) (:generics Value) (:features :js-ffi)
-        'format-time-mark $ %{} 'CodeEntry
-          :code $ quote $ defn format-time-mark (time)
+        'ensure-dayjs-plugins! $ %{} 'CodeEntry
+          :code $ quote $ defn ensure-dayjs-plugins! ()
+            when
+              not $ deref *dayjs-initialized?
+              let
+                  factory $ js-cast dayjs 'DayjsFactoryHost
+                factory.extend! is-today
+                reset! *dayjs-initialized? true
+            , &unit
+          :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
+        'event-key-string $ %{} 'CodeEntry
+          :code $ quote $ defn event-key-string (e)
+            .unwrap-or
+              js-nullish->option $ :key e
+              , |
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:features :js-ffi)
+        'find-active-menuitem-index $ %{} 'CodeEntry
+          :code $ quote $ defn find-active-menuitem-index (items target)
             let
-                factory $ js-cast dayjs 'DayjsFactoryHost
+                total $ count items
+              foldl (range total)
+                assert-type None $ Option Number
+                fn (found idx)
+                  if (.some? found) found $ match (.get items idx)
+                    (:some el)
+                      if
+                        or (identical? el target) (.contains? el target)
+                        Some idx
+                        , None
+                    (:none) None
+          :schema $ quote $ Fn (List dom/DomElement) dom/DomElement
+            -> $ Option Number
+            :features :js-ffi
+        'focus-tab-at! $ %{} 'CodeEntry
+          :code $ quote $ defn focus-tab-at! (e next-idx)
+            when
+              not $ js-nullish? $ :original-event e
+              let
+                  orig $ :original-event e
+                orig .prevent-default!
+                match
+                  js-nullish->option $ orig :target
+                  (:some target)
+                    match
+                      js-nullish->option $ .closest target "|[role=\"tablist\"]"
+                      (:some tablist)
+                        let
+                            tab-els $ collect-matching-children tablist "|[role=\"tab\"]"
+                          match (.get tab-els next-idx)
+                            (:some btn) (.focus! btn)
+                            (:none) &unit
+                      (:none) &unit
+                  (:none) &unit
+            , &unit
+          :schema $ quote $ Fn respo.schema/RespoEvent Number (-> Unit) (:features :js-ffi)
+        'format-time-mark $ %{} 'CodeEntry
+          :code $ quote $ defn format-time-mark (time) (ensure-dayjs-plugins!)
+            let
                 dayjs-fn $ js-cast dayjs $ Fn String (-> JsObject) (:features :js-ffi)
-                plugin is-today
-                _ $ factory.extend! plugin
                 now $ js-cast (dayjs-fn time) 'DayjsHost
-              if (now.is-today?)
-                str "|Today " $ now.format |HH:mm
-                now.format "|MM-DD ddd"
-          :schema $ quote $ Fn String (-> String) (:features :js-ffi)
+              if
+                not $ now.is-valid?
+                do
+                  warn-log! $ str "|[respo-ui] comp-time received invalid time string: " $ to-lispy-string time
+                  , "|Invalid Date"
+                let
+                    formatted $ if (now.is-today?)
+                      str "|Today " $ now.format |HH:mm
+                      now.format "|MM-DD ddd"
+                  if (= formatted "|Invalid Date")
+                    do
+                      warn-log! $ str "|[respo-ui] comp-time formatted Invalid Date for input: " $ to-lispy-string time
+                      , formatted
+                    , formatted
+          :schema $ quote $ Fn String (-> String) (:features :io :js-ffi :state)
+          :tests $ [] $ %{} 'TestEntry (:name |formats-valid-and-flags-invalid-date)
+            :code $ quote $ do
+              assert= "|11-07 Tue" $ format-time-mark |2023-11-07T06:23:49.688Z
+              assert= true $ deref *dayjs-initialized?
+              assert= "|Invalid Date" $ format-time-mark |not-a-valid-timestamp
+            :tags $ #{} :js-only
+        'handle-dropdown-keydown! $ %{} 'CodeEntry
+          :code $ quote $ defn handle-dropdown-keydown! (e _d!)
+            when
+              and
+                not $ :is-composing? e
+                not $ js-nullish? $ :original-event e
+              let
+                  key $ .unwrap-or
+                    js-nullish->option $ :key e
+                    , |
+                  nav-key? $ or (= key |ArrowDown) (= key |ArrowUp) (= key |Home) (= key |End)
+                when nav-key? $ let
+                    orig $ :original-event e
+                  match
+                    js-nullish->option $ orig :target
+                    (:some target)
+                      match
+                        js-nullish->option $ .closest target "|[data-name=\"dropdown-anchor\"]"
+                        (:some anchor)
+                          match
+                            js-nullish->option $ .query-selector anchor "|[role=\"menu\"]"
+                            (:some menu)
+                              let
+                                  enabled-items $ collect-matching-children menu "|[role=\"menuitem\"]:not([disabled])"
+                                  total $ count enabled-items
+                                when (> total 0) (orig .prevent-default!)
+                                  let
+                                      curr-opt $ find-active-menuitem-index enabled-items target
+                                      next-idx $ match key (|Home 0)
+                                        |End $ - total 1
+                                        |ArrowDown $ match curr-opt
+                                          (:some idx)
+                                            if
+                                              >= (+ idx 1) total
+                                              , 0 $ + idx 1
+                                          (:none) 0
+                                        _ $ match curr-opt
+                                          (:some idx)
+                                            if (<= idx 0) (- total 1) (- idx 1)
+                                          (:none) (- total 1)
+                                    match (.get enabled-items next-idx)
+                                      (:some btn) (.focus! btn)
+                                      (:none) &unit
+                            (:none) &unit
+                        (:none) &unit
+                    (:none) &unit
+            , &unit
+          :schema $ quote $ Fn respo.schema/RespoEvent
+            Fn *dispatch-op (-> Unit) (:features :io :state)
+            -> Unit
+            :features :io :js-ffi :state
         'input-handler $ %{} 'CodeEntry
           :doc "|Optional event handler for comp-input and comp-textarea: :on-change gets the text value, otherwise the raw :on-input handler is used; none when neither is set."
           :code $ quote $ defn input-handler (options)
@@ -2016,6 +2365,13 @@
                 [] 1 0 8 9 10 11 12 0 20
                 pagination-pages 10 20 2
             :tags $ #{} :boundary
+        'prevent-event-default! $ %{} 'CodeEntry
+          :code $ quote $ defn prevent-event-default! (e)
+            when
+              not $ js-nullish? $ :original-event e
+              .prevent-default! $ :original-event e
+            , &unit
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> Unit) (:features :js-ffi)
         'render-content $ %{} 'CodeEntry
           :doc "|Render component content: scalars become a text node, Element and Component are returned as they are."
           :code $ quote $ defn render-content (content)
@@ -2239,10 +2595,11 @@
         'style-close $ %{} 'CodeEntry
           :code $ quote $ defstyle style-close
             {}
-              |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:font-size tokens/text-md) (:line-height |1) (:color tokens/color-text-muted) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
+              |& $ {} (:appearance :none) (:border :none) (:background :transparent) (:padding 0) (:font-family :inherit) (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:font-size tokens/text-md) (:line-height |1) (:color tokens/color-text-muted) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
               |&:hover $ {} (:color tokens/color-text) (:background-color tokens/color-surface-muted)
               |&:active $ {} (:color tokens/color-danger-text) (:background-color tokens/color-danger-soft)
               |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
+              |&:disabled $ {} (:opacity |0.5) (:cursor :not-allowed)
           :schema $ quote String
         'style-collapse $ %{} 'CodeEntry
           :code $ quote $ defstyle style-collapse
@@ -2268,13 +2625,14 @@
         'style-copy-container $ %{} 'CodeEntry
           :code $ quote $ defstyle style-copy-container
             {}
-              |& $ {} (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:cursor :pointer) (:transition tokens/transition-colors)
+              |& $ {} (:appearance :none) (:background :transparent) (:padding 0) (:font :inherit) (:display :inline-flex) (:align-items :center) (:justify-content :center) (:width tokens/control-sm) (:height tokens/control-sm) (:border-radius tokens/radius-sm) (:cursor :pointer) (:transition tokens/transition-colors)
               |&:hover $ {} $ :background-color tokens/color-surface-muted
+              |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
           :schema $ quote String
         'style-copy-outline $ %{} 'CodeEntry
           :code $ quote $ defstyle style-copy-outline
             {}
-              |& $ {} (:position :relative) (:width tokens/space-3) (:height tokens/space-3) (:border-radius |2px) (:cursor :pointer)
+              |& $ {} (:display :block) (:box-sizing :border-box) (:position :relative) (:width tokens/space-3) (:height tokens/space-3) (:border-radius |2px) (:cursor :pointer)
                 :border $ str "|1.5px solid " tokens/color-text-muted
                 :outline $ str "|1px solid " tokens/color-surface
               |&:active $ {} $ :border-color tokens/color-text
@@ -2315,7 +2673,9 @@
           :schema $ quote String
         'style-dialog-root $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dialog-root
-            {} $ |& $ {} (:position :fixed) (:inset |0) (:z-index tokens/z-modal) (:display :flex) (:align-items :center) (:justify-content :center) (:padding tokens/space-4)
+            {}
+              |& $ {} (:position :fixed) (:inset |0) (:width |100%) (:height |100%) (:max-width :none) (:max-height :none) (:margin 0) (:border :none) (:background :transparent) (:outline :none) (:z-index tokens/z-modal) (:display :flex) (:align-items :center) (:justify-content :center) (:padding tokens/space-4)
+              |&::backdrop $ {} $ :background :transparent
           :schema $ quote String
         'style-dialog-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dialog-title
@@ -2526,6 +2886,8 @@
               "|@keyframes respo-ui-skeleton" $ {}
                 |from $ {} $ :opacity 0.45
                 |to $ {} $ :opacity 1
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :animation :none
           :schema $ quote String
         'style-skeleton-circle $ %{} 'CodeEntry
           :code $ quote $ defstyle style-skeleton-circle
@@ -2542,6 +2904,8 @@
                 :border-color $ str tokens/color-primary "| " tokens/color-primary-border "| " tokens/color-primary-border "| " tokens/color-primary-border
               "|@keyframes respo-ui-spin" $ {} $ |to
                 {} $ :transform "|rotate(360deg)"
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :animation :none
           :schema $ quote String
         'style-step $ %{} 'CodeEntry
           :code $ quote $ defstyle style-step
@@ -2821,14 +3185,14 @@
           |cirru-color :refer $ generateHtml
           respo.css :refer $ defstyle
           respo-ui.css :as css
-          |copy-text-to-clipboard :default copy!
           |dayjs :default dayjs
-          respo.schema :refer $ *dispatch-op
+          respo.schema :refer $ *dispatch-op warn-log!
           respo-ui.schema :as schema
           |dayjs/plugin/isToday.js :default is-today
           js-ffi.browser :as browser
           respo.ffi.browser :as respo-browser
-          respo.hooks :refer $ Scrollable
+          respo.hooks :refer $ Scrollable write-clipboard-safe!
+          respo.dom :as dom
     'respo-ui.comp.component-docs $ %{} 'FileEntry
       :defs $ {}
         'ArgDoc $ %{} 'CodeEntry (:doc "|One positional argument of a component.")
@@ -2965,8 +3329,13 @@
               StructDoc :name |InputOptions :note "|Options for comp-input and comp-textarea." :fields $ []
                 FieldDoc :name |:id :type |String :optional? true :note "|Element id, for comp-field :for."
                 FieldDoc :name |:type :type |String :optional? true :note "|Native input type, such as |password."
+                FieldDoc :name |:name :type |String :optional? true :note "|Form field name attribute."
                 FieldDoc :name |:placeholder :type |String :optional? true :note "|Hint shown while empty."
                 FieldDoc :name |:disabled :type |Bool :optional? true :note "|Disables the input."
+                FieldDoc :name |:read-only? :type |Bool :optional? true :note "|Marks the input read-only without disabling focus."
+                FieldDoc :name |:invalid? :type |Bool :optional? true :note "|Exposes aria-invalid=\"true\" when validation fails."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label when no visible label is paired."
+                FieldDoc :name |:aria-describedby :type |String :optional? true :note "|Id(s) of hint or error elements describing the control."
                 FieldDoc :name |:on-input :type |EventHandler :optional? true :note "|Raw input event handler (e d!)."
                 FieldDoc :name |:on-change :type "|Fn (String, d!)" :optional? true :note "|Receives the next value and d!."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
@@ -2997,6 +3366,7 @@
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
               StructDoc :name |FieldOptions :note "|Options for comp-field." :fields $ []
                 FieldDoc :name |:for :type |String :optional? true :note "|Id of the labelled control."
+                FieldDoc :name |:html-for :type |String :optional? true :note "|Alias for :for (id of the labelled control)."
                 FieldDoc :name |:description :type |String :optional? true :note "|Help text under the label."
                 FieldDoc :name |:error :type |String :optional? true :note "|Error text, rendered with role=alert."
                 FieldDoc :name |:required? :type |Bool :optional? true :note "|Shows the required marker."
@@ -3235,7 +3605,7 @@
               list-> ({})
                 map doc.:structs $ fn (name)
                   [] name $ render-struct-table name
-          :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> respo.schema/Element)
+          :schema $ quote $ Fn respo-ui.comp.component-docs/ComponentDoc (-> respo.schema/Element) (:features :io :state)
         'render-pager $ %{} 'CodeEntry (:doc "|Links to the previous and next component.")
           :code $ quote $ defn render-pager (id)
             div
@@ -3650,7 +4020,7 @@
                 comp-back-top demo-scrolled-state None
                 comp-back-top demo-scrolled-state $ respo-ui.schema/opts ButtonOptions :kind :primary
               _ $ <> |
-          :schema $ quote $ Fn String (-> respo.schema/Element)
+          :schema $ quote $ Fn String (-> respo.schema/Element) (:features :io :state)
         'current-iso-string $ %{} 'CodeEntry
           :code $ quote $ defn current-iso-string ()
             :iso $ shared/date-now-snapshot
@@ -3998,7 +4368,7 @@
                           Some :edn
                         , &unit
                   comp-cirru-snippet "|respo-ui.util/tab-echo! data :edn" None
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'css-content $ %{} 'CodeEntry
           :code $ quote $ defstyle css-content
             {}
@@ -4104,7 +4474,7 @@
                 {} $ :class-name style-usage
                 comp-cirru-snippet "|ns app.comp.panel\n  :require\n    respo-ui.tokens :as tokens\n    respo.css :refer $ defstyle\n\ndefstyle style-panel $ {}\n  |& $ {} (:padding tokens/space-4) (:border-radius tokens/radius-lg)\n    :background-color tokens/color-surface\n    :border $ str \"|1px solid \" tokens/color-border" None
                 comp-snippet "|:root {\n  --rui-blue-500: hsl(262 70% 56%);\n  --rui-blue-600: hsl(262 64% 48%);\n  --rui-radius-md: 4px;\n}" None
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'palette-families $ %{} 'CodeEntry
           :code $ quote $ def palette-families ([] |gray |blue |green |amber |red)
           :schema $ quote $ List String
@@ -4512,7 +4882,7 @@
           :code $ quote $ defcomp comp-doc-block (text)
             div $ {} (:inner-text text)
               :style $ {} (:white-space :pre-wrap) (:line-height |1.6) (:color |#555)
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp.docs $ :require
           respo.core :refer $ defcomp div
@@ -4544,7 +4914,7 @@
               render-font-demo css/font-code ui/font-code 100
               render-font-demo css/font-code ui/font-code 300
               render-font-demo css/font-code ui/font-code 400
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'css-demo $ %{} 'CodeEntry
           :code $ quote $ defstyle css-demo
             {} $ |& $ {} (:font-size 16) (:font-weight |bold) (:line-height |32px)
@@ -4710,7 +5080,7 @@
                     respo-ui.schema/AttributeItem :label (Some |Name) :value (Some |Respo) :span None
                     respo-ui.schema/AttributeItem :label (Some |Language) :value (Some |Calcit) :span None
                 Some $ CardOptions :title $ Some "|Data display"
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'render-cat-card $ %{} 'CodeEntry
           :code $ quote $ defn render-cat-card (group)
             div
@@ -4996,7 +5366,7 @@
                     div
                       {} $ :class-name style-class-chip
                       <> "|Learn more"
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'render-box $ %{} 'CodeEntry
           :code $ quote $ defn render-box (label)
             div
@@ -5012,7 +5382,7 @@
                 <> title
               comp-doc-block description
               , demo
-          :schema $ quote $ Fn String String respo.schema/Element (-> respo.schema/Element)
+          :schema $ quote $ Fn String String respo.schema/Element (-> respo.schema/Element) (:features :io :state)
         'style-class-chip $ %{} 'CodeEntry
           :code $ quote $ defstyle style-class-chip
             {} $ |& $ {} (:padding "|4px 8px") (:border-radius |999px)
@@ -5404,7 +5774,7 @@
               span $ {} (:inner-text |css/tag) (:class-name css/tag)
               span $ {} (:inner-text |css/tag-stroke) (:class-name css/tag-stroke)
               span $ {} (:inner-text |css/tag-outline) (:class-name css/tag-outline)
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
         'comp-widgets-page $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-widgets-page ()
             div ({})
@@ -5466,7 +5836,7 @@
                 comp-checkbox false $ respo-ui.schema/opts respo-ui.schema/SwitchOptions :label "|Option C (disabled)" :disabled true
               space-x 0
               comp-tags-styles
-          :schema $ quote $ Fn (-> respo.schema/Component)
+          :schema $ quote $ Fn (-> respo.schema/Component) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp.widgets-page $ :require
           respo.core :refer $ defcomp div input textarea button span select option a <> >>
@@ -5486,7 +5856,7 @@
             {} (:title "|Respo UI") (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-ui)
           :schema $ quote $ Map Tag String
         'version $ %{} 'CodeEntry
-          :code $ quote $ def version |0.17.0
+          :code $ quote $ def version |0.19.0
           :schema $ quote String
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.config
@@ -5820,11 +6190,15 @@
             {}
               |body $ {} (:margin 0) (:overscroll-behavior-x :none) (:overscroll-behavior-y :none)
               "|body *" $ {} $ :box-sizing :border-box
+              |* $ {} (:scrollbar-width :thin)
+                :scrollbar-color $ str tokens/color-border-strong "| " tokens/color-surface
               |::-webkit-scrollbar $ {} (:width tokens/space-1) (:height tokens/space-1)
               |::-webkit-scrollbar-track $ {} $ :background-color tokens/color-surface
               |::-webkit-scrollbar-thumb $ {} (:background-color tokens/color-border-strong) (:border-radius tokens/radius-full)
               |::-webkit-scrollbar-corner $ {} $ :background-color :transparent
               |::-webkit-resizer $ {} $ :background-color :transparent
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ "|*, *::before, *::after"
+                {} (:animation-duration |0.01ms) (:animation-iteration-count |1) (:transition-duration |0.01ms) (:scroll-behavior :auto)
           :schema $ quote String
         'reel $ %{} 'CodeEntry
           :doc "|Horizontally scrollable row with proximity scroll snapping for cards and previews."
@@ -5950,7 +6324,7 @@
               parse-address-typed
                 slice (location :hash) 1
                 , router/dict
-          :schema $ quote $ Fn (-> respo-router.schema/ParsedRouter) (:features :js-ffi)
+          :schema $ quote $ Fn (-> respo-router.schema/ParsedRouter) (:features :io :js-ffi)
         'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
@@ -5984,7 +6358,7 @@
                 store @*store
               render-url-typed! store.:router router/dict router/mode
               , &unit
-          :schema $ quote $ Fn (-> Unit) (:features :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.main $ :require
           respo.core :refer $ render! clear-cache!
@@ -6221,6 +6595,7 @@
         'FieldOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct FieldOptions
             :for $ Option String
+            :html-for $ Option String
             :description $ Option String
             :error $ Option String
             :required? $ Option Bool
@@ -6254,8 +6629,13 @@
             [] $ quote Op
             :id $ Option String
             :type $ Option String
+            :name $ Option String
             :placeholder $ Option String
             :disabled $ Option Bool
+            :read-only? $ Option Bool
+            :invalid? $ Option Bool
+            :aria-label $ Option String
+            :aria-describedby $ Option String
             :on-input $ Option $ Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
@@ -6868,7 +7248,7 @@
         'dark-theme $ %{} 'CodeEntry
           :doc "|Class name that overrides semantic --rui-* custom properties for dark mode on any container subtree."
           :code $ quote $ defstyle dark-theme
-            {} $ |& $ css-variables dark-tokens
+            {} $ |& $ .assoc (css-variables dark-tokens) |color-scheme |dark
           :schema $ quote String
           :tests $ [] $ %{} 'TestEntry (:name |dark-theme-overrides-semantic-tokens)
             :code $ quote $ let
@@ -7205,6 +7585,20 @@
         'space-8 $ %{} 'CodeEntry (:doc "|Default: 32px")
           :code $ quote $ def space-8 "|var(--rui-space-8)"
           :schema $ quote String
+        'system-dark-theme $ %{} 'CodeEntry
+          :doc "|Class name that automatically applies dark-mode semantic --rui-* tokens and color-scheme: dark when @media (prefers-color-scheme: dark) matches."
+          :code $ quote $ defstyle system-dark-theme
+            {} $ "|@media (prefers-color-scheme: dark)" $ {}
+              |& $ .assoc (css-variables dark-tokens) |color-scheme |dark
+          :schema $ quote String
+          :tests $ [] $ %{} 'TestEntry
+            :name |system-dark-theme-exposes-class-and-color-scheme-map
+            :code $ quote $ let
+                dark-map $ .assoc (css-variables dark-tokens) |color-scheme |dark
+              assert= true $ .includes? system-dark-theme |system-dark-theme
+              assert= |dark $ .unwrap-or (.get dark-map |color-scheme) |
+              assert= "|hsl(222 24% 10%)" $ .unwrap-or (.get dark-map |--rui-color-bg) |
+            :tags $ #{} :unit
         'text-2xl $ %{} 'CodeEntry (:doc "|Page titles. Default: 24px")
           :code $ quote $ def text-2xl "|var(--rui-text-2xl)"
           :schema $ quote String
@@ -7229,7 +7623,7 @@
         'theme $ %{} 'CodeEntry
           :doc "|Declares every --rui-* token on :root. Loaded with this namespace; override the variables in your own CSS to theme components."
           :code $ quote $ defstyle theme
-            {} $ |:root $ css-variables design-tokens
+            {} $ |:root $ .assoc (css-variables design-tokens) |color-scheme |light
           :schema $ quote String
         'theme-override $ %{} 'CodeEntry
           :doc "|Build a typed inline style map that overrides selected --rui-* CSS variables on a container element. Keys without a -- prefix are automatically prefixed with --rui-."
@@ -7306,7 +7700,7 @@
               (:router/nav path)
                 .assoc store :router $ parse-address-typed path router/dict
               (:router/route route) (.assoc store :router route)
-          :schema $ quote $ Fn schema/Store schema/Op (-> schema/Store)
+          :schema $ quote $ Fn schema/Store schema/Op (-> schema/Store) (:features :io)
           :tests $ []
             %{} 'TestEntry (:name |typed-store-updates-preserve-input)
               :code $ quote $ let
@@ -7342,13 +7736,22 @@
         'TabEcho $ %{} 'CodeEntry
           :code $ quote $ defenum TabEcho (:generics Data) (:tab-echo Data)
           :schema $ quote EnumDef
-        'santinize-html-text $ %{} 'CodeEntry
-          :code $ quote $ defn santinize-html-text (content)
+        'sanitize-html-text $ %{} 'CodeEntry
+          :doc "|Escape HTML special characters (&, <, >, and spaces) for safe preformatted display."
+          :code $ quote $ defn sanitize-html-text (content)
             &str:replace
               &str:replace
                 &str:replace (&str:replace content |& |&amp;) |< |&lt;
                 , |> |&gt;
               , "| " |&nbsp;
+          :schema $ quote $ Fn String (-> String)
+          :tests $ [] $ %{} 'TestEntry (:name |escapes-html-and-spaces)
+            :code $ quote $ do
+              assert= |&lt;div&nbsp;class=x&gt;&amp;&lt;/div&gt; $ sanitize-html-text "|<div class=x>&</div>"
+              assert= |a&nbsp;&amp;&nbsp;&lt;b&gt; $ sanitize-html-text "|a & <b>"
+            :tags $ #{} :unit
+        'santinize-html-text $ %{} 'CodeEntry
+          :code $ quote $ defn santinize-html-text (content) (sanitize-html-text content)
           :schema $ quote $ Fn String (-> String)
           :tests $ []
             %{} 'TestEntry (:name |escapes-html-and-spaces)
@@ -7357,45 +7760,58 @@
               :code $ quote $ assert= |&amp;#60;script&amp;#62; (santinize-html-text |&#60;script&#62;)
         'tab-echo! $ %{} 'CodeEntry
           :code $ quote $ defn tab-echo! (data format)
-            match (.unwrap-or format :viewer)
-              :json $ let
-                  content $ js-ffi.contract/expect-string |JSON.stringify $ js/JSON.stringify (calcit.js/to-js-data data) js/undefined 2
-                .fold (browser/window-open |about:blank)
-                  fn () &unit
-                  fn (window)
-                    let
-                        document window.:document
-                      match (js-nullish->option document.:body)
-                        (:some body)
-                          browser/element-set-inner-html! body $ str |<pre> (santinize-html-text content) |</pre>
-                        (:none) &unit
-                    , &unit
-              :edn $ let
-                  content $ format-cirru-edn data
-                .fold (browser/window-open |about:blank)
-                  fn () &unit
-                  fn (window)
-                    let
-                        document window.:document
-                      match (js-nullish->option document.:body)
-                        (:some body)
-                          browser/element-set-inner-html! body $ str |<pre> (santinize-html-text content) |</pre>
-                        (:none) &unit
-                    , &unit
-              _ $ let
-                  content $ format-cirru-edn $ TabEcho :tab-echo data
-                  app |https://r.tiye.me/Memkits/edn-tree-viewer/?mode=dev
-                .fold (browser/window-open app)
-                  fn () &unit
-                  fn (window)
-                    browser/set-timeout!
-                      fn () $ window .post-message! content |https://r.tiye.me
-                      , 20
-                    browser/set-timeout!
-                      fn () $ window .post-message! content |https://r.tiye.me
-                      , 200
-                    , &unit
+            let
+                raw-fmt $ .unwrap-or format :viewer
+                fmt $ match raw-fmt (:json :json) (:edn :edn) (:viewer :viewer)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] tab-echo! received unknown format " raw-fmt "| (expected :viewer, :json, :edn); falling back to :viewer"
+                    , :viewer
+              match fmt
+                :json $ let
+                    content $ js-ffi.contract/expect-string |JSON.stringify $ js/JSON.stringify (calcit.js/to-js-data data) js/undefined 2
+                  .fold (browser/window-open |about:blank)
+                    fn ()
+                      warn-log! "|[respo-ui] tab-echo! failed to open new window (popup blocked or window.open unavailable)"
+                      , &unit
+                    fn (window)
+                      let
+                          document window.:document
+                        match (js-nullish->option document.:body)
+                          (:some body)
+                            browser/element-set-inner-html! body $ str |<pre> (sanitize-html-text content) |</pre>
+                          (:none) &unit
+                      , &unit
+                :edn $ let
+                    content $ format-cirru-edn data
+                  .fold (browser/window-open |about:blank)
+                    fn ()
+                      warn-log! "|[respo-ui] tab-echo! failed to open new window (popup blocked or window.open unavailable)"
+                      , &unit
+                    fn (window)
+                      let
+                          document window.:document
+                        match (js-nullish->option document.:body)
+                          (:some body)
+                            browser/element-set-inner-html! body $ str |<pre> (sanitize-html-text content) |</pre>
+                          (:none) &unit
+                      , &unit
+                _ $ let
+                    content $ format-cirru-edn $ TabEcho :tab-echo data
+                    app |https://r.tiye.me/Memkits/edn-tree-viewer/?mode=dev
+                  .fold (browser/window-open app)
+                    fn ()
+                      warn-log! "|[respo-ui] tab-echo! failed to open new window (popup blocked or window.open unavailable)"
+                      , &unit
+                    fn (window)
+                      browser/set-timeout!
+                        fn () $ window .post-message! content |https://r.tiye.me
+                        , 20
+                      browser/set-timeout!
+                        fn () $ window .post-message! content |https://r.tiye.me
+                        , 200
+                      , &unit
             , &unit
-          :schema $ quote $ Fn Data (Option Tag) (-> Unit) (:generics Data) (:features :js-ffi)
+          :schema $ quote $ Fn Data (Option Tag) (-> Unit) (:generics Data) (:features :io :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.util $ :require (js-ffi.browser :as browser)
+          respo.schema :refer $ warn-log!
