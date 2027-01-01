@@ -4,6 +4,15 @@ Respo UI for calcit-js
 
 在 <a href="https://viewer.calcit-lang.org/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
+### 0.24.0 / AI 原生组件体系、深色模式、移动端触控适配与 Stage 2 设计护栏
+
+配对 Calcit `>=0.80.9`、Respo `0.25.0`、Router `0.13.3` 和 JS-FFI `0.2.59`（100% 向后兼容 `0.23.0`）：
+
+- **5 个 AI 优先组件与响应式升级（`respo-ui.schema` / `respo-ui.comp`）**：新增 `comp-segmented`（支持方向键与 IME `isComposing` 保护）、`comp-setting-row`、`comp-page-header`、`comp-sheet`（桌面侧边抽屉，`<640px` 自动 morph 为 `85dvh` 底部弹窗）与 `comp-app-shell`（桌面左侧内凹栏，`<760px` 滑出抽屉）；`comp-table` 新增 `:mobile-stack?` 窄屏卡片堆叠；`style-popover-panel`、`comp-dialog`、`comp-drawer`、`comp-sheet` 统一接入 `@starting-style` + `allow-discrete` 过渡动画，并对未知 `:size`/`:placement`、空列表及越界数值提供告警降级保护。
+- **移动端与触控 CSS 平台能力（`respo-ui.tokens` / `respo-ui.core` / `respo-ui.css`）**：新增 `--rui-safe-bottom`、`@media (pointer: coarse)` 触控高度自动放大（`32/40/46px`）与 16px 防 iOS 聚焦缩放、`touch-action: manipulation`、`100dvh` 视口高度、`css/lazy-section` 与 `css/safe-bottom-bar`。
+- **全量深色模式与 52 组件双语文档站**：支持首页与顶部栏 Light/Dark 主题切换（同步 `html[data-theme="dark"]` 与 `tokens/dark-theme`）；8 组全部 52 个组件与 46 个 Struct 文档完整上线并补齐中英文交互演示；新增中英文交互式 AI 指南页（`#/ai.html`，含 L0–L3 导航层级、基数选型矩阵、6 条硬性视觉护栏与实时演示）；[vite.config.mjs](vite.config.mjs) 启用 `manualChunks` 分包（单包 `< 500 kB`）。
+- **AI 知识索引与 Stage 2 静态设计护栏**：新增 [`llms.txt`](llms.txt)（由 `yarn gen:llms` 从 `calcit.cirru` 确定性生成）与 [`llms/recipes.md`](llms/recipes.md) 蓝图手册；新增 `scripts/lint-ui-design.mjs`（`yarn lint:design` / `yarn lint:design:self-test`）接入 CI，强制拦截 `respo-ui.comp` 中的裸色值、原始色板 Token、禁止的 UI 嵌套反模式以及缺失文档/示例的组件。
+
 ### 0.23.0 / 中英文双语文档站、白底微圆角视觉升级与自绘动画 `comp-select`
 
 配对 Calcit `>=0.80.9`、Respo `0.25.0`、Router `0.13.3` 和 JS-FFI `0.2.59`（100% 向后兼容 `0.22.0`）：

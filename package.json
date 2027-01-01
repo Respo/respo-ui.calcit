@@ -1,7 +1,11 @@
 {
-  "version": "0.23.0",
+  "version": "0.24.0",
   "scripts": {
-    "test:js": "node scripts/test-ui-js.mjs"
+    "test:js": "node scripts/test-ui-js.mjs",
+    "lint:design": "node scripts/lint-ui-design.mjs",
+    "lint:design:self-test": "node scripts/lint-ui-design.mjs --self-test",
+    "gen:docs": "node scripts/gen-components-doc.mjs",
+    "gen:llms": "node scripts/gen-llms-txt.mjs"
   },
   "dependencies": {
     "cirru-color": "^0.2.4",

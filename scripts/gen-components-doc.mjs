@@ -19,13 +19,14 @@ const defs = new Map(inventory.definitions
   }));
 
 const sections = [
-  ["Form controls", ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "combobox"]],
+  ["Form controls", ["button", "input", "textarea", "select", "segmented", "checkbox", "switch", "radio-group", "field", "combobox"]],
+  ["App shells and blocks", ["app-shell", "page-header", "setting-row"]],
   ["Navigation", ["tabs", "breadcrumb", "pagination", "steps", "sticky-bar", "back-top", "command-palette"]],
-  ["Overlays and menus", ["dialog", "drawer", "popover", "dropdown"]],
+  ["Overlays and menus", ["dialog", "drawer", "sheet", "popover", "dropdown"]],
   ["Disclosure and hints", ["collapse", "tooltip", "kbd"]],
   ["Feedback", ["alert", "toast-list", "progress", "spinner", "skeleton", "empty", "badge"]],
   ["Data display", ["card", "table", "virtual-list", "virtual-list-dynamic", "tree", "split-pane", "avatar", "tag", "attributes", "divider", "time"]],
-  ["Code and utilities", ["snippet", "cirru-snippet", "copy", "close", "placeholder", "catoptric-text"]],
+  ["Code and utilities", ["cirru-snippet", "snippet", "copy", "close", "placeholder", "catoptric-text"]],
 ];
 const listed = new Set(sections.flatMap(([, names]) => names.map((n) => `comp-${n}`)));
 const unlisted = [...defs.keys()].filter((name) => !listed.has(name));

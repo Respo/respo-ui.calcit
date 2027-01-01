@@ -97,21 +97,53 @@ try {
   calls.push([browser]);
   // Exercise every real showcase route, not only isolated component examples.
   const pages = "respo-ui.comp.container/replay-js-pages";
-  const routes = ["index", "design", "layouts", "widgets", "fonts", "components", "utils"];
+  const routes = ["index", "design", "layouts", "widgets", "fonts", "components", "utils", "ai"];
   // Every exported component needs a card on the overview and its own page.
-  const categoryTitles = ["Form controls", "Navigation", "Disclosure and hints", "Feedback", "Data display", "Code and utilities"];
-  const componentIds = ["button", "input", "textarea", "select", "checkbox", "switch", "radio-group", "field", "combobox", "tabs", "breadcrumb",
-    "pagination", "steps", "sticky-bar", "back-top", "command-palette", "collapse", "tooltip", "kbd", "alert", "progress", "spinner", "skeleton", "empty", "badge", "card", "avatar",
-    "tag", "attributes", "divider", "time", "cirru-snippet", "snippet", "copy", "close", "placeholder", "catoptric-text"];
+  const categoryTitles = [
+    "Form controls",
+    "App shells and blocks",
+    "Navigation",
+    "Overlays and menus",
+    "Disclosure and hints",
+    "Feedback",
+    "Data display",
+    "Code and utilities",
+  ];
+  const componentIds = [
+    "button", "input", "textarea", "select", "segmented", "checkbox", "switch", "radio-group", "field", "combobox",
+    "app-shell", "page-header", "setting-row",
+    "tabs", "breadcrumb", "pagination", "steps", "sticky-bar", "back-top", "command-palette",
+    "dialog", "drawer", "sheet", "popover", "dropdown",
+    "collapse", "tooltip", "kbd",
+    "alert", "toast-list", "progress", "spinner", "skeleton", "empty", "badge",
+    "card", "table", "virtual-list", "virtual-list-dynamic", "tree", "split-pane", "avatar", "tag", "attributes", "divider", "time",
+    "cirru-snippet", "snippet", "copy", "close", "placeholder", "catoptric-text",
+  ];
   const designSections = ["color", "typography", "spacing", "shape", "sizing", "elevation", "motion", "conventions", "usage"];
-  const pageScenarios = routes.flatMap((route) => [["println", `|Showcase route: ${route}`], ["let", [["html", ["respo.render.html/make-string", ["comp-container",
-    ["respo-ui.schema/Store", ":router", ["respo-router.parser/parse-address-typed", `|/${route}.html`, "respo-ui.router/dict"], ":states", ["{}"]]]]]],
-    ["assert", [".includes?", "html", "|Respo UI"], `|Showcase route ${route} must render`],
-    ...(route === "components" ? [...categoryTitles, ...componentIds.map((id) => `>comp-${id}<`), 'id="component-search"', `>${componentIds.length} components<`].map((text) =>
-      ["assert", [".includes?", "html", `|${text}`], `|Missing component showcase section: ${text}`]) : []),
-    ...(route === "design" ? designSections.map((id) => `id="design-${id}"`).map((text) =>
-      ["assert", [".includes?", "html", `|${text}`], `|Missing design system section: ${text}`]) : []),
-  ]]);
+  const pageScenarios = routes.flatMap((route) => {
+    const parseRoute = ["respo-router.parser/parse-address-typed", `|/${route}.html`, "respo-ui.router/dict"];
+    return [
+      ["println", `|Showcase route: ${route} (light/dark/zh)`],
+      ["let", [
+        ["html", ["respo.render.html/make-string", ["comp-container",
+          ["respo-ui.schema/Store", ":router", parseRoute, ":states", ["{}"]]]]],
+        ["dark-html", ["respo.render.html/make-string", ["comp-container",
+          ["respo-ui.schema/Store", ":router", parseRoute, ":states", ["{}"], ":theme", ["Some", ":dark"]]]]],
+        ["zh-html", ["respo.render.html/make-string", ["comp-container",
+          ["respo-ui.schema/Store", ":router", parseRoute, ":states", ["{}"], ":lang", ["Some", ":zh"]]]]],
+      ],
+        ["assert", [".includes?", "html", "|Respo UI"], `|Showcase route ${route} (light) must render`],
+        ["assert", [".includes?", "dark-html", "|Respo UI"], `|Showcase route ${route} (dark) must render`],
+        ["assert", [".includes?", "dark-html", "|dark-theme"], `|Showcase route ${route} (dark) must apply dark-theme class`],
+        ["assert", [".includes?", "zh-html", "|Respo UI"], `|Showcase route ${route} (zh) must render`],
+        ["assert", [".includes?", "zh-html", "|css-lang-zh"], `|Showcase route ${route} (zh) must apply css-lang-zh class`],
+        ...(route === "components" ? [...categoryTitles, ...componentIds.map((id) => `>comp-${id}<`), 'id="component-search"', `>${componentIds.length} components<`].map((text) =>
+          ["assert", [".includes?", "html", `|${text}`], `|Missing component showcase section: ${text}`]) : []),
+        ...(route === "design" ? designSections.map((id) => `id="design-${id}"`).map((text) =>
+          ["assert", [".includes?", "html", `|${text}`], `|Missing design system section: ${text}`]) : []),
+      ],
+    ];
+  });
   const searchHtml = ["respo.render.html/make-string", ["comp-container", ["respo-ui.schema/Store", ":router",
     ["respo-router.parser/parse-address-typed", "|/components.html", "respo-ui.router/dict"], ":states", ["{}", [":components", ["{}", [":data", "|TOOLTIP"]]]]]]];
   pageScenarios.push(["println", "|Showcase route: components search"], ["let", [["html", searchHtml]],
@@ -309,6 +341,102 @@ try {
           , &unit`]);
   operations.push(["edit", "schema", "respo-ui.comp/replay-command-palette-event", "--input-format", "cirru", "--code",
     "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+  // Inspect comp-segmented and comp-sheet signatures from the snapshot so replay helpers match exact arg order.
+  const segDef = queryDef("respo-ui.comp/comp-segmented");
+  const segArgs = Array.isArray(segDef?.code?.[2]) ? segDef.code[2] : ["items", "value", "options"];
+  const segItemsFirst = segArgs[0] === "items" || JSON.stringify(segDef?.schema?.args?.[0] ?? "").includes("List");
+  const segCall = (itemsExpr, valueExpr, optsExpr) =>
+    segItemsFirst ? `comp-segmented ${itemsExpr} ${valueExpr} ${optsExpr}` : `comp-segmented ${valueExpr} ${itemsExpr} ${optsExpr}`;
+  const sheetDef = queryDef("respo-ui.comp/comp-sheet");
+  const sheetArgs = Array.isArray(sheetDef?.code?.[2]) ? sheetDef.code[2] : ["content", "options"];
+  const sheetTakesStates = sheetArgs.length >= 3;
+  const sheetCall = (contentExpr, optsExpr) =>
+    sheetTakesStates
+      ? `comp-sheet (assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)) ${contentExpr} ${optsExpr}`
+      : `comp-sheet ${contentExpr} ${optsExpr}`;
+
+  operations.push(["edit", "def", "respo-ui.comp/replay-segmented-event", "--input-format", "cirru", "--code", `quote $ defn replay-segmented-event ()
+  ${segCall(
+    "([] (respo-ui.schema/SelectOption :value |a :label |Alpha) (respo-ui.schema/SelectOption :value |b :label |Beta) (respo-ui.schema/SelectOption :value |c :label |Gamma))",
+    "|a",
+    "(Some (respo-ui.schema/SegmentedOptions :on-change (Some (fn (value d!) (fn-type (Fn String (Fn String (-> Unit)) (-> Unit))) (d! value)))))"
+  )}`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-segmented-event", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+
+  operations.push(["edit", "def", "respo-ui.comp/replay-sheet-open", "--input-format", "cirru", "--code", `quote $ defn replay-sheet-open ()
+  ${sheetCall("|SheetBody", "(Some (respo-ui.schema/SheetOptions :open? (Some true) :placement (Some :right) :title (Some |Details)))")}`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-sheet-open", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+
+  operations.push(["edit", "def", "respo-ui.comp/replay-sheet-closed", "--input-format", "cirru", "--code", `quote $ defn replay-sheet-closed ()
+  ${sheetCall("|SheetBody", "(Some (respo-ui.schema/SheetOptions :open? (Some false) :placement (Some :left) :title (Some |Details)))")}`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-sheet-closed", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> respo.schema/Component) (:features :io :state)"]);
+
+  operations.push(["edit", "def", "respo-ui.comp/replay-stage2-abnormal-states", "--input-format", "cirru", "--code", `quote $ defn replay-stage2-abnormal-states ()
+  let
+      empty-select-opts $ assert-type ([]) (List respo-ui.schema/SelectOption)
+      sample-select-opts $ [] (respo-ui.schema/SelectOption :value |a :label |A) (respo-ui.schema/SelectOption :value |b :label |B)
+      empty-tabs $ assert-type ([]) (List (respo-ui.schema/TabRoute String))
+      sample-tabs $ [] (respo-ui.schema/TabRoute :tab |a |Alpha) (respo-ui.schema/TabRoute :tab |b |Beta)
+      empty-steps $ assert-type ([]) (List respo-ui.schema/StepItem)
+      sample-steps $ [] (respo-ui.schema/StepItem :title |One) (respo-ui.schema/StepItem :title |Two)
+      noop-tab $ fn (_item _d!)
+        fn-type $ Fn (respo-ui.schema/TabRoute String) (Fn String (-> Unit)) (-> Unit)
+        , &unit
+      h1 $ respo.render.html/make-string (${segCall("empty-select-opts", "|a", "None")})
+      h2 $ respo.render.html/make-string (comp-select |a empty-select-opts None)
+      h3 $ respo.render.html/make-string (comp-tabs (assert-type (respo-ui.schema/TabsOptions :selected (Some |a)) (respo-ui.schema/TabsOptions String)) empty-tabs noop-tab)
+      h4 $ respo.render.html/make-string (comp-radio-group |a empty-select-opts None)
+      h5 $ respo.render.html/make-string (comp-steps 0 empty-steps None)
+      h6 $ respo.render.html/make-string (${segCall("sample-select-opts", "|non-existent", "None")})
+      h7 $ respo.render.html/make-string (comp-select |non-existent sample-select-opts None)
+      h8 $ respo.render.html/make-string (comp-tabs (assert-type (respo-ui.schema/TabsOptions :selected (Some |non-existent)) (respo-ui.schema/TabsOptions String)) sample-tabs noop-tab)
+      h9 $ respo.render.html/make-string (comp-radio-group |non-existent sample-select-opts None)
+      h10 $ respo.render.html/make-string (comp-progress -25 None)
+      h11 $ respo.render.html/make-string (comp-progress 250 None)
+      h12 $ respo.render.html/make-string (comp-pagination -5 0 None)
+      h13 $ respo.render.html/make-string (comp-pagination 999 3 None)
+      h14 $ respo.render.html/make-string (comp-steps -2 sample-steps None)
+      h15 $ respo.render.html/make-string (comp-steps 99 sample-steps None)
+      h16 $ respo.render.html/make-string (replay-sheet-open)
+      h17 $ respo.render.html/make-string (replay-sheet-closed)
+      table-cols $ []
+        respo-ui.schema/TableColumn :key |name :title |Name :render
+          fn (row)
+            fn-type $ Fn String (-> respo-ui.schema/Content)
+            , row
+        respo-ui.schema/TableColumn :key |role :title |Role :render
+          fn (_row)
+            fn-type $ Fn String (-> respo-ui.schema/Content)
+            , |Engineer
+      h18 $ respo.render.html/make-string
+        comp-table table-cols ([] |Ada)
+          Some $ respo-ui.schema/TableOptions :mobile-stack? (Some true) :aria-label (Some |Team)
+    assert (> (count h1) 0) "|empty comp-segmented must render"
+    assert (> (count h2) 0) "|empty comp-select must render"
+    assert (> (count h3) 0) "|empty comp-tabs must render"
+    assert (> (count h4) 0) "|empty comp-radio-group must render"
+    assert (> (count h5) 0) "|empty comp-steps must render"
+    assert (> (count h6) 0) "|unmatched comp-segmented must render"
+    assert (> (count h7) 0) "|unmatched comp-select must render"
+    assert (> (count h8) 0) "|unmatched comp-tabs must render"
+    assert (> (count h9) 0) "|unmatched comp-radio-group must render"
+    assert (.includes? h10 "|aria-valuenow=\\"0\\"") "|negative comp-progress must clamp to 0"
+    assert (.includes? h11 "|aria-valuenow=\\"100\\"") "|overflow comp-progress must clamp to 100"
+    assert (> (count h12) 0) "|negative comp-pagination must render"
+    assert (> (count h13) 0) "|overflow comp-pagination must render"
+    assert (> (count h14) 0) "|negative comp-steps must render"
+    assert (> (count h15) 0) "|overflow comp-steps must render"
+    assert (.includes? h16 "|<dialog") "|open comp-sheet must render <dialog>"
+    assert (> (count h17) 0) "|closed comp-sheet must render safely"
+    assert (.includes? h18 "|data-label=\\"Name\\"") "|mobile-stack comp-table must render data-label for Name"
+    assert (.includes? h18 "|data-label=\\"Role\\"") "|mobile-stack comp-table must render data-label for Role"
+    , &unit`]);
+  operations.push(["edit", "schema", "respo-ui.comp/replay-stage2-abnormal-states", "--input-format", "cirru", "--code",
+    "quote $ Fn (-> Unit) (:features :io :state)"]);
+
   operations.push(["edit", "def", "respo-ui.comp/replay-unknown-fallbacks", "--input-format", "cirru", "--code", `quote $ defn replay-unknown-fallbacks ()
   let
       states $ assert-type ({}) (Map Tag respo-ui.schema/DemoStateNode)
@@ -325,6 +453,8 @@ try {
         Some $ respo-ui.schema/ToastListOptions :placement $ Some :middle
       _ $ comp-tooltip |Save |Tip $ Some $ respo-ui.schema/TooltipOptions :placement $ Some :sideways
       _ $ comp-skeleton $ Some $ respo-ui.schema/SkeletonOptions :kind $ Some :hexagon
+      _ $ ${segCall("([] (respo-ui.schema/SelectOption :value |a :label |A))", "|a", "(Some (respo-ui.schema/SegmentedOptions :size (Some :gigantic)))")}
+      _ $ ${sheetCall("|Body", "(Some (respo-ui.schema/SheetOptions :open? (Some true) :placement (Some :diagonal)))")}
       _ $ format-time-mark |not-a-valid-date
     , &unit`]);
   operations.push(["edit", "schema", "respo-ui.comp/replay-unknown-fallbacks", "--input-format", "cirru", "--code",
@@ -332,6 +462,10 @@ try {
   calls.push(
     ["respo-ui.comp/replay-back-top-carrier"],
     ["respo-ui.comp/replay-tabs-event"],
+    ["respo-ui.comp/replay-segmented-event"],
+    ["respo-ui.comp/replay-sheet-open"],
+    ["respo-ui.comp/replay-sheet-closed"],
+    ["respo-ui.comp/replay-stage2-abnormal-states"],
     ["respo-ui.comp/replay-dialog-event"],
     ["respo-ui.comp/replay-dialog-closed-count"],
     ["respo-ui.comp/replay-dropdown-event"],
@@ -692,6 +826,8 @@ try {
       "comp-toast-list item received unknown :kind :fatal",
       "comp-tooltip received unknown :placement :sideways",
       "comp-skeleton received unknown :kind :hexagon",
+      "comp-segmented",
+      "comp-sheet",
       "comp-time received invalid time string",
     ]) {
       assert.ok(
@@ -793,7 +929,65 @@ try {
       "comp-command-palette Escape must close");
   }
 
-  console.log(`Generated JS replay passed: ${listed.selected}/${listed.selected} attached ASTs, ${scenarios.length} skeleton scenarios, ${routes.length} showcase routes and checked/value host-event boundaries`);
+  // Verify comp-segmented keyboard navigation (ArrowRight/ArrowLeft/Home/End) & IME isComposing guard.
+  {
+    const segEls = elements(field(components.replay_segmented_event(), "tree"));
+    const segButtons = segEls.filter((el) => tagName(field(el, "name")) === "button");
+    assert.equal(segButtons.length, 3, "comp-segmented must render one button per option");
+    const mockSegDoms = [0, 1, 2].map(() => ({
+      matches: () => true,
+      focus() {},
+      closest: () => mockSegGroupDom,
+    }));
+    const mockSegGroupDom = {
+      children: {
+        length: mockSegDoms.length,
+        item: (idx) => mockSegDoms[idx] ?? null,
+      },
+      querySelectorAll: () => mockSegDoms,
+    };
+    const seg0Keydown = field(segButtons[0], "event").get(core.newTag("keydown"))
+      ?? field(segEls[0], "event").get(core.newTag("keydown"));
+    assert.equal(typeof seg0Keydown, "function", "comp-segmented must attach a keydown handler");
+
+    const composing = makeKeyEvent("ArrowRight", mockSegDoms[0], true);
+    const composingDispatched = [];
+    seg0Keydown(composing.ev, (v) => composingDispatched.push(v));
+    assert.deepEqual(composingDispatched, [], "comp-segmented must ignore keydown during IME composition");
+
+    const right = makeKeyEvent("ArrowRight", mockSegDoms[0], false);
+    const rightDispatched = [];
+    seg0Keydown(right.ev, (v) => rightDispatched.push(v));
+    assert.deepEqual(rightDispatched, ["b"], "comp-segmented ArrowRight from index 0 must select index 1");
+
+    const leftWrap = makeKeyEvent("ArrowLeft", mockSegDoms[0], false);
+    const leftDispatched = [];
+    seg0Keydown(leftWrap.ev, (v) => leftDispatched.push(v));
+    assert.deepEqual(leftDispatched, ["c"], "comp-segmented ArrowLeft from index 0 must wrap to last option");
+
+    const endKey = makeKeyEvent("End", mockSegDoms[0], false);
+    const endDispatched = [];
+    seg0Keydown(endKey.ev, (v) => endDispatched.push(v));
+    assert.deepEqual(endDispatched, ["c"], "comp-segmented End key must jump to last option");
+
+    const seg2Keydown = field(segButtons[2], "event").get(core.newTag("keydown")) ?? seg0Keydown;
+    const homeKey = makeKeyEvent("Home", mockSegDoms[2], false);
+    const homeDispatched = [];
+    seg2Keydown(homeKey.ev, (v) => homeDispatched.push(v));
+    assert.deepEqual(homeDispatched, ["a"], "comp-segmented Home key must jump to first option");
+  }
+
+  // Verify comp-sheet <dialog> lifecycle (:open? true and :open? false).
+  {
+    const openSheetDialog = elements(field(components.replay_sheet_open(), "tree")).find(
+      (el) => tagName(field(el, "name")) === "dialog"
+    );
+    assert.ok(openSheetDialog, "comp-sheet (:open? true) must render a native <dialog> element");
+    const closedSheetEls = elements(field(components.replay_sheet_closed(), "tree"));
+    assert.ok(closedSheetEls.length >= 1, "comp-sheet (:open? false) must render a valid element tree");
+  }
+
+  console.log(`Generated JS replay passed: ${listed.selected}/${listed.selected} attached ASTs, ${scenarios.length} skeleton scenarios, ${routes.length} showcase routes (light/dark/zh), ${componentIds.length} components, Stage 2 guards and host-event boundaries`);
 } finally {
   assert.deepEqual(readFileSync(path.join(root, "calcit.cirru")), original, "Canonical Snapshot changed during replay");
   // This uniquely created child contains only this run's copied Snapshot and output.
