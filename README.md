@@ -2,7 +2,7 @@
 Respo UI for calcit-js
 ----
 
-在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
+在 <a href="https://viewer.calcit-lang.org/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
 ### 0.23.0 / 中英文双语文档站、白底微圆角视觉升级与自绘动画 `comp-select`
 

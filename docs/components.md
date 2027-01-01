@@ -121,9 +121,6 @@ comp-tabs
   respo-ui.schema/TabsOptions :selected $ Some :book
   [] (respo-ui.schema/TabRoute :tab :book |Book) (respo-ui.schema/TabRoute :tab :card |Card)
   fn (route d!)
-    fn-type $ Fn (schema/TabRoute Tag)
-      Fn (schema/TabRoute Tag) (-> Unit)
-      -> Unit
     d! route
 ```
 
@@ -194,9 +191,9 @@ comp-command-palette ({})
 Render an accessible modal dialog with backdrop overlay (z-modal), Escape key dismissal via respo.hooks/use-escape-key, and optional :title, :footer, :width, :close-on-backdrop?, :class-name, :style, and :on-close.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-dialog ({}) "|Delete this item?" $ Some $ schema/DialogOptions :open? (Some true) :title (Some "|Confirm delete") :width (Some |440px)
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-dialog ({}) "|Delete this item?" $ Some $ schema/DialogOptions :open? (Some true) :title (Some "|Confirm delete") :width (Some |440px)
 ```
 
 ### `comp-drawer (states content options)`
@@ -204,9 +201,9 @@ fn ()
 Render a slide-over drawer or bottom sheet (:left, :right, or :bottom) with backdrop overlay, Escape key dismissal via respo.hooks/use-escape-key, and :title, :footer, :size, :close-on-backdrop?, :class-name, :style, and :on-close.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-drawer ({}) "|Drawer navigation" $ Some $ schema/DrawerOptions :open? (Some true) :placement (Some :left) :title (Some |Menu) :size (Some |320px)
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-drawer ({}) "|Drawer navigation" $ Some $ schema/DrawerOptions :open? (Some true) :placement (Some :left) :title (Some |Menu) :size (Some |320px)
 ```
 
 ### `comp-popover (states trigger content options)`
@@ -214,9 +211,9 @@ fn ()
 Render an anchored floating popover panel with outside-click dismissal (respo.hooks/use-click-outside) and Escape key dismissal (respo.hooks/use-escape-key). Supports :open?, :placement (:bottom-start, :bottom-end, :top-start, :top-end), :aria-label, :class-name, :style, and :on-close.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-popover ({}) (comp-button |Filter None) "|Popover body" $ Some $ schema/PopoverOptions :open? (Some true) :placement (Some :bottom-start)
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-popover ({}) (comp-button |Filter None) "|Popover body" $ Some $ schema/PopoverOptions :open? (Some true) :placement (Some :bottom-start)
 ```
 
 ### `comp-dropdown (states trigger items options)`
@@ -224,12 +221,12 @@ fn ()
 Render an anchored action dropdown menu with role=menu/menuitem, outside-click dismissal (respo.hooks/use-click-outside), and Escape key dismissal (respo.hooks/use-escape-key). Accepts a list of schema/DropdownItem and optional schema/DropdownOptions.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-dropdown ({}) (comp-button |Actions None)
-    [] (schema/DropdownItem :key |edit :label |Edit)
-      schema/DropdownItem :key |delete :label |Delete :danger? $ Some true
-    Some $ schema/DropdownOptions :open? (Some true) :placement $ Some :bottom-end
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-dropdown ({}) (comp-button |Actions None)
+      [] (schema/DropdownItem :key |edit :label |Edit)
+        schema/DropdownItem :key |delete :label |Delete :danger? $ Some true
+      Some $ schema/DropdownOptions :open? (Some true) :placement $ Some :bottom-end
 ```
 
 ## Disclosure and hints
@@ -335,7 +332,6 @@ Render a typed semantic data table from a list of schema/TableColumn descriptors
 ```cirru
 comp-table
   [] $ schema/TableColumn :key |name :title |Name :render $ fn (row)
-    fn-type $ Fn String $ -> schema/Content
     , row
   [] |Ada |Linus
   Some $ schema/TableOptions :compact? (Some true) :striped? $ Some true
@@ -346,13 +342,12 @@ comp-table
 Render a fixed-row-height virtual scrolling list backed by respo.hooks/use-scroll. Renders only the visible [start, end) slice plus top and bottom spacer elements. Supports :item-height, :viewport-height, :overscan, :aria-label, :class-name, and :style.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-virtual-list ({}) ([] |Row-0 |Row-1 |Row-2)
-    fn (item idx)
-      fn-type $ Fn String Number $ -> schema/Content
-      str idx "|: " item
-    Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan $ Some 2
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-virtual-list ({}) ([] |Row-0 |Row-1 |Row-2)
+      fn (item idx)
+        str idx "|: " item
+      Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan $ Some 2
 ```
 
 ### `comp-virtual-list-dynamic (states items estimate-height render-item options)`
@@ -360,16 +355,14 @@ fn ()
 Variable-row-height virtual scrolling list backed by dynamic-virtual-list-window and respo.hooks/use-scroll.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-virtual-list-dynamic ({}) ([] |Short |Tall)
-    fn (item _idx)
-      fn-type $ Fn String Number $ -> Number
-      if (&= item |Tall) 72 36
-    fn (item idx)
-      fn-type $ Fn String Number $ -> schema/Content
-      str idx "|: " item
-    Some $ schema/VirtualListOptions :viewport-height (Some 200) :overscan $ Some 2
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-virtual-list-dynamic ({}) ([] |Short |Tall)
+      fn (item _idx)
+        if (&= item |Tall) 72 36
+      fn (item idx)
+        str idx "|: " item
+      Some $ schema/VirtualListOptions :viewport-height (Some 200) :overscan $ Some 2
 ```
 
 ### `comp-tree (states nodes options)`
@@ -377,15 +370,15 @@ fn ()
 Accessible WAI-ARIA collapsible tree with keyboard navigation (ArrowUp/Down/Left/Right) and controlled selection.
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  let
-      leaf $ schema/TreeNode :id |a-1 :label |Leaf :children
-        assert-type ([]) (List schema/TreeNode)
-        , :disabled? false
-      branch $ schema/TreeNode :id |a :label |Root :children ([] leaf) :disabled? false
-    comp-tree ({}) ([] branch)
-      Some $ schema/TreeOptions :selected-id $ Some |a
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    let
+        leaf $ schema/TreeNode :id |a-1 :label |Leaf :children
+          assert-type ([]) (List schema/TreeNode)
+          , :disabled? false
+        branch $ schema/TreeNode :id |a :label |Root :children ([] leaf) :disabled? false
+      comp-tree ({}) ([] branch)
+        Some $ schema/TreeOptions :selected-id $ Some |a
 ```
 
 ### `comp-split-pane (states primary secondary options)`
@@ -393,9 +386,9 @@ fn ()
 Accessible resizable split pane with WAI-ARIA separator and keyboard resizing (Arrow keys, Home, End).
 
 ```cirru
-fn ()
-  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-  comp-split-pane ({}) |Left |Right $ Some $ schema/SplitPaneOptions :default-ratio (Some 0.4)
+the (Fn (-> respo.schema/Component) (:features :io :state))
+  fn ()
+    comp-split-pane ({}) |Left |Right $ Some $ schema/SplitPaneOptions :default-ratio (Some 0.4)
 ```
 
 ### `comp-avatar (text options)`
