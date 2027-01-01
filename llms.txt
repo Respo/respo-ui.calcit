@@ -1,0 +1,229 @@
+# Respo UI (`respo-ui.calcit` v0.24.0)
+
+> AI-native typed UI component library, semantic design tokens, and static CSS helpers for Calcit + Respo.
+
+## Documentation & Blueprints
+
+- [AI Recipes & Copy-Paste Blueprints](llms/recipes.md): L0-L3 app shell, settings page, mobile-stackable data table + sheet drawer, and guardrails checklist.
+- [Component API Reference](docs/components.md): Full signatures, descriptions, and Cirru examples for all components.
+- [Design System Guide](docs/design-system.md): Semantic tokens, micro-radius geometry, dark mode, and layout rules.
+- [Calcit CLI Reference](llms/Calcit.md): Canonical `calcit` commands for inspecting and editing `calcit.cirru`.
+- Interactive AI Guide: `#/ai.html` in the live showcase site.
+
+## Hard Guardrails (Enforced by `yarn lint:design`)
+
+1. **Semantic tokens only**: Never write raw `#hex`, `hsl(...)`, or `rgb(...)` literals in components. Always use `respo-ui.tokens/color-*` semantic tokens.
+2. **No raw palette tokens in components**: Never reference `tokens/slate-*`, `tokens/gray-*`, `tokens/blue-*`, `tokens/red-*`, `tokens/green-*`, or `tokens/amber-*` directly in `respo-ui.comp`.
+3. **No forbidden UI nesting**: Never nest `comp-tabs` inside `comp-tabs`, never nest modals (`comp-dialog` / `comp-drawer` / `comp-sheet`) inside each other, and avoid 3+ stacked `comp-card` blocks.
+4. **Typed Option structs**: Pass `None` for defaults or `(Some (XOptions :field (Some val)))` / `(respo-ui.schema/opts XOptions :field val)`.
+5. **Cardinality rule**: 2-5 options -> `comp-segmented`; 6-15 options -> `comp-select`; 15+ searchable options -> `comp-combobox`.
+
+## Components (52 total)
+
+### Form controls (`form`)
+
+- `comp-button`: `comp-button content options` — Native button with kinds, a disabled state and :on-click. | Structs: `ButtonOptions`
+- `comp-input`: `comp-input value options` — Controlled text input. The first argument is the displayed value; edits arrive through :on-change. | Structs: `InputOptions`
+- `comp-textarea`: `comp-textarea value options` — Multi-line text input sharing InputOptions with comp-input. | Structs: `InputOptions`
+- `comp-select`: `comp-select value items options` — Custom dropdown select built from SelectOption items with top-layer popover positioning and fade-in/out transitions. The same items also feed comp-radio-group. | Structs: `SelectOptions`, `SelectOption`
+- `comp-segmented`: `comp-segmented value items options` — Segmented control for 2-5 mutually exclusive choices with keyboard arrow navigation and IME composition guard. | Structs: `SegmentedOptions`, `SelectOption`
+- `comp-checkbox`: `comp-checkbox checked options` — Controlled native checkbox with an optional label. | Structs: `SwitchOptions`
+- `comp-switch`: `comp-switch checked options` — Switch-styled native checkbox with an optional label. | Structs: `SwitchOptions`
+- `comp-radio-group`: `comp-radio-group value items options` — Visible choices that share a :name. Supports vertical layout and disabled items. | Structs: `RadioGroupOptions`, `SelectOption`
+- `comp-field`: `comp-field label control options` — Wraps any control with a label, description, error text and required marker. | Structs: `FieldOptions`
+- `comp-combobox`: `comp-combobox states value items options` — Searchable select input with keyboard navigation, IME guard, optional clear button and Popover API top-layer listbox. | Structs: `ComboboxOptions`, `ComboboxItem`
+
+### App shells and blocks (`shells`)
+
+- `comp-app-shell`: `comp-app-shell nav main options` — Application shell with optional topbar, desktop sunken left rail and mobile slide-over navigation drawer. | Structs: `AppShellOptions`
+- `comp-page-header`: `comp-page-header title options` — Standardized page header block with optional breadcrumbs, eyebrow, description, primary and secondary actions. | Structs: `PageHeaderOptions`
+- `comp-setting-row`: `comp-setting-row label control options` — Horizontal label and description paired with a right-aligned control that stacks cleanly on mobile. | Structs: `SettingRowOptions`
+
+### Navigation (`navigation`)
+
+- `comp-tabs`: `comp-tabs options tabs on-route` (direct struct) — Horizontal or vertical tabs. The selected tab is controlled; clicks call the route callback. | Structs: `TabsOptions`
+- `comp-breadcrumb`: `comp-breadcrumb items options` — A trail of links ending with the current page. | Structs: `BreadcrumbOptions`, `BreadcrumbItem`
+- `comp-pagination`: `comp-pagination page total options` — Page buttons for a 1-based page. Long ranges collapse into ellipses around the current page. | Structs: `PaginationOptions`
+- `comp-steps`: `comp-steps current items options` — Progress through a sequence. The current step is 0-based; vertical layout shows descriptions. | Structs: `StepsOptions`, `StepItem`
+- `comp-sticky-bar`: `comp-sticky-bar content scroll options` — Sticky header bar (top: 0, z-index: 20) that elevates automatically when (.scrolled? scroll) becomes true. | Structs: `PresentationOptions`
+- `comp-back-top`: `comp-back-top scroll options` — Accessible back-to-top button shown once (.scrolled? scroll) is true; renders a quiet placeholder span at the top. | Structs: `ButtonOptions`
+- `comp-command-palette`: `comp-command-palette states items options` — Cmd+K / Ctrl+K modal command launcher built on native Top-Layer <dialog> with live search, keyboard navigation and shortcut badges. | Structs: `CommandPaletteOptions`, `CommandItem`
+
+### Overlays and menus (`overlays`)
+
+- `comp-dialog`: `comp-dialog states content options` — Accessible modal dialog with backdrop overlay, Escape key dismissal and optional title and footer. | Structs: `DialogOptions`
+- `comp-drawer`: `comp-drawer states content options` — Slide-over drawer or bottom panel anchored to :left, :right or :bottom with backdrop and Escape dismissal. | Structs: `DrawerOptions`
+- `comp-sheet`: `comp-sheet content options` — Native <dialog>-based responsive sheet: desktop side drawer that morphs into an 85dvh bottom sheet on mobile. | Structs: `SheetOptions`
+- `comp-popover`: `comp-popover states trigger content options` — Anchored floating panel with outside-click and Escape key dismissal. | Structs: `PopoverOptions`
+- `comp-dropdown`: `comp-dropdown states trigger items options` — Anchored action menu with role=menu/menuitem, outside-click and Escape key dismissal. | Structs: `DropdownOptions`, `DropdownItem`
+
+### Disclosure and hints (`disclosure`)
+
+- `comp-collapse`: `comp-collapse title content options` — Native details/summary disclosure. A shared :name makes the group exclusive. | Structs: `CollapseOptions`
+- `comp-tooltip`: `comp-tooltip content tip options` — CSS-only hint shown on hover or keyboard focus. Placement defaults to top. | Structs: `TooltipOptions`
+- `comp-kbd`: `comp-kbd key-names options` — Keyboard shortcuts rendered from key names. | Structs: `PresentationOptions`
+
+### Feedback (`feedback`)
+
+- `comp-alert`: `comp-alert kind content options` — Inline message with a kind and role=alert for urgent feedback. | Structs: `PresentationOptions`
+- `comp-toast-list`: `comp-toast-list items options` — Non-blocking stack of toast notifications with six screen placements and dismiss callbacks. | Structs: `ToastListOptions`, `ToastItem`
+- `comp-progress`: `comp-progress value options` — Accessible progress bar. The value is clamped between 0 and 100. | Structs: `PresentationOptions`
+- `comp-spinner`: `comp-spinner options` — Indeterminate loading indicator with an accessible label. | Structs: `SpinnerOptions`
+- `comp-skeleton`: `comp-skeleton options` — Animated placeholder shapes that hold the layout while data loads. | Structs: `SkeletonOptions`
+- `comp-empty`: `comp-empty title options` — Empty state with an optional icon, description and action. | Structs: `EmptyOptions`
+- `comp-badge`: `comp-badge content options` — Small count or status marker. A dot badge keeps its text for screen readers. | Structs: `BadgeOptions`
+
+### Data display (`data`)
+
+- `comp-card`: `comp-card content options` — Composable container with an optional title and footer. | Structs: `CardOptions`
+- `comp-table`: `comp-table columns rows options` — Typed semantic data table with custom cell renderers, compact and striped modes, and optional mobile card stacking. | Structs: `TableOptions`, `TableColumn`
+- `comp-virtual-list`: `comp-virtual-list states items render-item options` — Fixed-row-height virtual scrolling list that renders only the visible slice plus top and bottom spacers. | Structs: `VirtualListOptions`
+- `comp-virtual-list-dynamic`: `comp-virtual-list-dynamic states items estimate-height render-item options` — Variable-row-height virtual scrolling list using an estimator function to compute visible slices and offsets. | Structs: `VirtualListOptions`
+- `comp-tree`: `comp-tree states nodes options` — Accessible WAI-ARIA collapsible tree with keyboard navigation and controlled selection. | Structs: `TreeOptions`, `TreeNode`
+- `comp-split-pane`: `comp-split-pane states primary secondary options` — Resizable split pane with WAI-ARIA separator and keyboard resizing via Arrow keys, Home and End. | Structs: `SplitPaneOptions`
+- `comp-avatar`: `comp-avatar text options` — Initials or an image in three sizes. | Structs: `AvatarOptions`
+- `comp-tag`: `comp-tag kind content options` — Small semantic label in five kinds. | Structs: `ButtonOptions`
+- `comp-attributes`: `comp-attributes options` (direct struct) — Responsive grid of label/value pairs; an item may span several columns. | Structs: `AttributesOptions`
+- `comp-divider`: `comp-divider options` — Horizontal rule, or a vertical one between inline items. | Structs: `DividerOptions`
+- `comp-time`: `comp-time time` — Parsed with dayjs. Today's times show clock time, other days show the date.
+
+### Code and utilities (`utilities`)
+
+- `comp-cirru-snippet`: `comp-cirru-snippet text options` — Syntax-highlighted Cirru code. Every snippet on this page is rendered with it. | Structs: `PresentationOptions`
+- `comp-snippet`: `comp-snippet code options` — Plain preformatted text for code or logs. | Structs: `PresentationOptions`
+- `comp-copy`: `comp-copy code f` — Copy icon that writes text to the clipboard.
+- `comp-close`: `comp-close options` — Clickable close mark; takes ButtonOptions for :on-click. | Structs: `ButtonOptions`
+- `comp-placeholder`: `comp-placeholder text` — Muted text for areas that have no content yet.
+- `comp-catoptric-text`: `comp-catoptric-text text options` — Text with a CSS-generated reflection. | Structs: `PresentationOptions`
+
+## Option & Item Structs (`respo-ui.schema`, 46 structs)
+
+- `ButtonOptions`: `:kind`, `:type`, `:disabled`, `:on-click`, `:class-name`, `:style`
+- `InputOptions`: `:id`, `:type`, `:name`, `:placeholder`, `:disabled`, `:read-only?`, `:invalid?`, `:aria-label`, `:aria-describedby`, `:on-input`, `:on-change`, `:class-name`, `:style`
+- `SelectOptions`: `:id`, `:disabled`, `:on-change`, `:class-name`, `:style`
+- `SelectOption`: `:value`, `:label`, `:disabled`
+- `SegmentedOptions`: `:size`, `:disabled`, `:aria-label`, `:class-name`, `:style`, `:on-change`
+- `SwitchOptions`: `:label`, `:disabled`, `:on-change`, `:class-name`, `:style`
+- `RadioGroupOptions`: `:name`, `:label`, `:vertical?`, `:disabled`, `:on-change`, `:class-name`, `:style`
+- `FieldOptions`: `:for`, `:html-for`, `:description`, `:error`, `:required?`, `:class-name`, `:style`
+- `AppShellOptions`: `:topbar`, `:mobile-open?`, `:nav-width`, `:nav-label`, `:class-name`, `:style`, `:on-mobile-close`
+- `PageHeaderOptions`: `:eyebrow`, `:description`, `:breadcrumbs`, `:primary-action`, `:secondary-actions`, `:class-name`, `:style`
+- `SettingRowOptions`: `:description`, `:hint`, `:error`, `:required?`, `:id`, `:class-name`, `:style`
+- `TabsOptions`: `:selected`, `:vertical?`, `:width`, `:class-name`, `:style`, `:tab-class-name`, `:tab-style`, `:selected-tab-style`
+- `BreadcrumbOptions`: `:separator`, `:class-name`, `:style`
+- `BreadcrumbItem`: `:label`, `:href`
+- `PaginationOptions`: `:siblings`, `:on-change`, `:class-name`, `:style`
+- `StepsOptions`: `:vertical?`, `:class-name`, `:style`
+- `StepItem`: `:title`, `:description`
+- `DialogOptions`: `:open?`, `:title`, `:footer`, `:width`, `:close-on-backdrop?`, `:aria-label`, `:class-name`, `:style`, `:on-close`
+- `DrawerOptions`: `:open?`, `:placement`, `:title`, `:footer`, `:size`, `:close-on-backdrop?`, `:aria-label`, `:class-name`, `:style`, `:on-close`
+- `SheetOptions`: `:open?`, `:placement`, `:title`, `:description`, `:footer`, `:width`, `:close-on-backdrop?`, `:aria-label`, `:class-name`, `:style`, `:on-close`
+- `PopoverOptions`: `:open?`, `:placement`, `:aria-label`, `:class-name`, `:style`, `:on-close`
+- `DropdownItem`: `:key`, `:label`, `:disabled?`, `:danger?`, `:on-select`
+- `DropdownOptions`: `:open?`, `:placement`, `:aria-label`, `:class-name`, `:style`, `:on-close`
+- `CollapseOptions`: `:open?`, `:name`, `:class-name`, `:style`
+- `TooltipOptions`: `:open?`, `:placement`, `:class-name`, `:style`
+- `PresentationOptions`: `:class-name`, `:style`
+- `ToastItem`: `:id`, `:message`, `:kind`, `:title`
+- `ToastListOptions`: `:placement`, `:aria-label`, `:class-name`, `:style`, `:on-dismiss`
+- `SpinnerOptions`: `:label`, `:class-name`, `:style`
+- `SkeletonOptions`: `:label`, `:kind`, `:width`, `:height`, `:class-name`, `:style`
+- `EmptyOptions`: `:icon`, `:description`, `:action`, `:class-name`, `:style`
+- `BadgeOptions`: `:kind`, `:dot?`, `:class-name`, `:style`
+- `CardOptions`: `:title`, `:footer`, `:class-name`, `:style`
+- `TableColumn`: `:key`, `:title`, `:width`, `:align`, `:render`
+- `TableOptions`: `:compact?`, `:striped?`, `:empty-text`, `:aria-label`, `:class-name`, `:style`, `:mobile-stack?`
+- `VirtualListOptions`: `:item-height`, `:viewport-height`, `:overscan`, `:aria-label`, `:class-name`, `:style`
+- `TreeNode`: `:id`, `:label`, `:children`, `:disabled?`
+- `TreeOptions`: `:selected-id`, `:default-expanded`, `:on-select`, `:aria-label`, `:class-name`, `:style`
+- `SplitPaneOptions`: `:direction`, `:default-ratio`, `:min-ratio`, `:max-ratio`, `:aria-label`, `:class-name`, `:style`
+- `AvatarOptions`: `:src`, `:alt`, `:title`, `:size`, `:class-name`, `:style`
+- `AttributesOptions`: `:items`, `:title`, `:item-width`, `:item-height`, `:class-name`, `:style`, `:css-item`, `:css-label`, `:css-value`, `:css-title`
+- `DividerOptions`: `:vertical?`, `:class-name`, `:style`
+- `ComboboxOptions`: `:open?`, `:placeholder`, `:empty-text`, `:clearable?`, `:disabled?`, `:aria-label`, `:class-name`, `:style`, `:on-select`
+- `ComboboxItem`: `:value`, `:label`, `:keywords`, `:disabled?`
+- `CommandPaletteOptions`: `:open?`, `:placeholder`, `:empty-text`, `:shortcut-key`, `:enable-shortcut?`, `:aria-label`, `:class-name`, `:style`, `:on-open-change`, `:on-close`, `:on-select`
+- `CommandItem`: `:id`, `:label`, `:group`, `:keywords`, `:shortcut`, `:disabled?`
+
+## Semantic Design Tokens (`respo-ui.tokens`, 76 of 121 tokens)
+
+- `tokens/color-text` (`--rui-color-text`): `var(--rui-gray-900)`
+- `tokens/color-text-secondary` (`--rui-color-text-secondary`): `var(--rui-gray-600)`
+- `tokens/color-text-muted` (`--rui-color-text-muted`): `var(--rui-gray-500)`
+- `tokens/color-text-disabled` (`--rui-color-text-disabled`): `var(--rui-gray-400)`
+- `tokens/color-text-inverse` (`--rui-color-text-inverse`): `var(--rui-gray-0)`
+- `tokens/color-bg` (`--rui-color-bg`): `var(--rui-gray-50)`
+- `tokens/color-surface` (`--rui-color-surface`): `var(--rui-gray-0)`
+- `tokens/color-surface-subtle` (`--rui-color-surface-subtle`): `var(--rui-gray-50)`
+- `tokens/color-surface-muted` (`--rui-color-surface-muted`): `var(--rui-gray-100)`
+- `tokens/color-border` (`--rui-color-border`): `var(--rui-gray-200)`
+- `tokens/color-border-strong` (`--rui-color-border-strong`): `var(--rui-gray-300)`
+- `tokens/color-border-hover` (`--rui-color-border-hover`): `var(--rui-gray-400)`
+- `tokens/color-primary` (`--rui-color-primary`): `var(--rui-blue-500)`
+- `tokens/color-primary-hover` (`--rui-color-primary-hover`): `var(--rui-blue-600)`
+- `tokens/color-primary-active` (`--rui-color-primary-active`): `var(--rui-blue-700)`
+- `tokens/color-primary-soft` (`--rui-color-primary-soft`): `var(--rui-blue-50)`
+- `tokens/color-primary-border` (`--rui-color-primary-border`): `var(--rui-blue-200)`
+- `tokens/color-info` (`--rui-color-info`): `var(--rui-blue-500)`
+- `tokens/color-info-soft` (`--rui-color-info-soft`): `var(--rui-blue-50)`
+- `tokens/color-info-border` (`--rui-color-info-border`): `var(--rui-blue-200)`
+- `tokens/color-info-text` (`--rui-color-info-text`): `var(--rui-blue-700)`
+- `tokens/color-success` (`--rui-color-success`): `var(--rui-green-500)`
+- `tokens/color-success-soft` (`--rui-color-success-soft`): `var(--rui-green-50)`
+- `tokens/color-success-border` (`--rui-color-success-border`): `var(--rui-green-200)`
+- `tokens/color-success-text` (`--rui-color-success-text`): `var(--rui-green-700)`
+- `tokens/color-warning` (`--rui-color-warning`): `var(--rui-amber-500)`
+- `tokens/color-warning-soft` (`--rui-color-warning-soft`): `var(--rui-amber-50)`
+- `tokens/color-warning-border` (`--rui-color-warning-border`): `var(--rui-amber-200)`
+- `tokens/color-warning-text` (`--rui-color-warning-text`): `var(--rui-amber-700)`
+- `tokens/color-danger` (`--rui-color-danger`): `var(--rui-red-500)`
+- `tokens/color-danger-hover` (`--rui-color-danger-hover`): `var(--rui-red-600)`
+- `tokens/color-danger-active` (`--rui-color-danger-active`): `var(--rui-red-700)`
+- `tokens/color-danger-soft` (`--rui-color-danger-soft`): `var(--rui-red-50)`
+- `tokens/color-danger-border` (`--rui-color-danger-border`): `var(--rui-red-200)`
+- `tokens/color-danger-text` (`--rui-color-danger-text`): `var(--rui-red-700)`
+- `tokens/color-focus` (`--rui-color-focus`): `hsl(220 56% 50% / 0.16)`
+- `tokens/color-overlay` (`--rui-color-overlay`): `hsl(220 25% 14% / 0.45)`
+- `tokens/text-xs` (`--rui-text-xs`): `12px`
+- `tokens/text-sm` (`--rui-text-sm`): `13px`
+- `tokens/text-md` (`--rui-text-md`): `14px`
+- `tokens/text-lg` (`--rui-text-lg`): `16px`
+- `tokens/text-xl` (`--rui-text-xl`): `20px`
+- `tokens/text-2xl` (`--rui-text-2xl`): `24px`
+- `tokens/text-3xl` (`--rui-text-3xl`): `32px`
+- `tokens/space-0-5` (`--rui-space-0-5`): `2px`
+- `tokens/space-1` (`--rui-space-1`): `4px`
+- `tokens/space-1-5` (`--rui-space-1-5`): `6px`
+- `tokens/space-2` (`--rui-space-2`): `8px`
+- `tokens/space-3` (`--rui-space-3`): `12px`
+- `tokens/space-4` (`--rui-space-4`): `16px`
+- `tokens/space-5` (`--rui-space-5`): `20px`
+- `tokens/space-6` (`--rui-space-6`): `24px`
+- `tokens/space-8` (`--rui-space-8`): `32px`
+- `tokens/space-10` (`--rui-space-10`): `40px`
+- `tokens/space-12` (`--rui-space-12`): `48px`
+- `tokens/space-16` (`--rui-space-16`): `64px`
+- `tokens/radius-sm` (`--rui-radius-sm`): `2px`
+- `tokens/radius-md` (`--rui-radius-md`): `3px`
+- `tokens/radius-lg` (`--rui-radius-lg`): `5px`
+- `tokens/radius-full` (`--rui-radius-full`): `999px`
+- `tokens/control-sm` (`--rui-control-sm`): `24px`
+- `tokens/control-sm-padding` (`--rui-control-sm-padding`): `8px`
+- `tokens/control-md` (`--rui-control-md`): `32px`
+- `tokens/control-md-padding` (`--rui-control-md-padding`): `12px`
+- `tokens/control-lg` (`--rui-control-lg`): `40px`
+- `tokens/control-lg-padding` (`--rui-control-lg-padding`): `16px`
+- `tokens/shadow-xs` (`--rui-shadow-xs`): `0 1px 2px hsl(220 30% 20% / 0.06)`
+- `tokens/shadow-sm` (`--rui-shadow-sm`): `0 1px 3px hsl(220 30% 20% / 0.08), 0 1px 2px hsl(220 30% 20% / 0.04)`
+- `tokens/shadow-md` (`--rui-shadow-md`): `0 6px 16px hsl(220 30% 20% / 0.12)`
+- `tokens/shadow-lg` (`--rui-shadow-lg`): `0 16px 40px hsl(220 30% 20% / 0.18)`
+- `tokens/z-dropdown` (`--rui-z-dropdown`): `1000`
+- `tokens/z-sticky` (`--rui-z-sticky`): `1100`
+- `tokens/z-overlay` (`--rui-z-overlay`): `1200`
+- `tokens/z-modal` (`--rui-z-modal`): `1300`
+- `tokens/z-tooltip` (`--rui-z-tooltip`): `1400`
+- `tokens/safe-bottom` (`--rui-safe-bottom`): `env(safe-area-inset-bottom, 0px)`
+
+## Static CSS Helpers (`respo-ui.css`, 51 classes)
+
+`css/button`, `css/button-danger`, `css/button-danger-outline`, `css/button-primary`, `css/card`, `css/center`, `css/checkbox`, `css/checkbox-label`, `css/cluster`, `css/column`, `css/column-dispersive`, `css/column-evenly`, `css/column-parted`, `css/content-container`, `css/cover`, `css/cq-grid`, `css/cq-inline`, `css/cq-sidebar`, `css/cq-stack-to-row`, `css/expand`, `css/flex`, `css/font-code`, `css/font-fancy`, `css/font-normal`, `css/fullscreen`, `css/gap16`, `css/gap8`, `css/global`, `css/input`, `css/lazy-section`, `css/link`, `css/link-slight`, `css/preset`, `css/reel`, `css/responsive-grid`, `css/row`, `css/row-center`, `css/row-dispersive`, `css/row-evenly`, `css/row-middle`, `css/row-parted`, `css/safe-bottom-bar`, `css/select`, `css/split-layout`, `css/stack`, `css/tag`, `css/tag-outline`, `css/tag-stroke`, `css/text-label`, `css/textarea`, `css/with-sidebar`

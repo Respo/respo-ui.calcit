@@ -103,6 +103,48 @@
                 render-content content
           :examples $ [] $ quote (comp-alert :success "|Changes saved")
           :schema $ quote $ Fn Tag schema/Content (Option schema/PresentationOptions) (-> respo.schema/Component) (:features :io :state)
+        'comp-app-shell $ %{} 'CodeEntry
+          :doc "|Render an L0/L1 application shell with optional sticky :topbar, desktop sunken left rail (:nav-width, default 220px), and mobile (< 760px) slide-over navigation drawer controlled by :mobile-open? and :on-mobile-close."
+          :code $ quote $ defcomp comp-app-shell (nav main options)
+            let
+                topbar-opt $ schema/option-field options :topbar
+                mobile-open? $ schema/field-or options :mobile-open? false
+                nav-width $ schema/field-or options :nav-width |220px
+                nav-label $ schema/field-or options :nav-label "|Primary navigation"
+                on-mobile-close-opt $ schema/option-field options :on-mobile-close
+                nav-style $ assert-type
+                  {} $ :width nav-width
+                  Map Tag schema/InlineStyleValue
+              create-list-element :div
+                {} (:data-name |app-shell)
+                  :class-name $ schema/with-class-name (str-spaced style-app-shell) (schema/option-field options :class-name)
+                  :style $ schema/option-field options :style
+                concat
+                  match topbar-opt
+                    (:some bar)
+                      [] $ [] 0 $ create-element :header
+                        {} (:data-name |app-shell-topbar) (:class-name style-app-shell-topbar)
+                        , bar
+                    (:none) ([])
+                  [] $ [] 1 $ create-list-element :div
+                    {} (:data-name |app-shell-body) (:class-name style-app-shell-body)
+                    concat
+                      if mobile-open?
+                        [] $ [] 0 $ div
+                          {} (:role |presentation) (:data-name |app-shell-backdrop) (:class-name style-app-shell-backdrop)
+                            :on-click $ close-click-handler on-mobile-close-opt
+                        []
+                      []
+                        [] 1 $ create-element :nav
+                          {} (:data-name |app-shell-nav) (:aria-label nav-label) (:class-name style-app-shell-nav) (:style nav-style)
+                            :attrs $ {} $ :data-mobile-open (if mobile-open? |true |false)
+                          render-content nav
+                        [] 2 $ create-element :main
+                          {} (:data-name |app-shell-main) (:class-name style-app-shell-main)
+                          render-content main
+          :examples $ [] $ quote
+            comp-app-shell "|Sidebar navigation" "|Main workspace content" $ Some $ schema/AppShellOptions :nav-width (Some |220px) :mobile-open? (Some false) :nav-label (Some "|Workspace navigation")
+          :schema $ quote $ Fn schema/Content schema/Content (Option schema/AppShellOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-attributes $ %{} 'CodeEntry
           :doc "|Render a responsive label/value grid from AttributesOptions :items. Each item may carry :label, :value (text or a Respo node), and :span; options also set the title, item size, and CSS overrides."
           :code $ quote $ defcomp comp-attributes (options)
@@ -1048,9 +1090,10 @@
                             , footer-nodes
                         [] 2 $ .ui esc-hook
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-dialog ({}) "|Delete this item?" $ Some $ schema/DialogOptions :open? (Some true) :title (Some "|Confirm delete") :width (Some |440px)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-dialog ({}) "|Delete this item?" $ Some
+                schema/DialogOptions :open? (Some true) :title (Some "|Confirm delete") :width $ Some |440px
           :schema $ quote $ Fn StateInput schema/Content (Option schema/DialogOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |open-closed-and-escape-dismiss)
             :code $ quote $ let
@@ -1172,9 +1215,10 @@
                         , footer-nodes
                     .ui esc-hook
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-drawer ({}) "|Drawer navigation" $ Some $ schema/DrawerOptions :open? (Some true) :placement (Some :left) :title (Some |Menu) :size (Some |320px)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-drawer ({}) "|Drawer navigation" $ Some
+                schema/DrawerOptions :open? (Some true) :placement (Some :left) :title (Some |Menu) :size $ Some |320px
           :schema $ quote $ Fn StateInput schema/Content (Option schema/DrawerOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |placements-and-closed-state)
             :code $ quote $ let
@@ -1251,9 +1295,9 @@
                   [] $ [] 2 $ .ui click-hook
                   [] $ [] 3 $ .ui esc-hook
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-dropdown ({}) (comp-button |Actions None)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-dropdown ({}) (comp-button |Actions None)
                 [] (schema/DropdownItem :key |edit :label |Edit)
                   schema/DropdownItem :key |delete :label |Delete :danger? $ Some true
                 Some $ schema/DropdownOptions :open? (Some true) :placement $ Some :bottom-end
@@ -1437,6 +1481,65 @@
               assert= true $ .includes? html |>P</kbd>
               assert= 2 $ dec $ count (.split html |>+<)
             :tags $ #{} :js-only
+        'comp-page-header $ %{} 'CodeEntry
+          :doc "|Render a standardized L1/L2 page header with optional :breadcrumbs, :eyebrow, :description, :primary-action, and :secondary-actions that wraps cleanly on narrow mobile viewports."
+          :code $ quote $ defcomp comp-page-header (title options)
+            let
+                breadcrumbs-opt $ schema/option-field options :breadcrumbs
+                eyebrow-opt $ schema/option-field options :eyebrow
+                desc-opt $ schema/option-field options :description
+                primary-opt $ schema/option-field options :primary-action
+                secondary-list $ schema/field-or options :secondary-actions $ []
+                has-actions? $ or (.some? primary-opt)
+                  not $ empty? secondary-list
+                action-nodes $ concat
+                  -> secondary-list $ map-indexed $ fn (idx node)
+                    [] (str |sec- idx) node
+                  match primary-opt
+                    (:some primary)
+                      [] $ [] |primary primary
+                    (:none) ([])
+              create-list-element :header
+                {} (:data-name |page-header)
+                  :class-name $ schema/with-class-name (str-spaced style-page-header) (schema/option-field options :class-name)
+                  :style $ schema/option-field options :style
+                concat
+                  match breadcrumbs-opt
+                    (:some crumbs)
+                      if (empty? crumbs) ([])
+                        [] $ [] 0 $ comp-breadcrumb crumbs None
+                    (:none) ([])
+                  [] $ [] 1 $ create-list-element :div
+                    {} $ :class-name style-page-header-row
+                    concat
+                      [] $ [] 0 $ create-list-element :div
+                        {} $ :class-name style-page-header-main
+                        concat
+                          match eyebrow-opt
+                            (:some eyebrow)
+                              [] $ [] 0 $ div
+                                {} $ :class-name style-page-header-eyebrow
+                                <> eyebrow
+                            (:none) ([])
+                          [] $ [] 1 $ create-element :h1
+                            {} $ :class-name style-page-header-title
+                            <> title
+                          match desc-opt
+                            (:some desc)
+                              [] $ [] 2 $ create-element :p
+                                {} $ :class-name style-page-header-description
+                                <> desc
+                            (:none) ([])
+                      if has-actions?
+                        [] $ [] 1 $ create-list-element :div
+                          {} (:data-name |page-header-actions) (:class-name style-page-header-actions)
+                          , action-nodes
+                        []
+          :examples $ [] $ quote
+            comp-page-header "|AI Models" $ Some $ schema/PageHeaderOptions :eyebrow (Some |Workspace) :description (Some "|Configure default models and safety guardrails.") :primary-action
+              Some $ comp-button "|New model" $ Some
+                schema/ButtonOptions :kind $ Some :primary
+          :schema $ quote $ Fn String (Option schema/PageHeaderOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-pagination $ %{} 'CodeEntry
           :doc "|Render page buttons for a 1-based page out of total pages, collapsing distant pages into gaps. Options: :siblings (pages beside the current one, default 1), :on-change (receives the next page and d!), :class-name, and :style."
           :code $ quote $ defcomp comp-pagination (page total options)
@@ -1546,9 +1649,10 @@
                   [] $ [] 2 $ .ui click-hook
                   [] $ [] 3 $ .ui esc-hook
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-popover ({}) (comp-button |Filter None) "|Popover body" $ Some $ schema/PopoverOptions :open? (Some true) :placement (Some :bottom-start)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-popover ({}) (comp-button |Filter None) "|Popover body" $ Some
+                schema/PopoverOptions :open? (Some true) :placement $ Some :bottom-start
           :schema $ quote $ Fn StateInput schema/Content schema/Content (Option schema/PopoverOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |open-closed-and-hooks-attached)
             :code $ quote $ let
@@ -1668,6 +1772,102 @@
                   [] $ respo-ui.schema/SelectOption :value |a :label |Alpha
                   Some $ respo-ui.schema/RadioGroupOptions :vertical? (Some true) :disabled $ Some true
               :tags $ #{} :js-only
+        'comp-segmented $ %{} 'CodeEntry
+          :doc "|Render a segmented pill/tab control from SelectOption items with keyboard arrow navigation (Left/Right/Home/End) and IME composition guard. Options: :size (:sm, :md, :lg), :disabled, :aria-label, :class-name, :style, and :on-change."
+          :code $ quote $ defcomp comp-segmented (items value options)
+            let
+                raw-size $ schema/field-or options :size :md
+                size-class $ match raw-size (:sm style-segmented-sm) (:md style-segmented-md) (:lg style-segmented-lg)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-segmented received unknown :size " raw-size "| (expected :sm, :md, :lg); falling back to :md"
+                    , style-segmented-md
+                group-disabled? $ schema/field-or options :disabled false
+                item-count $ count items
+                matched-idx $ -> items
+                  map-indexed $ fn (idx item)
+                    if
+                      = (:value item) value
+                      Some idx
+                      , None
+                  foldl None $ fn (acc opt)
+                    match acc
+                      (:some _) acc
+                      (:none) opt
+                focusable-idx $ match matched-idx
+                  (:some idx) idx
+                  (:none)
+                    .unwrap-or (find-enabled-segment-idx items 0 1 group-disabled?) 0
+              create-list-element :div
+                {} (:role |tablist) (:data-name |segmented)
+                  :aria-label $ schema/option-field options :aria-label
+                  :class-name $ schema/with-class-name (str-spaced style-segmented) (schema/option-field options :class-name)
+                  :style $ schema/option-field options :style
+                -> items $ map-indexed $ fn (idx item)
+                  let
+                      item-value $ :value item
+                      selected? $ = value item-value
+                      item-disabled? $ or group-disabled? $ .unwrap-or (:disabled item) false
+                      tab-idx $ if
+                        and (not item-disabled?) (= idx focusable-idx)
+                        , 0 -1
+                    [] item-value $ button
+                      {} (:type |button) (:role |tab) (:disabled item-disabled?) (:tab-index tab-idx)
+                        :attrs $ {}
+                          :aria-selected $ if selected? |true |false
+                          :data-value item-value
+                        :class-name $ if selected? (str-spaced style-segmented-item size-class style-segmented-item-active) (str-spaced style-segmented-item size-class)
+                        :on-click $ fn (_e d!)
+                          fn-type $ Fn respo.schema/RespoEvent
+                            Fn Op $ -> Unit
+                            -> Unit
+                            :features :io :state
+                          when (not item-disabled?)
+                            match (schema/option-field options :on-change)
+                              (:some on-change)
+                                on-change item-value $ fn (op)
+                                  fn-type $ Fn Op $ -> Unit
+                                  d! op
+                              (:none) &unit
+                          , &unit
+                        :on-keydown $ fn (e d!)
+                          fn-type $ Fn respo.schema/RespoEvent
+                            Fn Op $ -> Unit
+                            -> Unit
+                            :features :io :state
+                          if
+                            or (:is-composing? e) (<= item-count 0) group-disabled?
+                            , &unit $ let
+                                key $ event-key-string e
+                                next-idx-opt $ match key
+                                  |ArrowRight $ find-enabled-segment-idx items (+ idx 1) 1 group-disabled?
+                                  |ArrowLeft $ find-enabled-segment-idx items (- idx 1) -1 group-disabled?
+                                  |Home $ find-enabled-segment-idx items 0 1 group-disabled?
+                                  |End $ find-enabled-segment-idx items (- item-count 1) -1 group-disabled?
+                                  _ None
+                              match next-idx-opt
+                                (:some target-idx)
+                                  match (.get items target-idx)
+                                    (:some next-item)
+                                      do (focus-tab-at! e target-idx)
+                                        match (schema/option-field options :on-change)
+                                          (:some on-change)
+                                            on-change (:value next-item)
+                                              fn (op)
+                                                fn-type $ Fn Op $ -> Unit
+                                                d! op
+                                          (:none) &unit
+                                    (:none) &unit
+                                (:none) &unit
+                      <> $ :label item
+          :examples $ [] $ quote
+            comp-segmented
+              [] (schema/SelectOption :value |chat :label |Chat) (schema/SelectOption :value |code :label |Code)
+              , |chat $ Some $ schema/SegmentedOptions :size (Some :md) :aria-label (Some |Mode)
+          :schema $ quote $ Fn (List schema/SelectOption) String
+            Option $ schema/SegmentedOptions Op
+            -> respo.schema/Component
+            :generics Op
+            :features :io :js-ffi :state
         'comp-select $ %{} 'CodeEntry
           :doc "|Render a custom-styled dropdown select from SelectOption items (each with :value, :label, and optional :disabled), using an anchored top-layer popover menu with fade-in/out transitions and keyboard navigation. Options: :id, :disabled, :on-change (receives the next value and d!), :class-name, and :style."
           :code $ quote $ defcomp comp-select (value items options)
@@ -1771,6 +1971,158 @@
               assert= true $ .includes? html |Alpha
               assert= true $ .includes? html |Beta
             :tags $ #{} :js-only
+        'comp-setting-row $ %{} 'CodeEntry
+          :doc "|Render a horizontal label/description and right-aligned control row that stacks cleanly on mobile (< 640px). Options: :description, :hint, :error (role=alert), :required?, :id, :class-name, and :style."
+          :code $ quote $ defcomp comp-setting-row (label control options)
+            let
+                id-opt $ schema/option-field options :id
+                desc-opt $ schema/option-field options :description
+                hint-opt $ schema/option-field options :hint
+                error-opt $ schema/option-field options :error
+                required? $ schema/field-or options :required? false
+              create-list-element :div
+                {} (:data-name |setting-row)
+                  :class-name $ schema/with-class-name (str-spaced style-setting-row) (schema/option-field options :class-name)
+                  :style $ schema/option-field options :style
+                []
+                  [] 0 $ create-list-element :div
+                    {} $ :class-name style-setting-row-meta
+                    concat
+                      [] $ [] 0 $ create-list-element :label
+                        {} (:class-name style-setting-row-label) (:for id-opt)
+                        concat
+                          [] $ [] 0 $ <> label
+                          if required?
+                            [] $ [] 1 $ span
+                              {} (:class-name style-field-required) (:aria-hidden |true) (:inner-text |*)
+                            []
+                      match desc-opt
+                        (:some desc)
+                          [] $ [] 1 $ div
+                            {} $ :class-name style-setting-row-description
+                            <> desc
+                        (:none) ([])
+                      match hint-opt
+                        (:some hint)
+                          [] $ [] 2 $ div
+                            {} $ :class-name style-setting-row-hint
+                            <> hint
+                        (:none) ([])
+                      match error-opt
+                        (:some err)
+                          [] $ [] 3 $ div
+                            {} (:class-name style-field-error) (:role |alert)
+                            <> err
+                        (:none) ([])
+                  [] 1 $ div
+                    {} (:data-name |setting-row-control) (:class-name style-setting-row-control)
+                    , control
+          :examples $ [] $ quote
+            comp-setting-row "|Stream responses"
+              comp-switch true $ Some $ schema/SwitchOptions :label (Some "|Stream responses")
+              Some $ schema/SettingRowOptions :description (Some "|Display tokens as they arrive.") :hint $ Some "|Recommended for chat"
+          :schema $ quote $ Fn String respo.schema/ChildPresent (Option schema/SettingRowOptions) (-> respo.schema/Component) (:features :io :state)
+        'comp-sheet $ %{} 'CodeEntry
+          :doc "|Render a <dialog>-based responsive sheet: desktop side drawer (:left or :right, default :right) that morphs on mobile (< 640px) into an 85dvh bottom sheet with drag-handle pill and safe-area bottom padding. Supports @starting-style transitions."
+          :code $ quote $ defcomp comp-sheet (content options)
+            let
+                open? $ schema/field-or options :open? false
+                raw-placement $ schema/field-or options :placement :right
+                placement $ match raw-placement (:left :left) (:right :right)
+                  _ $ do
+                    warn-log! $ str "|[respo-ui] comp-sheet received unknown :placement " raw-placement "| (expected :left, :right); falling back to :right"
+                    , :right
+                close-on-backdrop? $ schema/field-or options :close-on-backdrop? true
+                on-close-opt $ schema/option-field options :on-close
+                on-close-fn $ .unwrap-or on-close-opt $ fn ()
+                  fn-type $ Fn (-> Unit) (:features :io :state)
+                  , &unit
+                cancel-handler $ fn (e _d!) (fn-type respo.schema/EventHandler) (prevent-event-default! e) (on-close-fn)
+              [] (effect-dialog-modal open?)
+                if (not open?)
+                  create-list-element :dialog
+                    {} (:data-name |sheet-closed) (:aria-hidden |true) (:class-name style-sheet-root)
+                    []
+                  let
+                      title-opt $ schema/option-field options :title
+                      desc-opt $ schema/option-field options :description
+                      footer-opt $ schema/option-field options :footer
+                      width-val $ schema/field-or options :width |400px
+                      placement-str $ match placement (:left |left) (_ |right)
+                      root-placement-class $ match placement (:left style-sheet-left) (_ style-sheet-right)
+                      panel-placement-class $ match placement (:left style-sheet-panel-left) (_ style-sheet-panel-right)
+                      panel-style $ ui/merge-styles
+                        assert-type
+                          {} $ :width width-val
+                          Map Tag schema/InlineStyleValue
+                        schema/field-or options :style $ {}
+                      aria-label-opt $ match (schema/option-field options :aria-label)
+                        (:some lbl) (Some lbl)
+                        (:none) title-opt
+                      has-header? $ or (.some? title-opt) (.some? desc-opt) (.some? on-close-opt)
+                      header-nodes $ if has-header?
+                        [] $ [] 1 $ create-list-element :div
+                          {} $ :class-name style-dialog-header
+                          concat
+                            if
+                              or (.some? title-opt) (.some? desc-opt)
+                              [] $ [] 0 $ create-list-element :div
+                                {} $ :class-name style-sheet-title-group
+                                concat
+                                  match title-opt
+                                    (:some title-text)
+                                      [] $ [] 0 $ div
+                                        {} $ :class-name style-dialog-title
+                                        <> title-text
+                                    (:none) ([])
+                                  match desc-opt
+                                    (:some desc-text)
+                                      [] $ [] 1 $ div
+                                        {} $ :class-name style-sheet-description
+                                        <> desc-text
+                                    (:none) ([])
+                              []
+                            match (close-click-handler on-close-opt)
+                              (:some handler)
+                                [] $ [] 1 $ button
+                                  {} (:type |button) (:aria-label |Close) (:data-name |sheet-close) (:class-name style-dialog-close) (:on-click handler)
+                                  <> "|×"
+                              (:none) ([])
+                        []
+                      footer-nodes $ match footer-opt
+                        (:some footer)
+                          [] $ [] 3 $ div
+                            {} $ :class-name style-dialog-footer
+                            , footer
+                        (:none) ([])
+                    create-list-element :dialog
+                      {} (:role |dialog) (:data-name |sheet-root)
+                        :class-name $ str-spaced style-sheet-root root-placement-class
+                        :on-cancel cancel-handler
+                        :attrs $ {} (:aria-modal |true) (:data-placement placement-str)
+                        :aria-label aria-label-opt
+                      []
+                        [] 0 $ div $ {} (:role |presentation) (:data-name |sheet-backdrop) (:class-name style-dialog-backdrop)
+                          :on-click $ if close-on-backdrop? (close-click-handler on-close-opt) None
+                        [] 1 $ create-list-element :div
+                          {} (:data-name |sheet-panel)
+                            :class-name $ schema/with-class-name (str-spaced style-sheet-panel panel-placement-class) (schema/option-field options :class-name)
+                            :style panel-style
+                          concat
+                            [] $ [] 0 $ div
+                              {} (:data-name |sheet-handle) (:aria-hidden |true) (:class-name style-sheet-handle)
+                              div $ {} $ :class-name style-sheet-handle-pill
+                            , header-nodes
+                              [] $ [] 2 $ div
+                                {} (:data-name |sheet-body) (:class-name style-dialog-body)
+                                render-content content
+                              , footer-nodes
+          :examples $ [] $ quote
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-sheet "|Inspector details" $ Some
+                schema/SheetOptions :open? (Some true) :placement (Some :right) :title (Some |Inspector) :description (Some "|Inspect run metadata") :width $ Some |400px
+          :schema $ quote $ Fn schema/Content (Option schema/SheetOptions) (-> respo.schema/Component) (:features :io :state)
         'comp-skeleton $ %{} 'CodeEntry
           :doc "|Render an animated loading placeholder. Unlabeled skeletons are decorative; pass :label to expose role=status. Options: :kind (:text or :circle), :width, :height, :class-name, and :style."
           :code $ quote $ defcomp comp-skeleton (options)
@@ -1876,9 +2228,10 @@
                   {} (:data-name |split-secondary) (:class-name style-split-pane-secondary)
                   render-content secondary
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-split-pane ({}) |Left |Right $ Some $ schema/SplitPaneOptions :default-ratio (Some 0.4)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-split-pane ({}) |Left |Right $ Some
+                schema/SplitPaneOptions :default-ratio $ Some 0.4
           :schema $ quote $ Fn StateInput schema/Content schema/Content (Option schema/SplitPaneOptions) (-> respo.schema/Component) (:generics StateInput) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |renders-split-pane-with-separator)
             :code $ quote $ let
@@ -2080,8 +2433,9 @@
             let
                 compact? $ schema/field-or options :compact? false
                 striped? $ schema/field-or options :striped? false
+                mobile-stack? $ schema/field-or options :mobile-stack? false
                 empty-text $ schema/field-or options :empty-text "|No data"
-                table-class $ str-spaced style-table (if compact? style-table-compact |) (if striped? style-table-striped |)
+                table-class $ str-spaced style-table (if compact? style-table-compact |) (if striped? style-table-striped |) (if mobile-stack? style-table-mobile-stack |)
                 col-count $ count columns
                 col-span $ if (> col-count 1) col-count 1
                 header-cells $ -> columns $ map
@@ -2126,7 +2480,9 @@
                               (:none) None
                           [] (:key col)
                             create-element :td
-                              {} $ :style cell-style
+                              {}
+                                :attrs $ {} $ :data-label (:title col)
+                                :style cell-style
                               render-content $ render-fn row
               div
                 {} (:data-name |table-wrap)
@@ -2141,9 +2497,9 @@
                   create-list-element :tbody ({}) body-rows
           :examples $ [] $ quote
             comp-table
-              [] $ schema/TableColumn :key |name :title |Name :render $ fn (row)
-                fn-type $ Fn String $ -> schema/Content
-                , row
+              [] $ schema/TableColumn :key |name :title |Name :render $ the
+                Fn String $ -> schema/Content
+                fn (row) row
               [] |Ada |Linus
               Some $ schema/TableOptions :compact? (Some true) :striped? $ Some true
           :schema $ quote $ Fn
@@ -2262,11 +2618,11 @@
             comp-tabs
               respo-ui.schema/TabsOptions :selected $ Some :book
               [] (respo-ui.schema/TabRoute :tab :book |Book) (respo-ui.schema/TabRoute :tab :card |Card)
-              fn (route d!)
-                fn-type $ Fn (schema/TabRoute Tag)
+              the
+                Fn (schema/TabRoute Tag)
                   Fn (schema/TabRoute Tag) (-> Unit)
                   -> Unit
-                d! route
+                fn (route d!) (d! route)
           :schema $ quote $ Fn (schema/TabsOptions Value)
             List $ schema/TabRoute Value
             Fn (schema/TabRoute Value)
@@ -2529,9 +2885,9 @@
                         true &unit
                 , children-pairs
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              let
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ let
                   leaf $ schema/TreeNode :id |a-1 :label |Leaf :children
                     assert-type ([]) (List schema/TreeNode)
                     , :disabled? false
@@ -2601,12 +2957,10 @@
                       str (:bottom-spacer win) |px
               create-list-element :div attached-props $ concat ([] top-node) visible-nodes $ [] bottom-node
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-virtual-list ({}) ([] |Row-0 |Row-1 |Row-2)
-                fn (item idx)
-                  fn-type $ Fn String Number $ -> schema/Content
-                  str idx "|: " item
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-virtual-list ({}) ([] |Row-0 |Row-1 |Row-2)
+                fn (item idx) (str idx "|: " item)
                 Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan $ Some 2
           :schema $ quote $ Fn StateInput (List Item)
             Fn Item Number $ -> schema/Content
@@ -2697,15 +3051,12 @@
                       str (:bottom-spacer win) |px
               create-list-element :div attached-props $ concat ([] top-node) visible-nodes $ [] bottom-node
           :examples $ [] $ quote
-            fn ()
-              fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
-              comp-virtual-list-dynamic ({}) ([] |Short |Tall)
+            the
+              Fn (-> respo.schema/Component) (:features :io :state)
+              fn () $ comp-virtual-list-dynamic ({}) ([] |Short |Tall)
                 fn (item _idx)
-                  fn-type $ Fn String Number $ -> Number
                   if (&= item |Tall) 72 36
-                fn (item idx)
-                  fn-type $ Fn String Number $ -> schema/Content
-                  str idx "|: " item
+                fn (item idx) (str idx "|: " item)
                 Some $ schema/VirtualListOptions :viewport-height (Some 200) :overscan $ Some 2
           :schema $ quote $ Fn StateInput (List Item)
             Fn Item Number $ -> Number
@@ -3076,6 +3427,30 @@
                 :label item
                 , acc
           :schema $ quote $ Fn (List schema/ComboboxItem) String (-> String)
+        'find-enabled-segment-idx $ %{} 'CodeEntry
+          :code $ quote $ defn find-enabled-segment-idx (items start-idx step group-disabled?)
+            let
+                n $ count items
+              if
+                or group-disabled? $ <= n 0
+                , None $ loop
+                    idx start-idx
+                    steps 0
+                  if (>= steps n) None $ let
+                      wrapped $ cond
+                          < idx 0
+                          + idx n
+                        (>= idx n) (- idx n)
+                        true idx
+                    match (.get items wrapped)
+                      (:some item)
+                        if
+                          .unwrap-or (:disabled item) false
+                          recur (+ wrapped step) (+ steps 1)
+                          Some wrapped
+                      (:none) None
+          :schema $ quote $ Fn (List schema/SelectOption) Number Number Bool
+            -> $ Option Number
         'find-select-label $ %{} 'CodeEntry
           :code $ quote $ defn find-select-label (value items)
             match
@@ -3611,6 +3986,41 @@
           :code $ quote $ defstyle style-alert-warning
             {} $ |& $ {} (:color tokens/color-warning-text) (:background-color tokens/color-warning-soft) (:border-color tokens/color-warning-border)
           :schema $ quote String
+        'style-app-shell $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:min-height |100dvh) (:width |100%) (:background-color tokens/color-bg) (:color tokens/color-text) (:box-sizing :border-box)
+          :schema $ quote String
+        'style-app-shell-backdrop $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell-backdrop
+            {}
+              |& $ {} $ :display :none
+              "|@media (max-width: 760px)" $ {} $ |&
+                {} (:display :block) (:position :fixed) (:inset |0) (:z-index tokens/z-overlay) (:background-color tokens/color-overlay)
+          :schema $ quote String
+        'style-app-shell-body $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell-body
+            {} $ |& $ {} (:display :flex) (:flex |1) (:min-height |0) (:position :relative)
+          :schema $ quote String
+        'style-app-shell-main $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell-main
+            {} $ |& $ {} (:flex |1) (:min-width |0) (:overflow-y :auto) (:box-sizing :border-box)
+          :schema $ quote String
+        'style-app-shell-nav $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell-nav
+            {}
+              |& $ {} (:flex-shrink 0) (:background-color tokens/color-surface-subtle) (:overflow-y :auto) (:box-sizing :border-box)
+                :border-right $ str "|1px solid " tokens/color-border
+              "|@media (max-width: 760px)" $ {}
+                |& $ {} (:position :fixed) (:top |0) (:bottom |0) (:left |0) (:z-index tokens/z-overlay) (:max-width |85vw) (:box-shadow tokens/shadow-lg) (:transform "|translateX(-100%)") (:pointer-events :none) (:transition "|transform 200ms cubic-bezier(0.2, 0, 0, 1)")
+                "|&[data-mobile-open=\"true\"]" $ {} (:transform "|translateX(0)") (:pointer-events :auto)
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :transition :none
+          :schema $ quote String
+        'style-app-shell-topbar $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-app-shell-topbar
+            {} $ |& $ {} (:position :sticky) (:top |0) (:z-index tokens/z-sticky) (:background-color tokens/color-surface) (:flex-shrink 0)
+              :border-bottom $ str "|1px solid " tokens/color-border
+          :schema $ quote String
         'style-attributes-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-attributes-title
             {} $ |$0 $ {} (:margin-bottom tokens/space-2) (:font-size tokens/text-lg) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight)
@@ -3852,14 +4262,27 @@
           :schema $ quote String
         'style-dialog-panel $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dialog-panel
-            {} $ |& $ {} (:position :relative) (:z-index |1) (:max-width |100%) (:max-height |90vh) (:display :flex) (:flex-direction :column) (:overflow :hidden) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-lg)
-              :border $ str "|1px solid " tokens/color-border
+            {}
+              |& $ {} (:position :relative) (:z-index |1) (:max-width |100%) (:max-height |90vh) (:display :flex) (:flex-direction :column) (:overflow :hidden) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-lg) (:opacity 1) (:transform "|translateY(0) scale(1)")
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)"
+                :border $ str "|1px solid " tokens/color-border
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateY(8px) scale(0.98)")
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} (:transition :none) (:transform :none)
           :schema $ quote String
         'style-dialog-root $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dialog-root
             {}
-              |& $ {} (:position :fixed) (:inset |0) (:width |100%) (:height |100%) (:max-width :none) (:max-height :none) (:margin 0) (:border :none) (:background :transparent) (:outline :none) (:z-index tokens/z-modal) (:display :flex) (:align-items :center) (:justify-content :center) (:padding tokens/space-4)
+              |& $ {} (:position :fixed) (:inset |0) (:width |100%) (:height |100%) (:max-width :none) (:max-height :none) (:margin 0) (:border :none) (:background :transparent) (:outline :none) (:z-index tokens/z-modal) (:align-items :center) (:justify-content :center) (:padding tokens/space-4) (:opacity 0)
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), overlay 200ms cubic-bezier(0.2, 0, 0, 1) allow-discrete, display 200ms cubic-bezier(0.2, 0, 0, 1) allow-discrete"
+              "|&:not([open])" $ {} $ :display :none
+              |&[open] $ {} (:display :flex) (:opacity 1)
               |&::backdrop $ {} $ :background :transparent
+              |@starting-style $ {} $ |&[open]
+                {} $ :opacity 0
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :transition :none
           :schema $ quote String
         'style-dialog-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dialog-title
@@ -3883,22 +4306,35 @@
           :schema $ quote String
         'style-drawer-panel $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-panel
-            {} $ |& $ {} (:position :relative) (:z-index |1) (:display :flex) (:flex-direction :column) (:overflow :hidden) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-lg)
+            {}
+              |& $ {} (:position :relative) (:z-index |1) (:display :flex) (:flex-direction :column) (:overflow :hidden) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-lg) (:opacity 1) (:transform "|translate3d(0, 0, 0)")
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)"
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} (:transition :none) (:transform :none)
           :schema $ quote String
         'style-drawer-panel-bottom $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-panel-bottom
-            {} $ |& $ {} (:width |100%) (:max-height |85vh) (:border-top-left-radius tokens/radius-lg) (:border-top-right-radius tokens/radius-lg)
-              :border-top $ str "|1px solid " tokens/color-border
+            {}
+              |& $ {} (:width |100%) (:max-height |85vh) (:border-top-left-radius tokens/radius-lg) (:border-top-right-radius tokens/radius-lg)
+                :border-top $ str "|1px solid " tokens/color-border
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateY(24px)")
           :schema $ quote String
         'style-drawer-panel-left $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-panel-left
-            {} $ |& $ {} (:height |100%) (:max-width |100vw)
-              :border-right $ str "|1px solid " tokens/color-border
+            {}
+              |& $ {} (:height |100%) (:max-width |100vw)
+                :border-right $ str "|1px solid " tokens/color-border
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateX(-24px)")
           :schema $ quote String
         'style-drawer-panel-right $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-panel-right
-            {} $ |& $ {} (:height |100%) (:max-width |100vw)
-              :border-left $ str "|1px solid " tokens/color-border
+            {}
+              |& $ {} (:height |100%) (:max-width |100vw)
+                :border-left $ str "|1px solid " tokens/color-border
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateX(24px)")
           :schema $ quote String
         'style-drawer-right $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-right
@@ -3906,7 +4342,13 @@
           :schema $ quote String
         'style-drawer-root $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-root
-            {} $ |& $ {} (:position :fixed) (:inset |0) (:z-index tokens/z-modal) (:display :flex)
+            {}
+              |& $ {} (:position :fixed) (:inset |0) (:z-index tokens/z-modal) (:display :flex) (:opacity 1)
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), display 200ms cubic-bezier(0.2, 0, 0, 1) allow-discrete"
+              |@starting-style $ {} $ |&
+                {} $ :opacity 0
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :transition :none
           :schema $ quote String
         'style-dropdown-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-dropdown-item
@@ -3983,6 +4425,38 @@
           :code $ quote $ defstyle style-kbd-plus
             {} $ |& $ {} (:margin-right tokens/space-1) (:font-size tokens/text-xs) (:color tokens/color-text-muted)
           :schema $ quote String
+        'style-page-header $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-2) (:padding-bottom tokens/space-4) (:box-sizing :border-box)
+              :border-bottom $ str "|1px solid " tokens/color-border
+          :schema $ quote String
+        'style-page-header-actions $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-actions
+            {} $ |& $ {} (:display :flex) (:align-items :center) (:gap tokens/space-2) (:flex-wrap :wrap) (:flex-shrink 0)
+          :schema $ quote String
+        'style-page-header-description $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-description
+            {} $ |& $ {} (:margin 0) (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
+          :schema $ quote String
+        'style-page-header-eyebrow $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-eyebrow
+            {} $ |& $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:letter-spacing |0.06em) (:text-transform :uppercase) (:color tokens/color-text-muted)
+          :schema $ quote String
+        'style-page-header-main $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-main
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-1) (:min-width |0) (:flex |1)
+          :schema $ quote String
+        'style-page-header-row $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-row
+            {}
+              |& $ {} (:display :flex) (:align-items :flex-end) (:justify-content :space-between) (:gap tokens/space-4) (:flex-wrap :wrap)
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:flex-direction :column) (:align-items :stretch) (:gap tokens/space-3)
+          :schema $ quote String
+        'style-page-header-title $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-page-header-title
+            {} $ |& $ {} (:margin 0) (:font-size tokens/text-2xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
+          :schema $ quote String
         'style-pagination $ %{} 'CodeEntry
           :code $ quote $ defstyle style-pagination
             {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-1)
@@ -4027,10 +4501,18 @@
         'style-popover-panel $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-panel
             {}
-              |& $ {} (:position :absolute) (:z-index tokens/z-dropdown) (:min-width |180px) (:margin 0) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-md) (:padding tokens/space-3)
+              |& $ {} (:position :absolute) (:z-index tokens/z-dropdown) (:min-width |180px) (:margin 0) (:border-radius tokens/radius-lg) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-md) (:padding tokens/space-3) (:opacity 1) (:transform "|translateY(0) scale(1)")
+                :transition "|opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), overlay 160ms cubic-bezier(0.2, 0, 0, 1) allow-discrete, display 160ms cubic-bezier(0.2, 0, 0, 1) allow-discrete"
                 :border $ str "|1px solid " tokens/color-border
+              "|&[popover]:not(:popover-open)" $ {} (:opacity 0) (:transform "|translateY(-4px) scale(0.985)")
+              |&:popover-open $ {} (:opacity 1) (:transform "|translateY(0) scale(1)")
+              |@starting-style $ {}
+                |& $ {} (:opacity 0) (:transform "|translateY(-4px) scale(0.985)")
+                |&:popover-open $ {} (:opacity 0) (:transform "|translateY(-4px) scale(0.985)")
               "|@supports (position-anchor: --rui-a)" $ {} $ |&
                 {} (:position :fixed) (:inset :auto) (:position-try-fallbacks "|flip-block, flip-inline")
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} (:transition :none) (:transform :none)
           :schema $ quote String
         'style-popover-top-end $ %{} 'CodeEntry
           :code $ quote $ defstyle style-popover-top-end
@@ -4072,6 +4554,35 @@
         'style-radio-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-radio-item
             {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:font-size tokens/text-md) (:line-height tokens/leading-normal) (:cursor :pointer)
+          :schema $ quote String
+        'style-segmented $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented
+            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-0-5) (:padding tokens/space-0-5) (:border-radius tokens/radius-md) (:background-color tokens/color-surface-muted) (:box-sizing :border-box)
+              :border $ str "|1px solid " tokens/color-border
+          :schema $ quote String
+        'style-segmented-item $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented-item
+            {}
+              |& $ {} (:appearance :none) (:border :none) (:background :transparent) (:color tokens/color-text-secondary) (:font-family tokens/font-sans) (:font-weight tokens/weight-medium) (:line-height tokens/leading-tight) (:border-radius tokens/radius-sm) (:cursor :pointer) (:transition tokens/transition-colors) (:white-space :nowrap) (:display :inline-flex) (:align-items :center) (:justify-content :center) (:box-sizing :border-box)
+              "|&:hover:not(:disabled)" $ {} $ :color tokens/color-text
+              |&:focus-visible $ {} (:outline :none) (:box-shadow tokens/focus-ring)
+              |&:disabled $ {} (:opacity |0.45) (:cursor :not-allowed)
+          :schema $ quote String
+        'style-segmented-item-active $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented-item-active
+            {} $ |& $ {} (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-xs)
+          :schema $ quote String
+        'style-segmented-lg $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented-lg
+            {} $ |& $ {} (:height tokens/control-lg) (:padding-left tokens/control-lg-padding) (:padding-right tokens/control-lg-padding) (:font-size tokens/text-md)
+          :schema $ quote String
+        'style-segmented-md $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented-md
+            {} $ |& $ {} (:height tokens/control-md) (:padding-left tokens/control-md-padding) (:padding-right tokens/control-md-padding) (:font-size tokens/text-sm)
+          :schema $ quote String
+        'style-segmented-sm $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-segmented-sm
+            {} $ |& $ {} (:height tokens/control-sm) (:padding-left tokens/control-sm-padding) (:padding-right tokens/control-sm-padding) (:font-size tokens/text-xs)
           :schema $ quote String
         'style-select-check $ %{} 'CodeEntry
           :code $ quote $ defstyle style-select-check
@@ -4136,6 +4647,106 @@
         'style-selected-tab $ %{} 'CodeEntry
           :code $ quote $ defstyle style-selected-tab
             {} $ |&& $ {} (:color tokens/color-primary) (:font-weight tokens/weight-medium)
+          :schema $ quote String
+        'style-setting-row $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row
+            {}
+              |& $ {} (:display :flex) (:align-items :flex-start) (:justify-content :space-between) (:gap tokens/space-4) (:padding-top tokens/space-3) (:padding-bottom tokens/space-3) (:box-sizing :border-box)
+                :border-bottom $ str "|1px solid " tokens/color-border
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:flex-direction :column) (:align-items :stretch) (:gap tokens/space-2)
+          :schema $ quote String
+        'style-setting-row-control $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row-control
+            {}
+              |& $ {} (:display :flex) (:align-items :center) (:justify-content :flex-end) (:flex-shrink 0)
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:justify-content :flex-start) (:width |100%)
+          :schema $ quote String
+        'style-setting-row-description $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row-description
+            {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
+          :schema $ quote String
+        'style-setting-row-hint $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row-hint
+            {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-text-muted)
+          :schema $ quote String
+        'style-setting-row-label $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row-label
+            {} $ |& $ {} (:font-size tokens/text-sm) (:font-weight tokens/weight-medium) (:line-height tokens/leading-normal) (:color tokens/color-text)
+          :schema $ quote String
+        'style-setting-row-meta $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-setting-row-meta
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-1) (:min-width |0) (:flex |1)
+          :schema $ quote String
+        'style-sheet-description $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-description
+            {} $ |& $ {} (:font-size tokens/text-xs) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
+          :schema $ quote String
+        'style-sheet-handle $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-handle
+            {}
+              |& $ {} $ :display :none
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:display :flex) (:justify-content :center) (:padding-top tokens/space-2) (:padding-bottom tokens/space-1) (:flex-shrink 0)
+          :schema $ quote String
+        'style-sheet-handle-pill $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-handle-pill
+            {} $ |& $ {} (:width |36px) (:height |4px) (:border-radius tokens/radius-full) (:background-color tokens/color-border-strong)
+          :schema $ quote String
+        'style-sheet-left $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-left
+            {} $ |& $ {} (:justify-content :flex-start) (:align-items :stretch)
+          :schema $ quote String
+        'style-sheet-panel $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-panel
+            {}
+              |& $ {} (:position :relative) (:z-index |1) (:height |100%) (:max-width |100vw) (:display :flex) (:flex-direction :column) (:overflow :hidden) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-lg) (:box-sizing :border-box) (:opacity 1) (:transform "|translate3d(0, 0, 0)")
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)"
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:width "|100% !important") (:max-width |100vw) (:height :auto) (:max-height |85dvh) (:border-top-left-radius tokens/radius-lg) (:border-top-right-radius tokens/radius-lg) (:border-left :none) (:border-right :none) (:padding-bottom "|env(safe-area-inset-bottom, 0px)")
+                  :border-top $ str "|1px solid " tokens/color-border
+              "|@media (max-width: 640px) and (prefers-reduced-motion: no-preference)" $ {} $ |@starting-style
+                {} $ |& $ {} (:opacity 0) (:transform "|translateY(24px)")
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} (:transition :none) (:transform :none)
+          :schema $ quote String
+        'style-sheet-panel-left $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-panel-left
+            {}
+              |& $ {} $ :border-right (str "|1px solid " tokens/color-border)
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateX(-24px)")
+          :schema $ quote String
+        'style-sheet-panel-right $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-panel-right
+            {}
+              |& $ {} $ :border-left (str "|1px solid " tokens/color-border)
+              |@starting-style $ {} $ |&
+                {} (:opacity 0) (:transform "|translateX(24px)")
+          :schema $ quote String
+        'style-sheet-right $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-right
+            {} $ |& $ {} (:justify-content :flex-end) (:align-items :stretch)
+          :schema $ quote String
+        'style-sheet-root $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-root
+            {}
+              |& $ {} (:position :fixed) (:inset |0) (:width |100%) (:height |100%) (:max-width :none) (:max-height :none) (:margin 0) (:padding 0) (:border :none) (:background :transparent) (:outline :none) (:z-index tokens/z-modal) (:opacity 0)
+                :transition "|opacity 200ms cubic-bezier(0.2, 0, 0, 1), overlay 200ms cubic-bezier(0.2, 0, 0, 1) allow-discrete, display 200ms cubic-bezier(0.2, 0, 0, 1) allow-discrete"
+              "|&:not([open])" $ {} $ :display :none
+              |&[open] $ {} (:display :flex) (:opacity 1)
+              |&::backdrop $ {} $ :background :transparent
+              |@starting-style $ {} $ |&[open]
+                {} $ :opacity 0
+              "|@media (max-width: 640px)" $ {} $ |&[open]
+                {} (:align-items :flex-end) (:justify-content :stretch)
+              "|@media (prefers-reduced-motion: reduce)" $ {} $ |&
+                {} $ :transition :none
+          :schema $ quote String
+        'style-sheet-title-group $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-sheet-title-group
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-0-5) (:min-width |0) (:flex |1)
           :schema $ quote String
         'style-skeleton $ %{} 'CodeEntry
           :code $ quote $ defstyle style-skeleton
@@ -4292,6 +4903,18 @@
         'style-table-empty $ %{} 'CodeEntry
           :code $ quote $ defstyle style-table-empty
             {} $ |& $ {} (:text-align :center) (:color tokens/color-text-muted) (:padding tokens/space-6)
+          :schema $ quote String
+        'style-table-mobile-stack $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-table-mobile-stack
+            {} $ "|@media (max-width: 640px)" $ {}
+              "|& thead" $ {} $ :display :none
+              "|& tbody" $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-3) (:padding tokens/space-2)
+              "|& tbody tr" $ {} (:display :flex) (:flex-direction :column) (:border-radius tokens/radius-md) (:background-color tokens/color-surface) (:overflow :hidden)
+                :border $ str "|1px solid " tokens/color-border
+              "|& tbody td" $ {} (:display :flex) (:justify-content :space-between) (:align-items :baseline) (:gap tokens/space-3) (:text-align :right)
+                :border-bottom $ str "|1px solid " tokens/color-border
+              "|& tbody td:last-child" $ {} $ :border-bottom :none
+              "|& tbody td::before" $ {} (:content "|attr(data-label)") (:font-weight tokens/weight-semibold) (:color tokens/color-text-secondary) (:text-align :left) (:flex-shrink 0)
           :schema $ quote String
         'style-table-striped $ %{} 'CodeEntry
           :code $ quote $ defstyle style-table-striped
@@ -4535,6 +5158,368 @@
           respo.ffi.browser :as respo-browser
           respo.hooks :refer $ Scrollable write-clipboard-safe!
           respo.dom :as dom
+    'respo-ui.comp.ai-page $ %{} 'FileEntry
+      :defs $ {}
+        'CardinalityRow $ %{} 'CodeEntry
+          :code $ quote $ defstruct CardinalityRow (:pattern String) (:component String) (:notes String)
+          :schema $ quote StructDef
+        'GuardrailRule $ %{} 'CodeEntry
+          :code $ quote $ defstruct GuardrailRule (:index String) (:title String) (:detail String)
+          :schema $ quote StructDef
+        'LayerRow $ %{} 'CodeEntry
+          :code $ quote $ defstruct LayerRow (:layer String) (:role String) (:components String) (:mobile String)
+          :schema $ quote StructDef
+        'ai-blueprint-snippet $ %{} 'CodeEntry
+          :code $ quote $ def ai-blueprint-snippet "|comp-app-shell sidebar-nav\n  div ({})\n    comp-page-header \"|Model Settings\" $ Some $ PageHeaderOptions :eyebrow (Some |Workspace)\n    comp-setting-row \"|Density\"\n      comp-segmented density-items mode $ Some $ SegmentedOptions :on-change (Some on-mode)\n      Some $ SettingRowOptions :description (Some \"|Choose layout density.\")\n    comp-sheet inspector-body $ Some $ SheetOptions :open? (Some open?) :title (Some |Inspector)\n  Some $ AppShellOptions :nav-width (Some |220px) :mobile-open? (Some nav-open?)"
+          :schema $ quote String
+        'ai-prompt-snippet $ %{} 'CodeEntry
+          :code $ quote $ defn ai-prompt-snippet (lang)
+            i18n/pick lang "|You are building a Respo UI (Calcit) interface.\n- Follow L0-L3 hierarchy: comp-app-shell -> comp-page-header + comp-tabs -> comp-segmented / comp-setting-row / comp-table -> comp-sheet / comp-dialog.\n- Use ONLY semantic tokens/color-* (never raw #hex, hsl(), rgb(), or raw palette tokens).\n- Pick controls by cardinality: 2-5 -> comp-segmented, 6-15 -> comp-select, 15+ -> comp-combobox.\n- Never nest comp-tabs inside comp-tabs or open a modal inside another modal.\n- Enable :mobile-stack? true on comp-table and use comp-sheet for responsive inspectors." "|你正在使用 Respo UI (Calcit) 构建界面：\n- 遵循 L0–L3 层级：comp-app-shell -> comp-page-header + comp-tabs -> comp-segmented / comp-setting-row / comp-table -> comp-sheet / comp-dialog。\n- 仅使用 tokens/color-* 语义化令牌，禁止原始 #hex、hsl()、rgb() 与基础色板令牌。\n- 按选项数量选型：2–5 项用 comp-segmented，6–15 项用 comp-select，15+ 项用 comp-combobox。\n- 禁止双层 comp-tabs 与弹窗嵌套，表格开启 :mobile-stack? true，详情面板使用 comp-sheet。"
+          :schema $ quote $ Fn Tag (-> String)
+        'cardinality-rows $ %{} 'CodeEntry
+          :code $ quote $ defn cardinality-rows (lang)
+            []
+              CardinalityRow :pattern (i18n/pick lang "|2–5 mutually exclusive options" "|2–5 个互斥选项") :component |comp-segmented :notes $ i18n/pick lang "|Immediate visibility, arrow keys & IME guard" "|全部选项立即可见，支持方向键与输入法保护"
+              CardinalityRow :pattern (i18n/pick lang "|6–15 discrete options" "|6–15 个离散选项") :component |comp-select :notes $ i18n/pick lang "|Compact native dropdown with 16px touch font" "|原生下拉控件，触控端自动 16px 防缩放"
+              CardinalityRow :pattern (i18n/pick lang "|15+ searchable options" "|15+ 个可搜索选项") :component |comp-combobox :notes $ i18n/pick lang "|Type-ahead filtering with keyboard selection" "|支持关键词检索、清空与键盘导航"
+              CardinalityRow :pattern (i18n/pick lang "|Binary on/off preference" "|二元开关设置") :component "|comp-setting-row + comp-switch" :notes $ i18n/pick lang "|Pairs label, description, hint & aligned toggle" "|统一承载标题、说明、提示与右对齐开关"
+              CardinalityRow :pattern (i18n/pick lang "|Global command or route jump" "|全局命令或快速跳转") :component |comp-command-palette :notes $ i18n/pick lang "|Keyboard-first Cmd+K search across actions" "|键盘优先的 Cmd+K 命令面板"
+          :schema $ quote $ Fn Tag
+            -> $ List CardinalityRow
+        'comp-ai-live-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-ai-live-demo (states lang)
+            let
+                mode-slot $ use-state (>> states :mode) String |compact
+                mode $ .get mode-slot
+                stack-slot $ use-state (>> states :stack) Bool true
+                stack? $ .get stack-slot
+                sheet-slot $ use-state (>> states :sheet) Bool false
+                sheet-open? $ .get sheet-slot
+                mode-options $ []
+                  SelectOption :value |compact :label $ i18n/pick lang |Compact "|紧凑"
+                  SelectOption :value |comfortable :label $ i18n/pick lang |Comfortable "|舒适"
+                  SelectOption :value |inspector :label $ i18n/pick lang |Inspector "|检查器"
+              div
+                {} $ :class-name style-demo-panel
+                comp-setting-row (i18n/pick lang "|Workspace density" "|工作区密度")
+                  comp-segmented mode-options mode $ Some $ SegmentedOptions :aria-label
+                    Some $ i18n/pick lang "|Workspace density" "|工作区密度"
+                    , :on-change
+                      Some $ fn (next-mode d!)
+                        fn-type $ Fn String
+                          Fn respo-ui.schema/Op $ -> Unit
+                          -> Unit
+                          :features :io :state
+                        .set! mode-slot next-mode d!
+                  Some $ SettingRowOptions :description
+                    Some $ i18n/pick lang "|2–5 mutually exclusive modes belong in comp-segmented." "|2–5 个互斥选项优先使用 comp-segmented。"
+                    , :hint $ Some (i18n/pick lang "|Try arrow keys (Left / Right / Home / End)" "|支持键盘方向键与 Home / End 切换")
+                comp-setting-row (i18n/pick lang "|Mobile card-stack table" "|移动端卡片表格")
+                  comp-switch stack? $ Some $ SwitchOptions :label
+                    Some $ i18n/pick lang "|Enable :mobile-stack?" "|开启 :mobile-stack?"
+                    , :on-change
+                      Some $ fn (next-v d!)
+                        fn-type $ Fn Bool
+                          Fn respo-ui.schema/Op $ -> Unit
+                          -> Unit
+                          :features :io :state
+                        .set! stack-slot next-v d!
+                  Some $ SettingRowOptions :description $ Some
+                    i18n/pick lang "|Stacks table cells vertically with data-label below 640px." "|在 640px 以下自动转为带字段标签的卡片。"
+                comp-setting-row (i18n/pick lang "|L3 responsive inspector" "|L3 响应式检查器")
+                  comp-button (i18n/pick lang "|Open inspector sheet" "|打开检查器抽屉")
+                    Some $ ButtonOptions :kind (Some :primary) :on-click $ Some
+                      fn (_e d!) (.set! sheet-slot true d!)
+                  Some $ SettingRowOptions :description $ Some
+                    i18n/pick lang "|Desktop side drawer; mobile 85dvh bottom sheet with drag handle." "|桌面端为侧抽屉，移动端自动变为 85dvh 底部抽屉。"
+                div
+                  {} $ :class-name style-demo-status
+                  <> $ i18n/pick lang "|Live state:" "|当前状态："
+                  comp-tag :info $ str |mode= mode
+                  comp-tag (if stack? :success :default)
+                    str |mobile-stack?= $ if stack? |true |false
+                  comp-tag (if sheet-open? :warning :default)
+                    str |sheet= $ if sheet-open? |open |closed
+                comp-sheet
+                  div
+                    {} $ :class-name $ str-spaced css/column css/gap8
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|This L3 sheet renders as a right-side drawer on desktop and morphs into an 85dvh bottom sheet with a drag handle on viewports under 640px." "|此 L3 抽屉在桌面端以右侧抽屉展示，在 640px 以下视口自动变为带顶部抓手的 85dvh 底部抽屉。"
+                    comp-setting-row (i18n/pick lang "|Selected density" "|当前密度") (comp-tag :info mode) None
+                    comp-setting-row (i18n/pick lang "|Table mobile stack" "|移动端表格堆叠")
+                      comp-tag (if stack? :success :default) (if stack? |enabled |disabled)
+                      , None
+                  Some $ SheetOptions :open? (Some sheet-open?) :placement (Some :right) :title
+                    Some $ i18n/pick lang "|Run Inspector" "|运行检查器"
+                    , :description
+                      Some $ i18n/pick lang "|L3 transient detail surface" "|L3 临时详情面板"
+                      , :width (Some |400px) :footer $ Some
+                        comp-button (i18n/pick lang |Close "|关闭")
+                          Some $ ButtonOptions :kind (Some :primary) :on-click $ Some
+                            fn (_e d!) (.set! sheet-slot false d!)
+          :schema $ quote $ Fn respo.schema/States Tag (-> respo.schema/Component) (:features :io :state)
+        'comp-ai-page $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-ai-page (states lang)
+            let
+                l-cols $ []
+                  TableColumn :key |layer :title (i18n/pick lang |Layer "|层级") :render $ fn (row)
+                    fn-type $ Fn LayerRow $ -> Content
+                    , row.:layer
+                  TableColumn :key |role :title (i18n/pick lang |Role "|职责") :render $ fn (row)
+                    fn-type $ Fn LayerRow $ -> Content
+                    , row.:role
+                  TableColumn :key |components :title (i18n/pick lang |Components "|核心组件") :render $ fn (row)
+                    fn-type $ Fn LayerRow $ -> Content
+                    , row.:components
+                  TableColumn :key |mobile :title (i18n/pick lang "|Mobile adaptation" "|移动端适配") :render $ fn (row)
+                    fn-type $ Fn LayerRow $ -> Content
+                    , row.:mobile
+                c-cols $ []
+                  TableColumn :key |pattern :title (i18n/pick lang "|Pattern / Cardinality" "|场景 / 选项数量") :render $ fn (row)
+                    fn-type $ Fn CardinalityRow $ -> Content
+                    , row.:pattern
+                  TableColumn :key |component :title (i18n/pick lang |Component "|推荐组件") :render $ fn (row)
+                    fn-type $ Fn CardinalityRow $ -> Content
+                    , row.:component
+                  TableColumn :key |notes :title (i18n/pick lang |Guidance "|选型说明") :render $ fn (row)
+                    fn-type $ Fn CardinalityRow $ -> Content
+                    , row.:notes
+              div
+                {} $ :class-name style-ai-page
+                comp-page-header (i18n/pick lang "|AI UI Guide & Guardrails" "|AI 界面指南与护栏规范")
+                  Some $ PageHeaderOptions :eyebrow
+                    Some $ i18n/pick lang "|AI-NATIVE DESIGN SYSTEM" "|AI 原生设计系统"
+                    , :description
+                      Some $ i18n/pick lang "|Deterministic layout hierarchy, cardinality rules, hard visual guardrails, and desktop+mobile responsive primitives for AI agents and engineers." "|面向 AI 代理与工程师的确定性层级结构、组件选型矩阵、视觉护栏与桌面/移动端响应式规范。"
+                      , :primary-action $ Some
+                        comp-button (i18n/pick lang "|Browse 52 components" "|浏览 52 个组件")
+                          Some $ ButtonOptions :kind (Some :primary) :on-click $ Some (on-route |components.html)
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|1. L0–L3 Navigation Hierarchy" "|1. L0–L3 导航层级矩阵"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Every screen composes at most four spatial layers from outer shell to transient inspector." "|每个页面最多由四层空间结构组成，从外层应用骨架到临时检查器边界清晰。"
+                  comp-table l-cols (layer-rows lang)
+                    Some $ TableOptions :compact? (Some true) :striped? (Some true) :aria-label
+                      Some $ i18n/pick lang "|L0 to L3 navigation hierarchy matrix" "|L0 至 L3 导航层级矩阵"
+                      , :mobile-stack? $ Some true
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|2. Cardinality Component Selection" "|2. 基于选项数量的组件选型"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Choose input controls mechanically by option count and interaction cadence." "|根据选项数量与交互频率机械化选择最合适的控件，避免界面拥挤。"
+                  comp-table c-cols (cardinality-rows lang)
+                    Some $ TableOptions :compact? (Some true) :striped? (Some true) :aria-label
+                      Some $ i18n/pick lang "|Cardinality component selection matrix" "|组件选型矩阵"
+                      , :mobile-stack? $ Some true
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|3. Six Hard Visual Guardrails" "|3. 六条硬性视觉护栏"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Enforced automatically in CI by yarn lint:design on every snapshot change." "|由 yarn lint:design 在编译与 CI 阶段自动强制校验。"
+                  respo.core/list->
+                    {} $ :class-name style-guardrail-grid
+                    map (guardrail-rules lang)
+                      fn (rule)
+                        [] rule.:index $ div
+                          {} $ :class-name style-guardrail-item
+                          div
+                            {} $ :class-name style-guardrail-head
+                            div
+                              {} $ :class-name style-guardrail-index
+                              <> rule.:index
+                            div
+                              {} $ :class-name style-guardrail-title
+                              <> rule.:title
+                          div
+                            {} $ :class-name style-guardrail-detail
+                            <> rule.:detail
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|4. Desktop + Mobile Responsive Rules" "|4. 桌面与移动端响应式规则"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Shells, sheets, tables, and touch targets adapt automatically without separate mobile components." "|骨架、抽屉、表格与触控目标自动响应视口与输入设备，无需维护两套移动端组件。"
+                  comp-table c-cols (responsive-rows lang)
+                    Some $ TableOptions :compact? (Some true) :striped? (Some true) :aria-label
+                      Some $ i18n/pick lang "|Desktop and mobile responsive rules" "|桌面与移动端响应式规则"
+                      , :mobile-stack? $ Some true
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|5. Live Interactive Demo" "|5. 交互式实时演示"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Test comp-segmented, comp-setting-row, and comp-sheet together in real time." "|实时体验 comp-segmented、comp-setting-row 与 comp-sheet 的组合交互。"
+                  comp-ai-live-demo (>> states :live-demo) lang
+                div
+                  {} $ :class-name style-ai-section
+                  div
+                    {} $ :class-name style-ai-section-head
+                    div
+                      {} $ :class-name style-ai-section-title
+                      <> $ i18n/pick lang "|6. Copyable AI Prompt & Blueprint" "|6. 可复制的 AI 提示词与代码蓝图"
+                    div
+                      {} $ :class-name style-ai-section-desc
+                      <> $ i18n/pick lang "|Paste into your agent system prompt or start directly from llms.txt and llms/recipes.md." "|可直接粘贴至 AI 代理系统提示词，或配合仓库根目录的 llms.txt 与 llms/recipes.md 使用。"
+                  div
+                    {} $ :class-name style-snippet-stack
+                    div
+                      {} $ :class-name style-snippet-label
+                      <> $ i18n/pick lang "|System prompt snippet" "|系统提示词片段"
+                    comp-snippet (ai-prompt-snippet lang) None
+                    div
+                      {} $ :class-name style-snippet-label
+                      <> $ i18n/pick lang "|L0–L3 Calcit blueprint" "|L0–L3 Calcit 蓝图"
+                    comp-snippet ai-blueprint-snippet None
+          :schema $ quote $ Fn respo.schema/States Tag (-> respo.schema/Component) (:features :io :state)
+        'guardrail-rules $ %{} 'CodeEntry
+          :code $ quote $ defn guardrail-rules (lang)
+            []
+              GuardrailRule :index |01 :title (i18n/pick lang "|Semantic tokens only" "|仅使用语义化设计令牌") :detail $ i18n/pick lang "|Use tokens/color-* exclusively. Raw #hex, hsl(), rgb(), and raw palette tokens (slate-*, blue-*) are rejected by lint:design." "|仅使用 tokens/color-*，禁止原始 #hex、hsl()、rgb() 与基础色板令牌，确保亮暗主题自动一致。"
+              GuardrailRule :index |02 :title (i18n/pick lang "|Micro-radius & hairline borders" "|微圆角与 1px 结构细线") :detail $ i18n/pick lang "|Prefer tokens/radius-sm/md, 1px tokens/color-border dividers, and pale-tinted accents over heavy drop shadows." "|优先使用微圆角、1px 结构细线与淡色功能底色，避免厚重阴影与过度装饰。"
+              GuardrailRule :index |03 :title (i18n/pick lang "|No double tabs" "|禁止双层嵌套标签页") :detail $ i18n/pick lang "|Never nest comp-tabs inside comp-tabs. Use comp-tabs for L1 views and comp-segmented for L2 sub-modes." "|严禁在 comp-tabs 内再嵌套 comp-tabs；L1 用 comp-tabs，L2 局部切换用 comp-segmented。"
+              GuardrailRule :index |04 :title (i18n/pick lang "|No nested modals" "|禁止弹窗叠加嵌套") :detail $ i18n/pick lang "|Never open comp-dialog, comp-drawer, or comp-sheet inside another overlay. Replace or close the active L3 surface first." "|禁止在弹窗或抽屉内再打开另一个浮层，保持单一 L3 交互焦点。"
+              GuardrailRule :index |05 :title (i18n/pick lang "|Max 2 cards per viewport block" "|单区块不超过 2 个卡片") :detail $ i18n/pick lang "|Avoid card-in-card walls. Organize settings with comp-setting-row and structured data with comp-table." "|避免卡片套卡片与卡片墙，优先使用 comp-setting-row 与 comp-table 呈现信息密度。"
+              GuardrailRule :index |06 :title (i18n/pick lang "|Touch & mobile ergonomics" "|触控目标与移动端适配") :detail $ i18n/pick lang "|pointer: coarse scales control heights to 32/40/46px and inputs to 16px; use 100dvh, css/safe-bottom-bar, and :mobile-stack?." "|触控设备自动放大控件高度至 32/40/46px 与 16px 字号，配合 100dvh、安全区底部栏与移动卡片表格。"
+          :schema $ quote $ Fn Tag
+            -> $ List GuardrailRule
+        'layer-rows $ %{} 'CodeEntry
+          :code $ quote $ defn layer-rows (lang)
+            []
+              LayerRow :layer |L0 :role (i18n/pick lang "|Application frame & global nav" "|应用骨架与全局导航") :components "|comp-app-shell, topbar" :mobile $ i18n/pick lang "|Slide-over drawer below 760px" "|< 760px 自动切换为侧滑抽屉"
+              LayerRow :layer |L1 :role (i18n/pick lang "|Page header & primary views" "|页面标题与主视图切换") :components "|comp-page-header, comp-tabs" :mobile $ i18n/pick lang "|Actions wrap cleanly; tabs stay single-row" "|操作按钮自适应换行，单层标签栏"
+              LayerRow :layer |L2 :role (i18n/pick lang "|Section controls, settings & tables" "|局部切换、设置项与数据表格") :components "|comp-segmented, comp-setting-row, comp-table" :mobile $ i18n/pick lang "|Rows stack vertically; table cards via :mobile-stack?" "|设置行纵向堆叠，表格自动卡片化"
+              LayerRow :layer |L3 :role (i18n/pick lang "|Transient inspectors & confirmations" "|临时检查器、浮层与确认框") :components "|comp-sheet, comp-dialog, comp-popover" :mobile $ i18n/pick lang "|comp-sheet morphs to 85dvh bottom sheet (< 640px)" "|comp-sheet < 640px 变为 85dvh 底部抽屉"
+          :schema $ quote $ Fn Tag
+            -> $ List LayerRow
+        'responsive-rows $ %{} 'CodeEntry
+          :code $ quote $ defn responsive-rows (lang)
+            []
+              CardinalityRow :pattern |comp-app-shell :component "|< 760px drawer" :notes $ i18n/pick lang "|Desktop 220px sunken rail collapses to slide-over drawer with backdrop." "|桌面端 220px 侧栏在 < 760px 自动收起为带遮罩的侧滑导航抽屉。"
+              CardinalityRow :pattern |comp-sheet :component "|< 640px 85dvh sheet" :notes $ i18n/pick lang "|Desktop side drawer morphs into bottom sheet with drag handle & safe-area padding." "|桌面端侧抽屉在 < 640px 自动变为带顶部抓手与安全区内边距的 85dvh 底部抽屉。"
+              CardinalityRow :pattern "|comp-table :mobile-stack?" :component "|< 640px data-label cards" :notes $ i18n/pick lang "|Each row renders as a labeled card using td[data-label] with zero horizontal scroll." "|移动端每行自动转为带字段标签的卡片布局，彻底消除表格横向滚动。"
+              CardinalityRow :pattern "|@media (pointer: coarse)" :component "|40px targets, 16px inputs" :notes $ i18n/pick lang "|Automatically enlarges touch controls and prevents iOS Safari input focus zoom." "|触控屏幕自动放大点击热区并锁定输入框 16px 字号，防止 iOS Safari 聚焦放大。"
+          :schema $ quote $ Fn Tag
+            -> $ List CardinalityRow
+        'style-ai-page $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-ai-page
+            {}
+              |& $ {} (:max-width |960px) (:margin "|0 auto") (:padding "|28px 24px 64px") (:display :flex) (:flex-direction :column) (:gap tokens/space-8)
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} (:padding "|20px 16px 48px") (:gap tokens/space-6)
+          :schema $ quote String
+        'style-ai-section $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-ai-section
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-3)
+          :schema $ quote String
+        'style-ai-section-desc $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-ai-section-desc
+            {} $ |& $ {} (:font-size tokens/text-sm) (:line-height tokens/leading-relaxed) (:color tokens/color-text-secondary)
+          :schema $ quote String
+        'style-ai-section-head $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-ai-section-head
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-1)
+          :schema $ quote String
+        'style-ai-section-title $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-ai-section-title
+            {} $ |& $ {} (:font-size tokens/text-xl) (:font-weight tokens/weight-semibold) (:line-height tokens/leading-tight) (:color tokens/color-text)
+          :schema $ quote String
+        'style-demo-panel $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-demo-panel
+            {} $ |& $ {} (:background-color tokens/color-surface)
+              :border $ str "|1px solid " tokens/color-border
+              :border-radius tokens/radius-md
+              :padding tokens/space-4
+              :display :flex
+              :flex-direction :column
+              :gap tokens/space-2
+          :schema $ quote String
+        'style-demo-status $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-demo-status
+            {} $ |& $ {} (:display :flex) (:flex-wrap :wrap) (:align-items :center) (:gap tokens/space-2) (:padding-top tokens/space-2)
+              :border-top $ str "|1px solid " tokens/color-border
+              :font-size tokens/text-xs
+              :color tokens/color-text-secondary
+          :schema $ quote String
+        'style-guardrail-detail $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-detail
+            {} $ |& $ {} (:font-size tokens/text-sm) (:line-height tokens/leading-normal) (:color tokens/color-text-secondary)
+          :schema $ quote String
+        'style-guardrail-grid $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-grid
+            {}
+              |& $ {} (:display :grid) (:grid-template-columns "|repeat(2, minmax(0, 1fr))") (:gap tokens/space-3)
+              "|@media (max-width: 640px)" $ {} $ |&
+                {} $ :grid-template-columns |1fr
+          :schema $ quote String
+        'style-guardrail-head $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-head
+            {} $ |& $ {} (:display :flex) (:align-items :center) (:gap tokens/space-2)
+          :schema $ quote String
+        'style-guardrail-index $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-index
+            {} $ |& $ {} (:font-family tokens/font-mono) (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:color tokens/color-primary) (:background-color tokens/color-primary-soft)
+              :border $ str "|1px solid " tokens/color-primary-border
+              :border-radius tokens/radius-sm
+              :padding "|2px 6px"
+          :schema $ quote String
+        'style-guardrail-item $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-item
+            {} $ |& $ {} (:background-color tokens/color-surface)
+              :border $ str "|1px solid " tokens/color-border
+              :border-radius tokens/radius-md
+              :padding tokens/space-4
+              :display :flex
+              :flex-direction :column
+              :gap tokens/space-1-5
+          :schema $ quote String
+        'style-guardrail-title $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-guardrail-title
+            {} $ |& $ {} (:font-size tokens/text-md) (:font-weight tokens/weight-semibold) (:color tokens/color-text)
+          :schema $ quote String
+        'style-snippet-label $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-snippet-label
+            {} $ |& $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:color tokens/color-text-secondary) (:text-transform :uppercase) (:letter-spacing |0.04em)
+          :schema $ quote String
+        'style-snippet-stack $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-snippet-stack
+            {} $ |& $ {} (:display :flex) (:flex-direction :column) (:gap tokens/space-3)
+          :schema $ quote String
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-ui.comp.ai-page $ :require
+          respo.core :refer $ defcomp >> div <>
+          respo.css :refer $ defstyle
+          respo.hooks :refer $ use-state
+          respo-ui.css :as css
+          respo-ui.tokens :as tokens
+          respo-ui.i18n :as i18n
+          respo-ui.comp.sidebar :refer $ on-route
+          respo-ui.comp :refer $ comp-page-header comp-table comp-segmented comp-setting-row comp-switch comp-button comp-sheet comp-snippet comp-tag
+          respo-ui.schema :refer $ PageHeaderOptions ButtonOptions TableColumn TableOptions SelectOption SegmentedOptions SettingRowOptions SwitchOptions SheetOptions Content
     'respo-ui.comp.component-docs $ %{} 'FileEntry
       :defs $ {}
         'ArgDoc $ %{} 'CodeEntry (:doc "|One positional argument of a component.")
@@ -4569,6 +5554,9 @@
               ComponentDoc :id |select :title |Select :group |form :signature "|comp-select value items options" :summary "|Custom dropdown select built from SelectOption items with top-layer popover positioning and fade-in/out transitions. The same items also feed comp-radio-group." :args
                 [] (ArgDoc :name |value :note "|The selected item's :value.") (ArgDoc :name |items :note "|A list of SelectOption.")
                 , :structs $ [] |SelectOptions |SelectOption
+              ComponentDoc :id |segmented :title |Segmented :group |form :signature "|comp-segmented value items options" :summary "|Segmented control for 2-5 mutually exclusive choices with keyboard arrow navigation and IME composition guard." :args
+                [] (ArgDoc :name |value :note "|The active item's :value.") (ArgDoc :name |items :note "|A list of SelectOption.")
+                , :structs $ [] |SegmentedOptions |SelectOption
               ComponentDoc :id |checkbox :title |Checkbox :group |form :signature "|comp-checkbox checked options" :summary "|Controlled native checkbox with an optional label." :args
                 [] $ ArgDoc :name |checked :note "|Whether the box is checked."
                 , :structs $ [] |SwitchOptions
@@ -4584,6 +5572,15 @@
               ComponentDoc :id |combobox :title |Combobox :group |form :signature "|comp-combobox states value items options" :summary "|Searchable select input with keyboard navigation, IME guard, optional clear button and Popover API top-layer listbox." :args
                 [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |value :note "|The selected item's :value.") (ArgDoc :name |items :note "|A list of ComboboxItem.")
                 , :structs $ [] |ComboboxOptions |ComboboxItem
+              ComponentDoc :id |app-shell :title "|App shell" :group |shells :signature "|comp-app-shell nav main options" :summary "|Application shell with optional topbar, desktop sunken left rail and mobile slide-over navigation drawer." :args
+                [] (ArgDoc :name |nav :note "|Navigation rail content.") (ArgDoc :name |main :note "|Main workspace content.")
+                , :structs $ [] |AppShellOptions
+              ComponentDoc :id |page-header :title "|Page header" :group |shells :signature "|comp-page-header title options" :summary "|Standardized page header block with optional breadcrumbs, eyebrow, description, primary and secondary actions." :args
+                [] $ ArgDoc :name |title :note "|Page heading text or node."
+                , :structs $ [] |PageHeaderOptions
+              ComponentDoc :id |setting-row :title "|Setting row" :group |shells :signature "|comp-setting-row label control options" :summary "|Horizontal label and description paired with a right-aligned control that stacks cleanly on mobile." :args
+                [] (ArgDoc :name |label :note "|Setting label text.") (ArgDoc :name |control :note "|The control element aligned to the right.")
+                , :structs $ [] |SettingRowOptions
               ComponentDoc :id |tabs :title |Tabs :group |navigation :signature "|comp-tabs options tabs on-route" :summary "|Horizontal or vertical tabs. The selected tab is controlled; clicks call the route callback." :args
                 [] (ArgDoc :name |options :note "|TabsOptions, passed first.") (ArgDoc :name |tabs :note "|A list of TabRoute values.") (ArgDoc :name |on-route :note "|Called with the clicked TabRoute and d!.")
                 , :structs ([] |TabsOptions) :direct-options? $ Some true
@@ -4606,6 +5603,21 @@
               ComponentDoc :id |command-palette :title "|Command palette" :group |navigation :signature "|comp-command-palette states items options" :summary "|Cmd+K / Ctrl+K modal command launcher built on native Top-Layer <dialog> with live search, keyboard navigation and shortcut badges." :args
                 [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |items :note "|A list of CommandItem.")
                 , :structs $ [] |CommandPaletteOptions |CommandItem
+              ComponentDoc :id |dialog :title |Dialog :group |overlays :signature "|comp-dialog states content options" :summary "|Accessible modal dialog with backdrop overlay, Escape key dismissal and optional title and footer." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |content :note "|Dialog body text or Respo node.")
+                , :structs $ [] |DialogOptions
+              ComponentDoc :id |drawer :title |Drawer :group |overlays :signature "|comp-drawer states content options" :summary "|Slide-over drawer or bottom panel anchored to :left, :right or :bottom with backdrop and Escape dismissal." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |content :note "|Drawer body text or Respo node.")
+                , :structs $ [] |DrawerOptions
+              ComponentDoc :id |sheet :title |Sheet :group |overlays :signature "|comp-sheet content options" :summary "|Native <dialog>-based responsive sheet: desktop side drawer that morphs into an 85dvh bottom sheet on mobile." :args
+                [] $ ArgDoc :name |content :note "|Sheet body text or Respo node."
+                , :structs $ [] |SheetOptions
+              ComponentDoc :id |popover :title |Popover :group |overlays :signature "|comp-popover states trigger content options" :summary "|Anchored floating panel with outside-click and Escape key dismissal." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |trigger :note "|Anchor element that toggles the popover.") (ArgDoc :name |content :note "|Floating panel content.")
+                , :structs $ [] |PopoverOptions
+              ComponentDoc :id |dropdown :title |Dropdown :group |overlays :signature "|comp-dropdown states trigger items options" :summary "|Anchored action menu with role=menu/menuitem, outside-click and Escape key dismissal." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |trigger :note "|Anchor element that opens the menu.") (ArgDoc :name |items :note "|A list of DropdownItem.")
+                , :structs $ [] |DropdownOptions |DropdownItem
               ComponentDoc :id |collapse :title |Collapse :group |disclosure :signature "|comp-collapse title content options" :summary "|Native details/summary disclosure. A shared :name makes the group exclusive." :args
                 [] (ArgDoc :name |title :note "|Summary text that toggles the content.") (ArgDoc :name |content :note "|Text or a Respo node.")
                 , :structs $ [] |CollapseOptions
@@ -4618,6 +5630,9 @@
               ComponentDoc :id |alert :title |Alert :group |feedback :signature "|comp-alert kind content options" :summary "|Inline message with a kind and role=alert for urgent feedback." :args
                 [] (ArgDoc :name |kind :note "|:info, :success, :warning or :error.") (ArgDoc :name |content :note "|Text or a Respo node.")
                 , :structs $ [] |PresentationOptions
+              ComponentDoc :id |toast-list :title "|Toast list" :group |feedback :signature "|comp-toast-list items options" :summary "|Non-blocking stack of toast notifications with six screen placements and dismiss callbacks." :args
+                [] $ ArgDoc :name |items :note "|A list of ToastItem."
+                , :structs $ [] |ToastListOptions |ToastItem
               ComponentDoc :id |progress :title |Progress :group |feedback :signature "|comp-progress value options" :summary "|Accessible progress bar. The value is clamped between 0 and 100." :args
                 [] $ ArgDoc :name |value :note "|Percentage, clamped to 0..100."
                 , :structs $ [] |PresentationOptions
@@ -4632,6 +5647,23 @@
               ComponentDoc :id |card :title |Card :group |data :signature "|comp-card content options" :summary "|Composable container with an optional title and footer." :args
                 [] $ ArgDoc :name |content :note "|Text or a Respo node."
                 , :structs $ [] |CardOptions
+              ComponentDoc :id |table :title |Table :group |data :signature "|comp-table columns rows options" :summary "|Typed semantic data table with custom cell renderers, compact and striped modes, and optional mobile card stacking." :args
+                [] (ArgDoc :name |columns :note "|A list of TableColumn descriptors.") (ArgDoc :name |rows :note "|A list of row values rendered by each column.")
+                , :structs $ [] |TableOptions |TableColumn
+              ComponentDoc :id |virtual-list :title "|Virtual list" :group |data :signature "|comp-virtual-list states items render-item options" :summary "|Fixed-row-height virtual scrolling list that renders only the visible slice plus top and bottom spacers." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |items :note "|Full list of items to virtualize.") (ArgDoc :name |render-item :note "|Renderer function (item index) -> Content.")
+                , :structs $ [] |VirtualListOptions
+              ComponentDoc :id |virtual-list-dynamic :title "|Virtual list (dynamic)" :group |data :signature "|comp-virtual-list-dynamic states items estimate-height render-item options" :summary "|Variable-row-height virtual scrolling list using an estimator function to compute visible slices and offsets." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |items :note "|Full list of items to virtualize.")
+                  ArgDoc :name |estimate-height :note "|Height estimator function (item index) -> Number."
+                  ArgDoc :name |render-item :note "|Renderer function (item index) -> Content."
+                , :structs $ [] |VirtualListOptions
+              ComponentDoc :id |tree :title |Tree :group |data :signature "|comp-tree states nodes options" :summary "|Accessible WAI-ARIA collapsible tree with keyboard navigation and controlled selection." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |nodes :note "|A list of root TreeNode items.")
+                , :structs $ [] |TreeOptions |TreeNode
+              ComponentDoc :id |split-pane :title "|Split pane" :group |data :signature "|comp-split-pane states primary secondary options" :summary "|Resizable split pane with WAI-ARIA separator and keyboard resizing via Arrow keys, Home and End." :args
+                [] (ArgDoc :name |states :note "|Cursor state map from respo.core/>>.") (ArgDoc :name |primary :note "|Primary pane content.") (ArgDoc :name |secondary :note "|Secondary pane content.")
+                , :structs $ [] |SplitPaneOptions
               ComponentDoc :id |avatar :title |Avatar :group |data :signature "|comp-avatar text options" :summary "|Initials or an image in three sizes." :args
                 [] $ ArgDoc :name |text :note "|Initials, shown when there is no :src."
                 , :structs $ [] |AvatarOptions
@@ -4694,10 +5726,17 @@
                 FieldDoc :name |:on-change :type "|Fn (String, d!)" :optional? true :note "|Receives the next value and d!."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
-              StructDoc :name |SelectOption :note "|One item of comp-select or comp-radio-group." :fields $ []
+              StructDoc :name |SelectOption :note "|One item of comp-select, comp-segmented or comp-radio-group." :fields $ []
                 FieldDoc :name |:value :type |String :optional? false :note "|Value sent to :on-change."
                 FieldDoc :name |:label :type |String :optional? false :note "|Visible text."
                 FieldDoc :name |:disabled :type |Bool :optional? true :note "|Disables this item."
+              StructDoc :name |SegmentedOptions :note "|Options for comp-segmented." :fields $ []
+                FieldDoc :name |:size :type |Tag :optional? true :note "|:sm, :md (default) or :lg."
+                FieldDoc :name |:disabled :type |Bool :optional? true :note "|Disables all segments."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the segmented group."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
+                FieldDoc :name |:on-change :type "|Fn (String, d!)" :optional? true :note "|Receives the selected item value and d!."
               StructDoc :name |SwitchOptions :note "|Options for comp-switch and comp-checkbox." :fields $ []
                 FieldDoc :name |:label :type |String :optional? true :note "|Visible label, also used as aria-label."
                 FieldDoc :name |:disabled :type |Bool :optional? true :note "|Disables the control."
@@ -4720,6 +5759,30 @@
                 FieldDoc :name |:required? :type |Bool :optional? true :note "|Shows the required marker."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
+              StructDoc :name |AppShellOptions :note "|Options for comp-app-shell." :fields $ []
+                FieldDoc :name |:topbar :type |ContentNode :optional? true :note "|Optional top navigation bar slot."
+                FieldDoc :name |:mobile-open? :type |Bool :optional? true :note "|Controls whether the mobile navigation drawer is open."
+                FieldDoc :name |:nav-width :type |String :optional? true :note "|CSS width of the desktop navigation rail (default 220px)."
+                FieldDoc :name |:nav-label :type |String :optional? true :note "|Accessible aria-label for the navigation landmark."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
+                FieldDoc :name |:on-mobile-close :type "|Fn -> Unit" :optional? true :note "|Called when the mobile navigation drawer backdrop or close control is triggered."
+              StructDoc :name |PageHeaderOptions :note "|Options for comp-page-header." :fields $ []
+                FieldDoc :name |:eyebrow :type |String :optional? true :note "|Small overline label rendered above the title."
+                FieldDoc :name |:description :type |String :optional? true :note "|Summary text rendered below the title."
+                FieldDoc :name |:breadcrumbs :type |ContentNode :optional? true :note "|Optional breadcrumb trail slot above the title."
+                FieldDoc :name |:primary-action :type |ContentNode :optional? true :note "|Primary action button or node on the trailing side."
+                FieldDoc :name |:secondary-actions :type |ContentNode :optional? true :note "|Secondary actions rendered beside the primary action."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
+              StructDoc :name |SettingRowOptions :note "|Options for comp-setting-row." :fields $ []
+                FieldDoc :name |:description :type |String :optional? true :note "|Description text shown under the label."
+                FieldDoc :name |:hint :type |String :optional? true :note "|Secondary helper note shown beneath the control or description."
+                FieldDoc :name |:error :type |String :optional? true :note "|Validation error text rendered with role=alert."
+                FieldDoc :name |:required? :type |Bool :optional? true :note "|Shows the required indicator beside the label."
+                FieldDoc :name |:id :type |String :optional? true :note "|Control id paired with the label's for attribute."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
               StructDoc :name |TabsOptions :note "|Options for comp-tabs." :fields $ []
                 FieldDoc :name |:selected :type |Value :optional? true :note "|The selected tab value."
                 FieldDoc :name |:vertical? :type |Bool :optional? true :note "|Vertical layout."
@@ -4748,6 +5811,59 @@
               StructDoc :name |StepItem :note "|One step of the sequence." :fields $ []
                 FieldDoc :name |:title :type |String :optional? false :note "|Step title."
                 FieldDoc :name |:description :type |String :optional? true :note "|Text under the title."
+              StructDoc :name |DialogOptions :note "|Options for comp-dialog." :fields $ []
+                FieldDoc :name |:open? :type |Bool :optional? true :note "|Whether the modal dialog is open."
+                FieldDoc :name |:title :type |String :optional? true :note "|Dialog header title."
+                FieldDoc :name |:footer :type |ContentNode :optional? true :note "|Optional footer slot for actions."
+                FieldDoc :name |:width :type |String :optional? true :note "|CSS max-width for the dialog surface."
+                FieldDoc :name |:close-on-backdrop? :type |Bool :optional? true :note "|Close when clicking the backdrop (default true)."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label when no title is shown."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the dialog panel."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the dialog panel."
+                FieldDoc :name |:on-close :type "|Fn -> Unit" :optional? true :note "|Called when the dialog requests closing via Escape, backdrop or close button."
+              StructDoc :name |DrawerOptions :note "|Options for comp-drawer." :fields $ []
+                FieldDoc :name |:open? :type |Bool :optional? true :note "|Whether the drawer is open."
+                FieldDoc :name |:placement :type |Tag :optional? true :note "|:left, :right (default) or :bottom."
+                FieldDoc :name |:title :type |String :optional? true :note "|Drawer header title."
+                FieldDoc :name |:footer :type |ContentNode :optional? true :note "|Optional footer slot for actions."
+                FieldDoc :name |:size :type |String :optional? true :note "|CSS width (for left/right) or height (for bottom)."
+                FieldDoc :name |:close-on-backdrop? :type |Bool :optional? true :note "|Close when clicking the backdrop (default true)."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label when no title is shown."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the drawer panel."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the drawer panel."
+                FieldDoc :name |:on-close :type "|Fn -> Unit" :optional? true :note "|Called when the drawer requests closing."
+              StructDoc :name |SheetOptions :note "|Options for comp-sheet." :fields $ []
+                FieldDoc :name |:open? :type |Bool :optional? true :note "|Whether the sheet dialog is open."
+                FieldDoc :name |:placement :type |Tag :optional? true :note "|Desktop side placement: :right (default) or :left. Morphs to bottom sheet on mobile."
+                FieldDoc :name |:title :type |String :optional? true :note "|Sheet header title."
+                FieldDoc :name |:description :type |String :optional? true :note "|Optional subtitle under the sheet title."
+                FieldDoc :name |:footer :type |ContentNode :optional? true :note "|Optional footer slot for actions."
+                FieldDoc :name |:width :type |String :optional? true :note "|CSS width on desktop viewports."
+                FieldDoc :name |:close-on-backdrop? :type |Bool :optional? true :note "|Close when clicking the backdrop (default true)."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label when no title is shown."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the sheet surface."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the sheet surface."
+                FieldDoc :name |:on-close :type "|Fn -> Unit" :optional? true :note "|Called when the sheet requests closing."
+              StructDoc :name |PopoverOptions :note "|Options for comp-popover." :fields $ []
+                FieldDoc :name |:open? :type |Bool :optional? true :note "|Whether the popover panel is open."
+                FieldDoc :name |:placement :type |Tag :optional? true :note "|:bottom-start (default), :bottom-end, :top-start or :top-end."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the popover region."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the popover panel."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the popover panel."
+                FieldDoc :name |:on-close :type "|Fn -> Unit" :optional? true :note "|Called on outside-click or Escape key dismissal."
+              StructDoc :name |DropdownItem :note "|One action item inside comp-dropdown." :fields $ []
+                FieldDoc :name |:key :type |String :optional? false :note "|Unique key for this menu item."
+                FieldDoc :name |:label :type |String :optional? false :note "|Visible menu item text."
+                FieldDoc :name |:disabled? :type |Bool :optional? true :note "|Disables selecting this item."
+                FieldDoc :name |:danger? :type |Bool :optional? true :note "|Styles the action in semantic danger color."
+                FieldDoc :name |:on-select :type "|Fn -> Unit" :optional? true :note "|Called when this item is activated."
+              StructDoc :name |DropdownOptions :note "|Options for comp-dropdown." :fields $ []
+                FieldDoc :name |:open? :type |Bool :optional? true :note "|Whether the dropdown menu is open."
+                FieldDoc :name |:placement :type |Tag :optional? true :note "|:bottom-start (default), :bottom-end, :top-start or :top-end."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the menu."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the menu panel."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the menu panel."
+                FieldDoc :name |:on-close :type "|Fn -> Unit" :optional? true :note "|Called on outside-click, Escape key or item selection."
               StructDoc :name |CollapseOptions :note "|Options for comp-collapse." :fields $ []
                 FieldDoc :name |:open? :type |Bool :optional? true :note "|Initially open."
                 FieldDoc :name |:name :type |String :optional? true :note "|Disclosures sharing a name open one at a time."
@@ -4761,6 +5877,17 @@
               StructDoc :name |PresentationOptions :note "|Shared presentation options." :fields $ []
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
+              StructDoc :name |ToastItem :note "|One notification item rendered by comp-toast-list." :fields $ []
+                FieldDoc :name |:id :type |String :optional? false :note "|Unique toast identifier passed to :on-dismiss."
+                FieldDoc :name |:message :type |String :optional? false :note "|Body text of the notification."
+                FieldDoc :name |:kind :type |Tag :optional? true :note "|:info (default), :success, :warning or :error."
+                FieldDoc :name |:title :type |String :optional? true :note "|Optional heading above the message."
+              StructDoc :name |ToastListOptions :note "|Options for comp-toast-list." :fields $ []
+                FieldDoc :name |:placement :type |Tag :optional? true :note "|:top-right (default), :top-left, :bottom-right, :bottom-left, :top-center or :bottom-center."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the notifications region."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the toast container."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the toast container."
+                FieldDoc :name |:on-dismiss :type "|Fn String -> Unit" :optional? true :note "|Called with the dismissed toast's :id."
               StructDoc :name |SpinnerOptions :note "|Options for comp-spinner." :fields $ []
                 FieldDoc :name |:label :type |String :optional? true :note "|Accessible label. Default is Loading."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
@@ -4788,6 +5915,47 @@
                 FieldDoc :name |:footer :type |ContentNode :optional? true :note "|Element or Component rendered in this slot; use Option :none for absence."
                 FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
                 FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element. Values are String, Number, Tag or Option StyleValue; none omits a property."
+              StructDoc :name |TableColumn :note "|One column descriptor for comp-table." :fields $ []
+                FieldDoc :name |:key :type |String :optional? false :note "|Unique column key."
+                FieldDoc :name |:title :type |String :optional? false :note "|Column header label (also used as mobile data-label)."
+                FieldDoc :name |:width :type |String :optional? true :note "|Optional CSS width for the column."
+                FieldDoc :name |:align :type |Tag :optional? true :note "|:left (default), :center or :right."
+                FieldDoc :name |:render :type "|Fn Row -> Content" :optional? false :note "|Cell renderer receiving each row value."
+              StructDoc :name |TableOptions :note "|Options for comp-table." :fields $ []
+                FieldDoc :name |:compact? :type |Bool :optional? true :note "|Use tighter cell padding for dense tables."
+                FieldDoc :name |:striped? :type |Bool :optional? true :note "|Alternate subtle row background tinting."
+                FieldDoc :name |:empty-text :type |String :optional? true :note "|Text shown when rows is empty."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the table."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the table wrapper."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the table wrapper."
+                FieldDoc :name |:mobile-stack? :type |Bool :optional? true :note "|Stack rows into labeled cards on viewports narrower than 640px."
+              StructDoc :name |VirtualListOptions :note "|Options for comp-virtual-list and comp-virtual-list-dynamic." :fields $ []
+                FieldDoc :name |:item-height :type |Number :optional? true :note "|Fixed row height in px for comp-virtual-list."
+                FieldDoc :name |:viewport-height :type |Number :optional? true :note "|Scrollable container height in px."
+                FieldDoc :name |:overscan :type |Number :optional? true :note "|Extra items rendered above and below the viewport."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the scroll region."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the scroll container."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the scroll container."
+              StructDoc :name |TreeNode :note "|One hierarchical node inside comp-tree." :fields $ []
+                FieldDoc :name |:id :type |String :optional? false :note "|Unique node identifier."
+                FieldDoc :name |:label :type |String :optional? false :note "|Visible node label."
+                FieldDoc :name |:children :type "|List TreeNode" :optional? false :note "|Nested child nodes (empty list for leaves)."
+                FieldDoc :name |:disabled? :type |Bool :optional? false :note "|Prevent selecting this node."
+              StructDoc :name |TreeOptions :note "|Options for comp-tree." :fields $ []
+                FieldDoc :name |:selected-id :type |String :optional? true :note "|Currently selected node :id."
+                FieldDoc :name |:default-expanded :type "|Set String" :optional? true :note "|Set of node :id values expanded initially."
+                FieldDoc :name |:on-select :type "|Fn String -> Unit" :optional? true :note "|Called with the selected node's :id."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the tree."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
+              StructDoc :name |SplitPaneOptions :note "|Options for comp-split-pane." :fields $ []
+                FieldDoc :name |:direction :type |Tag :optional? true :note "|:horizontal (default) or :vertical."
+                FieldDoc :name |:default-ratio :type |Number :optional? true :note "|Initial primary pane ratio between 0 and 1."
+                FieldDoc :name |:min-ratio :type |Number :optional? true :note "|Minimum allowed ratio when resizing."
+                FieldDoc :name |:max-ratio :type |Number :optional? true :note "|Maximum allowed ratio when resizing."
+                FieldDoc :name |:aria-label :type |String :optional? true :note "|Accessible label for the resize separator."
+                FieldDoc :name |:class-name :type |String :optional? true :note "|Extra class names for the root element."
+                FieldDoc :name |:style :type "|Map Tag InlineStyleValue" :optional? true :note "|Inline styles merged onto the root element."
               StructDoc :name |AvatarOptions :note "|Options for comp-avatar." :fields $ []
                 FieldDoc :name |:src :type |String :optional? true :note "|Image URL. Initials show when absent."
                 FieldDoc :name |:alt :type |String :optional? true :note "|Image alt text."
@@ -5256,6 +6424,36 @@
             .raw-top $ fn (_self) 120
             .scroll-to-top! $ fn (_self) &unit
           :schema $ quote Impl
+        'DemoTableRow $ %{} 'CodeEntry
+          :code $ quote $ defstruct DemoTableRow (:name String) (:role String) (:status String)
+          :schema $ quote StructDef
+        'comp-app-shell-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-app-shell-demo (states)
+            let
+                nav-slot $ use-state (>> states :app-shell-nav) Bool false
+                nav-open? $ .get nav-slot
+              div
+                {} $ :style $ {} (:width |100%) (:min-height |220px)
+                  :border $ str "|1px solid " tokens/color-border
+                  :border-radius tokens/radius-md
+                  :overflow :hidden
+                comp-app-shell
+                  div
+                    {} $ :class-name $ str-spaced css/column css/gap8
+                    <> |Overview
+                    <> |Models
+                    <> |Settings
+                  div
+                    {} $ :class-name $ str-spaced css/column css/gap8
+                    <> "|Main workspace content area."
+                    comp-button (if nav-open? "|Close mobile nav" "|Toggle mobile nav")
+                      Some $ ButtonOptions :on-click $ Some
+                        fn (_e d!)
+                          .set! nav-slot (not nav-open?) d!
+                  Some $ AppShellOptions :topbar
+                    Some $ div ({}) (<> "|Workspace Topbar")
+                    , :mobile-open? (Some nav-open?) :nav-width (Some |180px) :nav-label $ Some "|Demo navigation"
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'comp-components-page $ %{} 'CodeEntry
           :doc "|Component overview: a hero, a search box that filters by name, group or summary, then the matching components as cards grouped by category. A card opens the component's own page."
           :code $ quote $ defcomp comp-components-page (states lang)
@@ -5323,6 +6521,79 @@
                           filter matched $ fn (doc) (= doc.:group group.:id)
                           , lang
           :schema $ quote $ Fn respo.schema/States Tag (-> respo.schema/Component) (:features :io :state)
+        'comp-dialog-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-dialog-demo (states)
+            let
+                open-slot $ use-state (>> states :dialog-open) Bool false
+                open? $ .get open-slot
+              div ({})
+                comp-button "|Open dialog" $ Some $ ButtonOptions :kind (Some :primary) :on-click
+                  Some $ fn (_e d!) (.set! open-slot true d!)
+                comp-dialog (>> states :dialog-inner) "|Delete this draft permanently? This action cannot be undone." $ Some $ DialogOptions :open? (Some open?) :title (Some "|Confirm delete") :width (Some |420px) :footer
+                  Some $ comp-button |Close $ Some
+                    ButtonOptions :kind (Some :primary) :on-click $ Some $ fn (_e d!) (.set! open-slot false d!)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-drawer-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-drawer-demo (states)
+            let
+                open-slot $ use-state (>> states :drawer-open) Bool false
+                open? $ .get open-slot
+              div ({})
+                comp-button "|Open drawer" $ Some $ ButtonOptions :kind (Some :primary) :on-click
+                  Some $ fn (_e d!) (.set! open-slot true d!)
+                comp-drawer (>> states :drawer-inner) "|Slide-over navigation or detail panel." $ Some $ DrawerOptions :open? (Some open?) :placement (Some :right) :title (Some |Details) :size (Some |360px) :footer
+                  Some $ comp-button |Close $ Some
+                    ButtonOptions :kind (Some :primary) :on-click $ Some $ fn (_e d!) (.set! open-slot false d!)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-dropdown-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-dropdown-demo (states)
+            let
+                open-slot $ use-state (>> states :dropdown-open) Bool false
+                open? $ .get open-slot
+              comp-dropdown (>> states :dropdown-inner)
+                comp-button (if open? "|Actions ▴" "|Actions ▾")
+                  Some $ ButtonOptions :on-click $ Some
+                    fn (_e d!)
+                      .set! open-slot (not open?) d!
+                [] (DropdownItem :key |edit :label |Edit) (DropdownItem :key |duplicate :label |Duplicate)
+                  DropdownItem :key |delete :label |Delete :danger? $ Some true
+                Some $ DropdownOptions :open? (Some open?) :placement $ Some :bottom-start
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-popover-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-popover-demo (states)
+            let
+                open-slot $ use-state (>> states :popover-open) Bool false
+                open? $ .get open-slot
+              comp-popover (>> states :popover-inner)
+                comp-button (if open? "|Hide filter popover" "|Show filter popover")
+                  Some $ ButtonOptions :on-click $ Some
+                    fn (_e d!)
+                      .set! open-slot (not open?) d!
+                div
+                  {} $ :class-name $ str-spaced css/column css/gap8
+                  <> "|Filter options"
+                  comp-button |Done $ Some $ ButtonOptions :on-click
+                    Some $ fn (_e d!) (.set! open-slot false d!)
+                Some $ PopoverOptions :open? (Some open?) :placement $ Some :bottom-start
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-segmented-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-segmented-demo (states)
+            let
+                mode-slot $ use-state (>> states :segmented) String |chat
+                mode $ .get mode-slot
+                items $ [] (SelectOption :value |chat :label |Chat) (SelectOption :value |code :label |Code) (SelectOption :value |review :label |Review)
+              div
+                {} $ :class-name $ str-spaced css/column css/gap8
+                comp-segmented items mode $ Some $ SegmentedOptions :size (Some :md) :aria-label (Some "|Workspace mode") :on-change
+                  Some $ fn (next-val d!)
+                    fn-type $ Fn String
+                      Fn respo-ui.schema/Op $ -> Unit
+                      -> Unit
+                      :features :io :state
+                    .set! mode-slot next-val d!
+                div ({})
+                  <> $ str "|Selected: " mode
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'comp-select-demo $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-select-demo (states)
             let
@@ -5335,6 +6606,79 @@
                     -> Unit
                     :features :io :state
                   .set! selected-slot next-val d!
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-setting-row-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-setting-row-demo (states)
+            let
+                stream-slot $ use-state (>> states :setting-stream) Bool true
+                stream? $ .get stream-slot
+              div
+                {} $ :style $ {} (:width |100%) (:max-width |520px)
+                comp-setting-row "|Stream responses"
+                  comp-switch stream? $ Some $ SwitchOptions :label (Some "|Stream responses") :on-change
+                    Some $ fn (next-v d!)
+                      fn-type $ Fn Bool
+                        Fn respo-ui.schema/Op $ -> Unit
+                        -> Unit
+                        :features :io :state
+                      .set! stream-slot next-v d!
+                  Some $ SettingRowOptions :description (Some "|Display tokens incrementally as they arrive.") :hint $ Some "|Recommended for interactive chat"
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-sheet-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-sheet-demo (states)
+            let
+                open-slot $ use-state (>> states :sheet-open) Bool false
+                open? $ .get open-slot
+              div ({})
+                comp-button "|Open responsive sheet" $ Some $ ButtonOptions :kind (Some :primary) :on-click
+                  Some $ fn (_e d!) (.set! open-slot true d!)
+                comp-sheet "|Desktop side drawer that morphs into an 85dvh bottom sheet with drag handle on mobile (< 640px)." $ Some $ SheetOptions :open? (Some open?) :placement (Some :right) :title (Some "|Run Inspector") :description (Some "|Responsive L3 detail sheet") :width (Some |400px) :footer
+                  Some $ comp-button |Close $ Some
+                    ButtonOptions :kind (Some :primary) :on-click $ Some $ fn (_e d!) (.set! open-slot false d!)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-table-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-table-demo (states)
+            let
+                stack-slot $ use-state (>> states :table-mobile-stack) Bool true
+                stack? $ .get stack-slot
+                cols $ []
+                  TableColumn :key |name :title |Component :render $ fn (row)
+                    fn-type $ Fn DemoTableRow $ -> Content
+                    , row.:name
+                  TableColumn :key |role :title |Layer :render $ fn (row)
+                    fn-type $ Fn DemoTableRow $ -> Content
+                    , row.:role
+                  TableColumn :key |status :title |Status :render $ fn (row)
+                    fn-type $ Fn DemoTableRow $ -> Content
+                    , row.:status
+                rows $ [] (DemoTableRow :name |comp-app-shell :role |L0 :status |Ready) (DemoTableRow :name |comp-segmented :role |L2 :status |Ready) (DemoTableRow :name |comp-sheet :role |L3 :status |Ready)
+              div
+                {} $ :class-name $ str-spaced css/column css/gap8
+                comp-switch stack? $ Some $ SwitchOptions :label (Some "|Enable :mobile-stack? (< 640px cards)") :on-change
+                  Some $ fn (next-v d!)
+                    fn-type $ Fn Bool
+                      Fn respo-ui.schema/Op $ -> Unit
+                      -> Unit
+                      :features :io :state
+                    .set! stack-slot next-v d!
+                comp-table cols rows $ Some $ TableOptions :compact? (Some true) :striped? (Some true) :aria-label (Some "|Sample component table") :mobile-stack? (Some stack?)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
+        'comp-toast-list-demo $ %{} 'CodeEntry
+          :code $ quote $ defcomp comp-toast-list-demo (states)
+            let
+                show-slot $ use-state (>> states :toast-show) Bool false
+                show? $ .get show-slot
+                items $ if show?
+                  []
+                    ToastItem :id |t1 :kind (Some :success) :title (Some |Saved) :message "|Settings updated."
+                    ToastItem :id |t2 :kind (Some :info) :title (Some |Sync) :message "|Connected to workspace."
+                  []
+              div ({})
+                comp-button (if show? "|Clear toasts" "|Show sample toasts")
+                  Some $ ButtonOptions :kind (Some :primary) :on-click $ Some
+                    fn (_e d!)
+                      .set! show-slot (not show?) d!
+                comp-toast-list items $ Some $ ToastListOptions :placement (Some :bottom-right)
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'component-demo $ %{} 'CodeEntry
           :doc "|Live examples for one component page, keyed by component id. Each branch renders the component and the Cirru code that produced it."
@@ -5498,6 +6842,55 @@
                   CommandItem :id |new-file :label "|New File" :group (Some |File) :shortcut $ Some |Cmd+N
                   CommandItem :id |toggle-theme :label "|Toggle Dark Mode" :group (Some |View) :shortcut $ Some |Cmd+D
                 Some $ CommandPaletteOptions :placeholder $ Some "|Type a command..."
+              |segmented $ demo-example $ comp-segmented-demo states
+              |app-shell $ demo-example $ comp-app-shell-demo states
+              |page-header $ demo-example $ div
+                {} $ :style $ {} (:width |100%)
+                comp-page-header "|AI Models" $ Some $ PageHeaderOptions :eyebrow (Some |Workspace) :description (Some "|Configure default models and guardrails.") :breadcrumbs
+                  Some $ []
+                    BreadcrumbItem :label |Home :href $ Some |#/index.html
+                    BreadcrumbItem :label |Models
+                  , :primary-action
+                    Some $ comp-button "|New model" $ Some
+                      ButtonOptions :kind $ Some :primary
+              |setting-row $ demo-example $ comp-setting-row-demo states
+              |dialog $ demo-example $ comp-dialog-demo states
+              |drawer $ demo-example $ comp-drawer-demo states
+              |sheet $ demo-example $ comp-sheet-demo states
+              |popover $ demo-example $ comp-popover-demo states
+              |dropdown $ demo-example $ comp-dropdown-demo states
+              |toast-list $ demo-example $ comp-toast-list-demo states
+              |table $ demo-example $ comp-table-demo states
+              |virtual-list $ demo-example $ div
+                {} $ :style $ {} (:width |100%) (:max-width |360px)
+                comp-virtual-list (>> states :vlist)
+                  [] |Row-0 |Row-1 |Row-2 |Row-3 |Row-4 |Row-5 |Row-6 |Row-7
+                  fn (item idx)
+                    fn-type $ Fn String Number $ -> Content
+                    str idx "|: " item
+                  Some $ VirtualListOptions :item-height (Some 36) :viewport-height (Some 160) :overscan $ Some 2
+              |virtual-list-dynamic $ demo-example $ div
+                {} $ :style $ {} (:width |100%) (:max-width |360px)
+                comp-virtual-list-dynamic (>> states :vlist-dyn) ([] "|Short row" "|Medium row with more detail" "|Tall row with extra context" "|Another short row")
+                  fn (_item idx)
+                    fn-type $ Fn String Number $ -> Number
+                    if (= idx 1) 36 52
+                  fn (item idx)
+                    fn-type $ Fn String Number $ -> Content
+                    str idx "|: " item
+                  Some $ VirtualListOptions :viewport-height (Some 160) :overscan $ Some 2
+              |tree $ demo-example $ comp-tree (>> states :tree)
+                []
+                  TreeNode :id |src :label |src :children
+                    []
+                      TreeNode :id |core :label |core.cirru :children ([]) :disabled? false
+                      TreeNode :id |comp :label |comp.cirru :children ([]) :disabled? false
+                    , :disabled? false
+                  TreeNode :id |docs :label |docs :children ([]) :disabled? false
+                Some $ TreeOptions :selected-id $ Some |core
+              |split-pane $ demo-example $ div
+                {} $ :style $ {} (:width |100%) (:height |180px)
+                comp-split-pane (>> states :split) "|Left pane" "|Right pane" $ Some $ SplitPaneOptions :default-ratio (Some 0.4)
               _ $ <> |
           :schema $ quote $ Fn respo.schema/States String (-> respo.schema/Element) (:features :io :state)
         'current-iso-string $ %{} 'CodeEntry
@@ -5717,13 +7110,13 @@
         :doc "|Component overview page and the live examples shown on each component page."
         :code $ quote $ ns respo-ui.comp.components
           :require
-            respo.core :refer $ defcomp div a <> list-> button
+            respo.core :refer $ defcomp >> div a <> list-> button
             respo-ui.css :as css
             respo-ui.tokens :as tokens
             respo.css :refer $ defstyle
-            respo-ui.comp :refer $ comp-tabs comp-placeholder comp-cirru-snippet comp-button comp-attributes comp-snippet comp-time comp-tag comp-close comp-catoptric-text comp-copy comp-input comp-textarea comp-select comp-switch comp-checkbox comp-avatar comp-skeleton comp-spinner comp-empty comp-card comp-progress comp-alert comp-divider comp-radio-group comp-field comp-badge comp-breadcrumb comp-pagination comp-steps comp-sticky-bar comp-back-top comp-collapse comp-kbd comp-tooltip comp-combobox comp-command-palette
+            respo-ui.comp :refer $ comp-tabs comp-placeholder comp-cirru-snippet comp-button comp-attributes comp-snippet comp-time comp-tag comp-close comp-catoptric-text comp-copy comp-input comp-textarea comp-select comp-switch comp-checkbox comp-avatar comp-skeleton comp-spinner comp-empty comp-card comp-progress comp-alert comp-divider comp-radio-group comp-field comp-badge comp-breadcrumb comp-pagination comp-steps comp-sticky-bar comp-back-top comp-collapse comp-kbd comp-tooltip comp-combobox comp-command-palette comp-segmented comp-app-shell comp-page-header comp-setting-row comp-dialog comp-drawer comp-sheet comp-popover comp-dropdown comp-toast-list comp-table comp-virtual-list comp-virtual-list-dynamic comp-tree comp-split-pane
             js-ffi.shared :as shared
-            respo-ui.schema :refer $ ButtonOptions InputOptions SelectOption SelectOptions SwitchOptions RadioGroupOptions FieldOptions BadgeOptions CardOptions CollapseOptions TooltipOptions AvatarOptions SkeletonOptions SpinnerOptions EmptyOptions DividerOptions TabsOptions TabRoute BreadcrumbItem StepItem StepsOptions AttributesOptions PresentationOptions ComboboxItem ComboboxOptions CommandItem CommandPaletteOptions
+            respo-ui.schema :refer $ Content ButtonOptions InputOptions SelectOption SelectOptions SwitchOptions RadioGroupOptions FieldOptions BadgeOptions CardOptions CollapseOptions TooltipOptions AvatarOptions SkeletonOptions SpinnerOptions EmptyOptions DividerOptions TabsOptions TabRoute BreadcrumbItem StepItem StepsOptions AttributesOptions PresentationOptions ComboboxItem ComboboxOptions CommandItem CommandPaletteOptions SegmentedOptions AppShellOptions PageHeaderOptions SettingRowOptions DialogOptions DrawerOptions SheetOptions PopoverOptions DropdownItem DropdownOptions ToastItem ToastListOptions TableColumn TableOptions VirtualListOptions TreeNode TreeOptions SplitPaneOptions
             respo-ui.comp.sidebar :refer $ on-route component-path component-groups
             respo-ui.comp.component-docs :refer $ component-docs
             respo.hooks :refer $ Scrollable use-state use-scroll scroll-options
@@ -5749,6 +7142,7 @@
                   (:components) :components
                   (:component _) :component
                   (:utils) :utils
+                  (:ai) :ai
                   (:not-found _) :not-found
                   _ :index
               [] (effect-document-theme theme)
@@ -5787,6 +7181,8 @@
                             (:component id)
                               comp-component-page (>> states :component-page) id lang
                             (:utils) (comp-utils-page lang)
+                            (:ai)
+                              comp-ai-page (>> states :ai) lang
                             (:not-found pp)
                               respo-ui.comp/comp-empty (to-lispy-string router) None
                             _ $ do (eprintln |unknown-router router)
@@ -6033,6 +7429,7 @@
           respo-ui.i18n :as i18n
           respo-ui.tokens :as tokens
           js-ffi.browser :as browser
+          respo-ui.comp.ai-page :refer $ comp-ai-page
     'respo-ui.comp.design-page $ %{} 'FileEntry
       :defs $ {}
         'DesignNote $ %{} 'CodeEntry (:doc "|A titled paragraph on the design system page.")
@@ -6875,6 +8272,8 @@
                       Some $ ButtonOptions :kind (Some :primary) :on-click $ Some (on-route |components.html)
                     comp-button (i18n/pick lang "|Design system" "|设计系统")
                       Some $ ButtonOptions :on-click $ Some (on-route |design.html)
+                    comp-button (i18n/nav-label lang :ai "|AI Guide")
+                      Some $ ButtonOptions :on-click $ Some (on-route |ai.html)
                     comp-button (i18n/pick lang "|Layout classes" "|布局工具类")
                       Some $ ButtonOptions :on-click $ Some (on-route |layouts.html)
                     a $ {} (:href |https://github.com/Respo/respo-ui.calcit) (:target |_blank) (:rel |noreferrer)
@@ -7582,6 +8981,7 @@
                   {} $ :class-name style-nav-title
                   <> $ i18n/pick lang |Foundations "|基础规范"
                 [] $ [] 3 $ render-nav-item |design.html (i18n/pick lang "|Design system" "|设计系统") (= route-name :design)
+                [] $ [] 13 $ render-nav-item |ai.html (i18n/nav-label lang :ai "|AI Guide") (= route-name :ai)
                 if (= route-name :design)
                   [] $ [] 4 $ keyed-> ({})
                     map design-sections $ fn (section)
@@ -7622,6 +9022,7 @@
               div
                 {} $ :class-name style-topbar-nav
                 render-top-link |design.html (i18n/pick lang |Design "|设计系统") (= route-name :design)
+                render-top-link |ai.html (i18n/nav-label lang :ai "|AI Guide") (= route-name :ai)
                 render-top-link |components.html (i18n/pick lang |Components "|组件")
                   or (= route-name :components) (= route-name :component)
                 render-top-link |layouts.html (i18n/pick lang |Layouts "|布局") (= route-name :layouts)
@@ -7661,7 +9062,7 @@
           :schema $ quote $ Fn Tag Tag Tag (-> respo.schema/Component) (:features :io :state)
         'component-groups $ %{} 'CodeEntry
           :code $ quote $ def component-groups
-            [] (ComponentGroup :id |form :title "|Form controls") (ComponentGroup :id |navigation :title |Navigation) (ComponentGroup :id |disclosure :title "|Disclosure and hints") (ComponentGroup :id |feedback :title |Feedback) (ComponentGroup :id |data :title "|Data display") (ComponentGroup :id |utilities :title "|Code and utilities")
+            [] (ComponentGroup :id |form :title "|Form controls") (ComponentGroup :id |shells :title "|App shells and blocks") (ComponentGroup :id |navigation :title |Navigation) (ComponentGroup :id |overlays :title "|Overlays and menus") (ComponentGroup :id |disclosure :title "|Disclosure and hints") (ComponentGroup :id |feedback :title |Feedback) (ComponentGroup :id |data :title "|Data display") (ComponentGroup :id |utilities :title "|Code and utilities")
           :schema $ quote $ List ComponentGroup
         'component-path $ %{} 'CodeEntry (:doc "|Router path of one component page.")
           :code $ quote $ defn component-path (id) (str |component/ id)
@@ -8121,7 +9522,7 @@
             {} (:title "|Respo UI") (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-ui)
           :schema $ quote $ Map Tag String
         'version $ %{} 'CodeEntry
-          :code $ quote $ def version |0.23.0
+          :code $ quote $ def version |0.24.0
           :schema $ quote String
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.config
@@ -8134,6 +9535,7 @@
               :color tokens/color-text-secondary
               :background-color tokens/color-surface
               :transition tokens/transition-colors
+              :touch-action :manipulation
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'button-danger $ %{} 'CodeEntry
           :code $ quote $ def button-danger
@@ -8153,11 +9555,11 @@
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'checkbox $ %{} 'CodeEntry
           :code $ quote $ def checkbox
-            {} (:accent-color tokens/color-primary) (:width tokens/space-4) (:height tokens/space-4) (:margin 0) (:cursor :pointer) (:vertical-align :middle)
+            {} (:accent-color tokens/color-primary) (:width tokens/space-4) (:height tokens/space-4) (:margin 0) (:cursor :pointer) (:vertical-align :middle) (:touch-action :manipulation)
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'checkbox-label $ %{} 'CodeEntry
           :code $ quote $ def checkbox-label
-            {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:line-height tokens/leading-tight) (:cursor :pointer) (:user-select :none)
+            {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:line-height tokens/leading-tight) (:cursor :pointer) (:user-select :none) (:touch-action :manipulation)
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'column $ %{} 'CodeEntry
           :code $ quote $ def column
@@ -8217,10 +9619,11 @@
               :color tokens/color-text
               :background-color tokens/color-surface
               :transition tokens/transition-colors
+              :touch-action :manipulation
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'link $ %{} 'CodeEntry
           :code $ quote $ def link
-            {} (:display :inline-block) (:height tokens/control-sm) (:line-height tokens/control-sm) (:margin tokens/space-1) (:color tokens/color-primary) (:text-decoration :underline) (:text-underline-offset |2px) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors)
+            {} (:display :inline-block) (:height tokens/control-sm) (:line-height tokens/control-sm) (:margin tokens/space-1) (:color tokens/color-primary) (:text-decoration :underline) (:text-underline-offset |2px) (:cursor :pointer) (:user-select :none) (:transition tokens/transition-colors) (:touch-action :manipulation)
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'merge-styles $ %{} 'CodeEntry
           :code $ quote $ defn merge-styles (base overrides) (&merge base overrides)
@@ -8257,6 +9660,7 @@
               :border $ str "|1px solid " tokens/color-border
               :color tokens/color-text
               :background-color tokens/color-surface
+              :touch-action :manipulation
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
         'tag $ %{} 'CodeEntry
           :code $ quote $ def tag
@@ -8283,6 +9687,7 @@
               :color tokens/color-text
               :background-color tokens/color-surface
               :transition tokens/transition-colors
+              :touch-action :manipulation
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.core $ :require (respo-ui.tokens :as tokens)
@@ -8368,7 +9773,7 @@
         'cover $ %{} 'CodeEntry
           :doc "|Viewport-height centered layout for empty states, authentication, and focused content."
           :code $ quote $ defstyle cover
-            {} $ |& $ {} (:display :grid) (:place-items :center) (:min-height |100vh) (:min-width 0)
+            {} $ |& $ {} (:display :grid) (:place-items :center) (:min-height |100dvh) (:min-width 0)
           :schema $ quote String
         'cq-grid $ %{} 'CodeEntry
           :doc "|Container-query responsive grid: 1 column by default, 2 columns at >= 520px container width, 3 columns at >= 840px."
@@ -8442,7 +9847,7 @@
           :schema $ quote String
         'fullscreen $ %{} 'CodeEntry
           :code $ quote $ defstyle fullscreen
-            {} $ |$0 $ {} (:position |absolute) (:left 0) (:top 0) (:width |100%) (:height |100%) (:overflow :auto)
+            {} $ |$0 $ {} (:position |absolute) (:left 0) (:top 0) (:width |100%) (:height |100dvh) (:min-height |100dvh) (:overflow :auto)
           :schema $ quote String
         'gap16 $ %{} 'CodeEntry
           :code $ quote $ defstyle gap16
@@ -8470,6 +9875,13 @@
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-strong
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
+              "|@media (pointer: coarse)" $ {} $ |&
+                {} $ :font-size |16px
+          :schema $ quote String
+        'lazy-section $ %{} 'CodeEntry
+          :doc "|Defer off-screen section layout and paint with content-visibility: auto and an intrinsic size estimate."
+          :code $ quote $ defstyle lazy-section
+            {} $ |& $ {} (:content-visibility :auto) (:contain-intrinsic-size "|auto 320px")
           :schema $ quote String
         'link $ %{} 'CodeEntry
           :code $ quote $ defstyle link
@@ -8537,6 +9949,17 @@
           :code $ quote $ defstyle row-parted
             {} $ |$0 ui/row-parted
           :schema $ quote String
+        'safe-bottom-bar $ %{} 'CodeEntry
+          :doc "|Sticky bottom bar with safe-area bottom inset padding (tokens/safe-bottom). Override :position to :fixed when needed."
+          :code $ quote $ defstyle safe-bottom-bar
+            {} $ |& $ {} (:position :sticky) (:bottom 0) (:z-index tokens/z-sticky) (:padding-top tokens/space-3) (:padding-inline tokens/space-4)
+              :padding-bottom $ str "|calc(" tokens/space-3 "| + " tokens/safe-bottom "|)"
+              :background-color tokens/color-surface
+              :border-top $ str "|1px solid " tokens/color-border
+          :schema $ quote String
+          :tests $ [] $ %{} 'TestEntry (:name |mobile-css-helpers-defined)
+            :code $ quote $ do (assert= |lazy-section__respo-ui_css lazy-section) (assert= |safe-bottom-bar__respo-ui_css safe-bottom-bar) (assert= |fullscreen__respo-ui_css fullscreen) (assert= |cover__respo-ui_css cover)
+            :tags $ #{} :unit
         'select $ %{} 'CodeEntry
           :code $ quote $ defstyle select
             {}
@@ -8546,6 +9969,8 @@
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-strong
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor |not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
+              "|@media (pointer: coarse)" $ {} $ |&
+                {} $ :font-size |16px
           :schema $ quote String
         'split-layout $ %{} 'CodeEntry
           :doc "|Wrapping two-edge layout for headers, toolbars, and action rows."
@@ -8580,6 +10005,8 @@
               "|$0:hover:not(:disabled):not(:focus)" $ {} $ :border-color tokens/color-border-strong
               |$0:focus $ {} (:border-color tokens/color-primary) (:box-shadow tokens/focus-ring)
               |$0:disabled $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:background-color tokens/color-surface-muted)
+              "|@media (pointer: coarse)" $ {} $ |&
+                {} $ :font-size |16px
           :schema $ quote String
         'with-sidebar $ %{} 'CodeEntry
           :doc "|Responsive two-region layout. The first child is the sidebar and the last child is the main content."
@@ -8605,11 +10032,15 @@
           :code $ quote $ def component-summary-zh-map
             {} (|button "|原生按钮组件，支持多种类型、禁用态与 :on-click 回调。") (|input "|受控文本输入框，首参为显示值，变更通过 :on-change 回传。") (|textarea "|多行文本输入框，与 comp-input 共用 InputOptions 配置结构。")
               |select "|基于 SelectOption 自绘的下拉选择菜单，支持 Top-Layer 浮层定位、淡入淡出过渡动画与键盘导航，与单选组共享同一选项结构。"
+              |segmented "|分段切换控件，适合 2–5 个互斥选项，内置方向键导航与中文输入法保护。"
               |checkbox "|受控原生复选框，支持可选文字标签。"
               |switch "|开关样式的原生复选框，支持可选文字标签。"
               |radio-group "|共享 :name 的单选按钮组，支持纵向排列与禁用项。"
               |field "|表单项容器，为任意控件统一包裹标签、说明、错误提示与必填标记。"
               |combobox "|可搜索下拉框，内置键盘导航、中文输入法保护、清除按钮与 Top-Layer 弹层。"
+              |app-shell "|应用主骨架，包含可选顶栏、桌面端沉降左侧导航栏与移动端抽屉菜单。"
+              |page-header "|标准化页面头部区块，支持面包屑、眉标、标题、说明与主次操作按钮。"
+              |setting-row "|水平排列的设置项行，左侧展示标签与说明、右侧放置控件，移动端自动堆叠。"
               |tabs "|横向或纵向标签页，选中态完全受控，点击触发路由或切换回调。"
               |breadcrumb "|层级面包屑导航，末尾标识当前所在页面。"
               |pagination "|从 1 开始计数的分页按钮，长页码区间自动折叠为省略号。"
@@ -8617,16 +10048,27 @@
               |sticky-bar "|吸顶工具栏（top: 0, z-index: 20），滚动状态为 true 时自动抬升层次。"
               |back-top "|无障碍返回顶部按钮，滚动后显现，顶部时静默占位。"
               |command-palette "|基于原生 Top-Layer <dialog> 的 Cmd+K / Ctrl+K 命令面板，支持实时搜索与键盘导航。"
+              |dialog "|居中模态对话框，带遮罩层、Esc 键关闭，以及可选标题与底部操作栏。"
+              |drawer "|侧边或底部滑出抽屉，支持左/右/底三向停靠、遮罩关闭与 Esc 键关闭。"
+              |sheet "|基于原生 <dialog> 的响应式面板：桌面端为侧边抽屉，移动端自动转为底部弹窗。"
+              |popover "|锚定在触发元素旁的浮层面板，支持点击外部与 Esc 键自动收起。"
+              |dropdown "|基于菜单项列表的操作下拉菜单，内置 role=menu 语义、点击外部与 Esc 关闭。"
               |collapse "|基于原生 details/summary 的折叠面板，共享 :name 可实现手风琴互斥。"
               |tooltip "|纯 CSS 实现的悬浮与键盘聚焦提示，默认上方展示。"
               |kbd "|按按键名称渲染的键盘快捷键标识。"
               |alert "|带语义类型与 role=alert 的内联反馈提示条。"
+              |toast-list "|非阻塞式轻提示堆叠容器，支持六种停靠位置与单条关闭回调。"
               |progress "|无障碍进度条，数值自动限制在 0 到 100 之间。"
               |spinner "|不定进度加载指示器，内置无障碍标签。"
               |skeleton "|数据加载期间用于稳住布局的骨架屏占位图形。"
               |empty "|空状态占位组件，支持可选图标、说明文案与引导操作。"
               |badge "|小巧的计数或状态角标；红点模式仍保留屏幕阅读器可读文本。"
               |card "|可组合的内容容器，支持可选标题与底部栏。"
+              |table "|强类型语义化数据表格，支持自定义单元格渲染、紧凑/斑马纹模式与移动端卡片堆叠。"
+              |virtual-list "|固定行高虚拟滚动列表，仅渲染可视区间条目并自动维护上下占位高度。"
+              |virtual-list-dynamic "|可变行高虚拟滚动列表，通过行高估算函数动态计算可视切片与偏移。"
+              |tree "|符合 WAI-ARIA 规范的可折叠树形控件，支持方向键导航与受控节点选中。"
+              |split-pane "|可拖拽调节比例的双栏分割面板，内置 WAI-ARIA 分隔条与键盘快捷键调节。"
               |avatar "|支持首字母缩写或图片的头像组件，提供三档尺寸。"
               |tag "|五种语义色的小巧标签，用于分类与状态标记。"
               |attributes "|响应式的键值属性网格，单项可跨越多列展示。"
@@ -8657,7 +10099,7 @@
           :schema $ quote $ Fn Tag String String (-> String)
         'group-title-zh-map $ %{} 'CodeEntry
           :code $ quote $ def group-title-zh-map
-            {} (|form "|表单控件") (|navigation "|导航") (|disclosure "|展开与提示") (|feedback "|反馈") (|data "|数据展示") (|utilities "|代码与工具")
+            {} (|form "|表单控件") (|shells "|应用骨架与区块") (|navigation "|导航") (|overlays "|浮层与菜单") (|disclosure "|展开与提示") (|feedback "|反馈") (|data "|数据展示") (|utilities "|代码与工具")
           :schema $ quote $ Map String String
         'lang-of $ %{} 'CodeEntry
           :code $ quote $ defn lang-of (store)
@@ -8666,6 +10108,16 @@
                 if (= v :zh) :zh :en
               (:none) :en
           :schema $ quote $ Fn schema/Store (-> Tag)
+        'nav-label $ %{} 'CodeEntry
+          :code $ quote $ defn nav-label (lang route fallback)
+            if (= lang :zh)
+              .unwrap-or (get nav-label-zh-map route) fallback
+              , fallback
+          :schema $ quote $ Fn Tag Tag String (-> String)
+        'nav-label-zh-map $ %{} 'CodeEntry
+          :code $ quote $ def nav-label-zh-map
+            {} $ :ai "|AI 指南"
+          :schema $ quote $ Map Tag String
         'pick $ %{} 'CodeEntry
           :code $ quote $ defn pick (lang en zh)
             if (= lang :zh) zh en
@@ -8774,6 +10226,7 @@
               respo-router.schema/RouteRule :name :dev :pattern $ [] |dev.html
               respo-router.schema/RouteRule :name :fonts :pattern $ [] |fonts.html
               respo-router.schema/RouteRule :name :design :pattern $ [] |design.html
+              respo-router.schema/RouteRule :name :ai :pattern $ [] |ai.html
               respo-router.schema/RouteRule :name :widgets :pattern $ [] |widgets.html
               respo-router.schema/RouteRule :name :layouts :pattern $ [] |layouts.html
               respo-router.schema/RouteRule :name :components :pattern $ [] |components.html
@@ -8793,6 +10246,19 @@
           :examples $ [] $ quote
             alert-kind->tag $ AlertKind :success
           :schema $ quote EnumDef
+        'AppShellOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-app-shell: topbar slot, mobile drawer open state, desktop nav-width, nav-label, class-name, style, and on-mobile-close callback."
+          :code $ quote $ defstruct AppShellOptions
+            :topbar $ Option respo-ui.schema/ContentNode
+            :mobile-open? $ Option Bool
+            :nav-width $ Option String
+            :nav-label $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+            :on-mobile-close $ Option $ Fn (-> Unit) (:features :io :state)
+          :examples $ [] $ quote
+            AppShellOptions :mobile-open? (Some false) :nav-width (Some |220px) :nav-label $ Some "|Primary navigation"
+          :schema $ quote StructDef
         'AttributeItem $ %{} 'CodeEntry
           :code $ quote $ defstruct AttributeItem
             :label $ Option String
@@ -9135,8 +10601,21 @@
           :examples $ [] $ quote
             placement->tag $ OverlayPlacement :bottom-start
           :schema $ quote EnumDef
+        'PageHeaderOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-page-header: eyebrow, description, breadcrumbs, primary-action, secondary-actions, class-name, and style."
+          :code $ quote $ defstruct PageHeaderOptions
+            :eyebrow $ Option String
+            :description $ Option String
+            :breadcrumbs $ Option $ List respo-ui.schema/BreadcrumbItem
+            :primary-action $ Option respo-ui.schema/ContentNode
+            :secondary-actions $ Option $ List respo-ui.schema/ContentNode
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+          :examples $ [] $ quote
+            PageHeaderOptions :eyebrow (Some |Workspace) :description $ Some "|Manage AI models and policies."
+          :schema $ quote StructDef
         'PageRoute $ %{} 'CodeEntry
-          :code $ quote $ defenum PageRoute (:index) (:widgets) (:layouts) (:fonts) (:design) (:components) (:component String) (:utils) (:not-found String)
+          :code $ quote $ defenum PageRoute (:index) (:widgets) (:layouts) (:fonts) (:design) (:components) (:component String) (:ai) (:utils) (:not-found String)
           :schema $ quote EnumDef
         'PaginationOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct PaginationOptions
@@ -9187,6 +10666,22 @@
           :examples $ [] $ quote
             RadioGroupOptions :name $ Some |language
           :schema $ quote StructDef
+        'SegmentedOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-segmented: size (:sm, :md, :lg), disabled state, aria-label, class-name, style, and on-change callback."
+          :code $ quote $ defstruct SegmentedOptions
+            [] $ quote Op
+            :size $ Option Tag
+            :disabled $ Option Bool
+            :aria-label $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+            :on-change $ Option $ Fn String
+              Fn Op $ -> Unit
+              -> Unit
+              :features :io :state
+          :examples $ [] $ quote
+            SegmentedOptions :size (Some :md) :aria-label $ Some |Mode
+          :schema $ quote StructDef
         'SelectOption $ %{} 'CodeEntry
           :doc "|A typed native select item with string value and label plus optional disabled state."
           :code $ quote $ defstruct SelectOption (:value String) (:label String)
@@ -9207,6 +10702,36 @@
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
           :examples $ [] $ quote
             SelectOptions :disabled $ Some false
+          :schema $ quote StructDef
+        'SettingRowOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-setting-row: description, hint, error, required?, id, class-name, and style."
+          :code $ quote $ defstruct SettingRowOptions
+            :description $ Option String
+            :hint $ Option String
+            :error $ Option String
+            :required? $ Option Bool
+            :id $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+          :examples $ [] $ quote
+            SettingRowOptions :description (Some "|Controls how responses stream.") :hint (Some "|Applies immediately") :required? $ Some true
+          :schema $ quote StructDef
+        'SheetOptions $ %{} 'CodeEntry
+          :doc "|Typed options for comp-sheet: open state, desktop placement (:left or :right), title, description, footer, width, close-on-backdrop?, aria-label, class-name, style, and on-close callback."
+          :code $ quote $ defstruct SheetOptions
+            :open? $ Option Bool
+            :placement $ Option Tag
+            :title $ Option String
+            :description $ Option String
+            :footer $ Option respo-ui.schema/ContentNode
+            :width $ Option String
+            :close-on-backdrop? $ Option Bool
+            :aria-label $ Option String
+            :class-name $ Option String
+            :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+            :on-close $ Option $ Fn (-> Unit) (:features :io :state)
+          :examples $ [] $ quote
+            SheetOptions :open? (Some true) :placement (Some :right) :title (Some |Inspector) :width $ Some |400px
           :schema $ quote StructDef
         'SkeletonOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-skeleton: label, kind, dimensions, class name, and style."
@@ -9310,7 +10835,7 @@
               , row
           :schema $ quote StructDef
         'TableOptions $ %{} 'CodeEntry
-          :doc "|Typed options for comp-table: compact density, striped rows, empty state text, aria-label, class-name, and style."
+          :doc "|Typed options for comp-table: compact density, striped rows, empty state text, aria-label, class-name, style, and mobile-stack? card mode."
           :code $ quote $ defstruct TableOptions
             :compact? $ Option Bool
             :striped? $ Option Bool
@@ -9318,6 +10843,7 @@
             :aria-label $ Option String
             :class-name $ Option String
             :style $ Option $ Map Tag respo-ui.schema/InlineStyleValue
+            :mobile-stack? $ Option Bool
           :examples $ [] $ quote
             TableOptions :compact? (Some true) :striped? $ Some true
           :schema $ quote StructDef
@@ -9577,6 +11103,7 @@
                       :component $ PageRoute :component $ .unwrap-or
                         first $ :params entry
                         , |
+                      :ai $ PageRoute :ai
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
           :schema $ quote $ Fn respo-router.schema/ParsedRouter (-> PageRoute)
@@ -9608,6 +11135,7 @@
                       :component $ PageRoute :component $ .unwrap-or
                         first $ :params entry
                         , |
+                      :ai $ PageRoute :ai
                       :utils $ PageRoute :utils
                       _ $ PageRoute :index
           :schema $ quote $ Fn respo-router.schema/Router (-> PageRoute)
@@ -10061,6 +11589,7 @@
               DesignToken :group |layer :name |z-overlay :value |1200 :note |
               DesignToken :group |layer :name |z-modal :value |1300 :note |
               DesignToken :group |layer :name |z-tooltip :value |1400 :note |
+              DesignToken :group |space :name |safe-bottom :value "|env(safe-area-inset-bottom, 0px)" :note "|Bottom safe-area inset for notches and home indicators"
           :schema $ quote $ List DesignToken
         'duration-fast $ %{} 'CodeEntry (:doc "|Hover and press feedback. Default: 120ms")
           :code $ quote $ def duration-fast "|var(--rui-duration-fast)"
@@ -10234,6 +11763,19 @@
         'red-700 $ %{} 'CodeEntry (:doc "|Default: hsl(4 68% 40%)")
           :code $ quote $ def red-700 "|var(--rui-red-700)"
           :schema $ quote String
+        'safe-bottom $ %{} 'CodeEntry
+          :doc "|Bottom safe-area inset. Default: env(safe-area-inset-bottom, 0px)"
+          :code $ quote $ def safe-bottom "|var(--rui-safe-bottom)"
+          :schema $ quote String
+          :tests $ [] $ %{} 'TestEntry (:name |safe-bottom-token-declared)
+            :code $ quote $ let
+                vars $ css-variables design-tokens
+              assert= "|var(--rui-safe-bottom)" safe-bottom
+              assert= "|env(safe-area-inset-bottom, 0px)" $ .unwrap-or (.get vars |--rui-safe-bottom) |
+              assert= |24px $ .unwrap-or (.get vars |--rui-control-sm) |
+              assert= |32px $ .unwrap-or (.get vars |--rui-control-md) |
+              assert= |40px $ .unwrap-or (.get vars |--rui-control-lg) |
+            :tags $ #{} :unit
         'shadow-lg $ %{} 'CodeEntry
           :doc "|Dialogs and drawers. Default: 0 16px 40px hsl(220 30% 20% / 0.18)"
           :code $ quote $ def shadow-lg "|var(--rui-shadow-lg)"
@@ -10324,7 +11866,10 @@
         'theme $ %{} 'CodeEntry
           :doc "|Declares every --rui-* token on :root. Loaded with this namespace; override the variables in your own CSS to theme components."
           :code $ quote $ defstyle theme
-            {} $ |:root $ .assoc (css-variables design-tokens) |color-scheme |light
+            {}
+              |:root $ .assoc (css-variables design-tokens) |color-scheme |light
+              "|@media (pointer: coarse)" $ {} $ |:root
+                {} (|--rui-control-sm |32px) (|--rui-control-md |40px) (|--rui-control-lg |46px)
           :schema $ quote String
         'theme-override $ %{} 'CodeEntry
           :doc "|Build a typed inline style map that overrides selected --rui-* CSS variables on a container element. Keys without a -- prefix are automatically prefixed with --rui-."

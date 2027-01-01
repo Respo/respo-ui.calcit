@@ -5,8 +5,12 @@ option structs (`respo-ui.schema`), and static CSS classes (`respo-ui.css`). The
 showcase site lives in `respo-ui.comp.*-page`, `respo-ui.comp.components`, and
 `respo-ui.comp.home`.
 
-Before editing, read the current language and Respo guidance instead of relying
+Before editing, read the current language, Respo, and AI-native UI guidance instead of relying
 on memory:
+
+- [llms.txt](llms.txt) — generated machine-readable index of all 52 components, option structs, semantic tokens, and CSS helpers (`yarn gen:llms`).
+- [llms/recipes.md](llms/recipes.md) — copy-paste Calcit/Respo blueprints (L0–L3 app shell, settings page, mobile-stackable data table + `comp-sheet`, and guardrails checklist).
+- Interactive AI Guide at `#/ai.html` in the live showcase site.
 
 ```bash
 calcit docs agents --full
@@ -113,6 +117,10 @@ calcit calcit.cirru edit format
 git diff --exit-code -- calcit.cirru
 node scripts/gen-components-doc.mjs
 git diff --exit-code -- docs/components.md
+node scripts/gen-llms-txt.mjs
+git diff --exit-code -- llms.txt
+yarn lint:design:self-test
+yarn lint:design
 calcit calcit.cirru --check-only --all-defs
 calcit fix --workflow strict --verify --format json | jq -e '.data.workflow.status == "passed" and .diagnostics == []'
 calcit calcit.cirru test --exclude-tag js-only --require-match --summary-only
