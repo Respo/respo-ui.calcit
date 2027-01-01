@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -353,9 +353,10 @@ try {
     "quote $ Fn (-> Unit) (:features :io :state)"]);
   operations.push(["config", "set", "init-fn", entry]);
   operations.push(["config", "set", "reload-fn", entry]);
-  const code = JSON.stringify(operations);
-  const preview = JSON.parse(run(snapshot, "edit", "transaction", "--code", code, "--dry-run", "--format", "json"));
-  run(snapshot, "edit", "transaction", "--code", code, "--expect-revision", preview.scoped_revision, "--format", "json");
+  const txFile = path.join(scratch, "transaction.json");
+  writeFileSync(txFile, JSON.stringify(operations));
+  const preview = JSON.parse(run(snapshot, "edit", "transaction", "--file", txFile, "--dry-run", "--format", "json"));
+  run(snapshot, "edit", "transaction", "--file", txFile, "--expect-revision", preview.scoped_revision, "--format", "json");
   const output = path.join(scratch, "js-out");
   run("--emit-path", output, snapshot, "js");
   const generated = await import(pathToFileURL(path.join(output, "respo-ui.util.mjs")).href);

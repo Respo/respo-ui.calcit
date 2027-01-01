@@ -1,2 +1,35 @@
-
 @import url(cirru-color/assets/cirru.css);
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: var(--rui-color-bg);
+  color: var(--rui-color-text);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .cirru-color .func {
+  color: hsl(198, 78%, 72%);
+}
+html[data-theme="dark"] .cirru-color .keyword {
+  color: hsl(220, 75%, 78%);
+}
+html[data-theme="dark"] .cirru-color .number,
+html[data-theme="dark"] .cirru-color .punc {
+  color: hsl(345, 78%, 74%);
+}
+html[data-theme="dark"] .cirru-color .string,
+html[data-theme="dark"] .cirru-color .string-text {
+  color: hsl(152, 48%, 68%);
+}
+html[data-theme="dark"] .cirru-color .para {
+  color: hsl(220, 14%, 56%);
+}
+html[data-theme="dark"] .cirru-color .escape {
+  color: hsl(285, 68%, 76%);
+}
+html[data-theme="dark"] .cirru-color .escape-text {
+  color: hsl(4, 76%, 72%);
+}
+html[data-theme="dark"] .cirru-color .indentation {
+  border-left: 1px solid var(--rui-color-border);
+}

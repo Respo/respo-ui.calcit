@@ -5113,7 +5113,7 @@
           :schema $ quote $ Fn String (-> respo.schema/Element) (:features :io)
         'style-cell-name $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cell-name
-            {} $ |& $ {} (:font-family tokens/font-mono) (:white-space :nowrap) (:color tokens/color-primary-active)
+            {} $ |& $ {} (:font-family tokens/font-mono) (:white-space :nowrap) (:color tokens/color-info-text)
           :schema $ quote String
         'style-cell-type $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cell-type
@@ -5655,7 +5655,7 @@
         'style-component-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-component-card
             {}
-              |& $ {} (:display :flex) (:flex-direction :column) (:align-items :flex-start) (:gap tokens/space-1-5) (:padding "|18px 20px") (:border-radius tokens/radius-lg) (:font-family tokens/font-sans) (:text-align :left) (:cursor :pointer) (:background-color tokens/color-bg)
+              |& $ {} (:display :flex) (:flex-direction :column) (:align-items :flex-start) (:gap tokens/space-1-5) (:padding "|18px 20px") (:border-radius tokens/radius-lg) (:font-family tokens/font-sans) (:text-align :left) (:cursor :pointer) (:background-color tokens/color-surface-subtle)
                 :transition "|background-color 120ms, border-color 120ms, box-shadow 120ms"
                 :border $ str "|1px solid " tokens/color-border
               |&:hover $ {} (:background-color tokens/color-surface) (:border-color tokens/color-primary-border) (:box-shadow tokens/shadow-sm)
@@ -5735,6 +5735,7 @@
             let
                 router $ respo-ui.schema/route-from-parsed $ :router store
                 lang $ i18n/lang-of store
+                theme $ i18n/theme-of store
                 states $ bind-states-op store.:states $ fn (cursor s)
                   fn-type $ Fn (List respo.schema/CoordKey) respo-ui.schema/DemoStateNode (-> respo-ui.schema/Op) (:features :state)
                   respo-ui.schema/Op :states cursor s
@@ -5750,49 +5751,52 @@
                   (:utils) :utils
                   (:not-found _) :not-found
                   _ :index
-              respo.core/create-list-element :div
-                {}
-                  :class-name $ str-spaced css/preset css/global css/fullscreen css/column $ if (= lang :zh) css-lang-zh |
-                  :style $ {} $ :overflow :hidden
-                concat
-                  [] $ [] 0 $ comp-topbar route-name lang
-                  [] $ [] 1 $ respo.core/create-list-element :div
-                    {} $ :class-name style-shell-body
-                    concat
-                      if (not= route-name :index)
-                        [] $ [] 0 $ comp-sidenav-view route-name
-                          match router
-                            (:component id) id
-                            _ |
-                          , lang
-                        []
-                      [] $ [] 1 $ div
-                        ->
-                          DomProps :class-name $ Some $ if (= route-name :index) css-content-home css-content
-                          .attach-behavior content-scroll
-                        respo.schema/RenderNode :element $ div $ {} (:id |content-top)
-                        respo.schema/RenderNode :component $ match router
-                          (:index)
-                            comp-home (>> states :home) lang
-                          (:widgets) (comp-widgets-page lang)
-                          (:layouts) (comp-layouts-page lang)
-                          (:fonts) (comp-fonts-page lang)
-                          (:design) (comp-design-page lang)
-                          (:components)
-                            comp-components-page (>> states :components) lang
-                          (:component id)
-                            comp-component-page (>> states :component-page) id lang
-                          (:utils) (comp-utils-page lang)
-                          (:not-found pp)
-                            respo-ui.comp/comp-empty (to-lispy-string router) None
-                          _ $ do (eprintln |unknown-router router)
-                            comp-home (>> states :home) lang
-                        respo.schema/RenderNode :component $ comp-back-top content-scroll $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :class-name style-shell-back-top
-                  if dev?
-                    [] $ [] 2 $ comp-inspect |Store store
-                      {} $ :bottom 0
-                    []
-          :schema $ quote $ Fn respo-ui.schema/Store (-> respo.schema/Component) (:features :io :state)
+              [] (effect-document-theme theme)
+                respo.core/create-list-element :div
+                  {}
+                    :class-name $ str-spaced css/preset css/global css/fullscreen css/column
+                      if (= lang :zh) css-lang-zh |
+                      if (= theme :dark) tokens/dark-theme |
+                    :style $ {} $ :overflow :hidden
+                  concat
+                    [] $ [] 0 $ comp-topbar route-name lang theme
+                    [] $ [] 1 $ respo.core/create-list-element :div
+                      {} $ :class-name style-shell-body
+                      concat
+                        if (not= route-name :index)
+                          [] $ [] 0 $ comp-sidenav-view route-name
+                            match router
+                              (:component id) id
+                              _ |
+                            , lang
+                          []
+                        [] $ [] 1 $ div
+                          ->
+                            DomProps :class-name $ Some $ if (= route-name :index) css-content-home css-content
+                            .attach-behavior content-scroll
+                          respo.schema/RenderNode :element $ div $ {} (:id |content-top)
+                          respo.schema/RenderNode :component $ match router
+                            (:index)
+                              comp-home (>> states :home) lang theme
+                            (:widgets) (comp-widgets-page lang)
+                            (:layouts) (comp-layouts-page lang)
+                            (:fonts) (comp-fonts-page lang)
+                            (:design) (comp-design-page lang)
+                            (:components)
+                              comp-components-page (>> states :components) lang
+                            (:component id)
+                              comp-component-page (>> states :component-page) id lang
+                            (:utils) (comp-utils-page lang)
+                            (:not-found pp)
+                              respo-ui.comp/comp-empty (to-lispy-string router) None
+                            _ $ do (eprintln |unknown-router router)
+                              comp-home (>> states :home) lang theme
+                          respo.schema/RenderNode :component $ comp-back-top content-scroll $ respo-ui.schema/opts respo-ui.schema/ButtonOptions :class-name style-shell-back-top
+                    if dev?
+                      [] $ [] 2 $ comp-inspect |Store store
+                        {} $ :bottom 0
+                      []
+          :schema $ quote $ Fn respo-ui.schema/Store (-> respo.schema/Component) (:features :io :js-ffi :state)
           :tests $ [] $ %{} 'TestEntry (:name |conditional-child-keys)
             :code $ quote $ do
               let
@@ -5936,6 +5940,19 @@
           :code $ quote $ defstyle css-lang-zh
             {} $ |& $ {} (:line-height |1.68) (:letter-spacing |0.01em)
           :schema $ quote String
+        'effect-document-theme $ %{} 'CodeEntry
+          :code $ quote $ defeffect effect-document-theme (theme) (action _el _at?)
+            when
+              and
+                or (= action :mount) (= action :update)
+                browser/document-available?
+              match (browser/query-selector |html)
+                (:some html-el)
+                  if (= theme :dark)
+                    do (browser/element-set-attribute! html-el |data-theme |dark) (browser/element-class-add! html-el tokens/dark-theme)
+                    do (browser/element-set-attribute! html-el |data-theme |light) (browser/element-class-remove! html-el tokens/dark-theme)
+                (:none) &unit
+          :schema $ quote $ Fn Tag (-> respo.schema/Effect) (:features :io :js-ffi)
         'random-count $ %{} 'CodeEntry
           :code $ quote $ defn random-count ()
             floor $ * 100 $ js-ffi.contract/expect-number |Math.random (js/Math.random)
@@ -5994,7 +6011,7 @@
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp.container $ :require
           respo.util.format :refer $ hsl
-          respo.core :refer $ defcomp >> div span input button <>
+          respo.core :refer $ defcomp defeffect >> div span input button <>
           respo.comp.space :refer $ =<
           respo.comp.inspect :refer $ comp-inspect
           respo-ui.core :as ui
@@ -6015,6 +6032,7 @@
           respo.schema :refer $ DomProps
           respo-ui.i18n :as i18n
           respo-ui.tokens :as tokens
+          js-ffi.browser :as browser
     'respo-ui.comp.design-page $ %{} 'FileEntry
       :defs $ {}
         'DesignNote $ %{} 'CodeEntry (:doc "|A titled paragraph on the design system page.")
@@ -6033,7 +6051,7 @@
               TokenGroup :title |Info :names $ [] |color-info |color-info-soft |color-info-border |color-info-text
               TokenGroup :title |Success :names $ [] |color-success |color-success-soft |color-success-border |color-success-text
               TokenGroup :title |Warning :names $ [] |color-warning |color-warning-soft |color-warning-border |color-warning-text
-              TokenGroup :title |Danger :names $ [] |color-danger |color-danger-hover |color-danger-soft |color-danger-border |color-danger-text |color-overlay
+              TokenGroup :title |Danger :names $ [] |color-danger |color-danger-hover |color-danger-active |color-danger-soft |color-danger-border |color-danger-text |color-overlay
           :schema $ quote $ List TokenGroup
         'comp-design-page $ %{} 'CodeEntry
           :doc "|Design system page: principles, every token and the component conventions."
@@ -6666,11 +6684,12 @@
         %{} 'CodeEntry
           :code $ quote $ defcomp comp-doc-block (text)
             div $ {} (:inner-text text)
-              :style $ {} (:white-space :pre-wrap) (:line-height |1.6) (:color |#555)
+              :style $ {} (:white-space :pre-wrap) (:line-height |1.6) (:color tokens/color-text-secondary)
           :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp.docs $ :require
           respo.core :refer $ defcomp div
+          respo-ui.tokens :as tokens
     'respo-ui.comp.fonts-page $ %{} 'FileEntry
       :defs $ {}
         'comp-fonts-page $ %{} 'CodeEntry
@@ -6832,7 +6851,7 @@
     'respo-ui.comp.home $ %{} 'FileEntry
       :defs $ {}
         'comp-home $ %{} 'CodeEntry
-          :code $ quote $ defcomp comp-home (states lang)
+          :code $ quote $ defcomp comp-home (states lang theme)
             div ({})
               div
                 {} $ :class-name style-hero
@@ -6862,6 +6881,12 @@
                       :class-name $ str-spaced css/button style-hero-link
                       :inner-text |GitHub
                   div
+                    {} $ :class-name style-theme-bar
+                    div
+                      {} $ :class-name style-theme-label
+                      <> $ i18n/pick lang |Appearance "|外观模式"
+                    render-theme-switcher lang theme
+                  div
                     {} $ :class-name style-hero-install
                     comp-cirru-snippet (str "|Respo/respo-ui.calcit |" config/version) None
               div
@@ -6872,18 +6897,23 @@
                     i18n/pick lang "|Every component takes positional data and one Option of a named struct. Write only the fields you use; the checker catches typos." "|每个组件接收位置参数与一个具名配置结构 Option，只需填写用到的字段，类型检查器会在编译期捕获拼写错误。"
                   render-feature-indexed |02 (i18n/pick lang "|Controlled by design" "|默认受控设计")
                     i18n/pick lang "|Values go in, :on-change comes out with d!. No hidden component state, so the store stays the single source of truth." "|状态从参数传入，变更通过 :on-change 与 d! 派发，不隐藏组件内部状态，Store 始终是唯一可信数据源。"
-                  render-feature-indexed |03 (i18n/pick lang "|Quiet white-canvas hierarchy" "|白底上的清晰层级")
-                    i18n/pick lang "|Hairline dividers, sunken neutral surfaces and crisp controls separate dense tool regions without noisy nested cards." "|通过 1px 细线分割、浅灰下沉表面与清晰控件边界划分密集工具区，避免白底叠白框的视觉噪音。"
+                  render-feature-indexed |03 (i18n/pick lang "|Light & dark token hierarchy" "|亮暗双主题清晰层级")
+                    i18n/pick lang "|Hairline dividers, semantic CSS variables and poised accents keep dense tool regions crisp and calm in both light and dark modes." "|通过语义化 CSS 变量、1px 结构细线与克制功能色，在浅色与深色模式下都保持清爽协调的界面层次。"
                   render-feature-indexed |04 (i18n/pick lang "|Static CSS & accessibility" "|静态 CSS 与无障碍默认")
                     i18n/pick lang "|Styles are generated once by defstyle, paired with native details/radio/checkbox semantics and visible keyboard focus." "|defstyle 编译期生成静态样式类名，配合原生语义元素、ARIA 状态与清晰键盘焦点环，兼顾性能与可用性。"
               div
                 {} $ :class-name style-home-section
                 div
-                  {} $ :class-name style-home-heading
-                  <> $ i18n/pick lang "|See it at a glance" "|实时组件一览"
-                div
-                  {} $ :class-name style-home-sub
-                  <> $ i18n/pick lang "|Real components from the library, rendered live on a sunken dot-grid stage. Open the components page for each one with its code." "|以下均由组件库真实渲染于浅灰点阵画布之上，清晰呈现控件层次；点击组件页可查看每个组件的交互示例与源码。"
+                  {} $ :class-name style-gallery-head
+                  div ({})
+                    div
+                      {} $ :class-name style-home-heading
+                      <> $ i18n/pick lang "|See it at a glance" "|实时组件一览"
+                    div
+                      {} (:class-name style-home-sub)
+                        :style $ {} $ :margin-bottom 0
+                      <> $ i18n/pick lang "|Real components from the library, rendered live on a sunken dot-grid stage. Switch light and dark right here." "|以下均由组件库真实渲染于下沉点阵画布之上，可直接切换浅色与深色模式对比组件质感。"
+                  render-theme-switcher lang theme
                 div
                   {} $ :class-name style-gallery-sheet
                   comp-home-gallery states
@@ -6921,7 +6951,7 @@
               div
                 {} $ :class-name style-footer
                 <> $ i18n/pick lang (str "|Respo UI " config/version "| · MIT · Built with Calcit and Respo") (str "|Respo UI " config/version "| · MIT 协议 · 基于 Calcit 与 Respo 构建")
-          :schema $ quote $ Fn respo.schema/States Tag (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/States Tag Tag (-> respo.schema/Component) (:features :io :state)
         'comp-home-gallery $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-home-gallery (states)
             div
@@ -7048,13 +7078,30 @@
                 {} $ :class-name style-feature-text
                 <> text
           :schema $ quote $ Fn String String String (-> respo.schema/Element) (:features :io)
+        'render-theme-switcher $ %{} 'CodeEntry
+          :code $ quote $ defn render-theme-switcher (lang theme)
+            div
+              {} (:class-name style-theme-group) (:role |group) (:aria-label "|Theme mode")
+              respo.core/button
+                {} (:type |button)
+                  :class-name $ if (= theme :light) style-theme-btn-active style-theme-btn
+                  :aria-pressed $ if (= theme :light) |true |false
+                  :on-click $ on-set-theme :light
+                <> $ i18n/pick lang "|☀ Light" "|☀ 浅色模式"
+              respo.core/button
+                {} (:type |button)
+                  :class-name $ if (= theme :dark) style-theme-btn-active style-theme-btn
+                  :aria-pressed $ if (= theme :dark) |true |false
+                  :on-click $ on-set-theme :dark
+                <> $ i18n/pick lang "|☾ Dark" "|☾ 深色模式"
+          :schema $ quote $ Fn Tag Tag (-> respo.schema/Element) (:features :io :state)
         'style-cat-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-card
             {}
-              |& $ {} (:padding "|18px 20px") (:border-radius tokens/radius-lg) (:cursor :pointer) (:background-color tokens/color-bg)
+              |& $ {} (:padding "|18px 20px") (:border-radius tokens/radius-lg) (:cursor :pointer) (:background-color tokens/color-surface-subtle)
                 :transition "|background-color 120ms, border-color 120ms, box-shadow 120ms"
                 :border $ str "|1px solid " tokens/color-border
-              |&:hover $ {} (:background-color tokens/color-surface) (:border-color tokens/blue-300) (:box-shadow tokens/shadow-sm)
+              |&:hover $ {} (:background-color tokens/color-surface) (:border-color tokens/color-primary-border) (:box-shadow tokens/shadow-sm)
           :schema $ quote String
         'style-cat-count $ %{} 'CodeEntry
           :code $ quote $ defstyle style-cat-count
@@ -7109,17 +7156,21 @@
           :code $ quote $ defstyle style-gallery
             {} $ |& $ {} (:display :grid) (:grid-template-columns "|repeat(auto-fit, minmax(min(100%, 440px), 1fr))") (:gap |16px)
           :schema $ quote String
+        'style-gallery-head $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-gallery-head
+            {} $ |& $ {} (:display :flex) (:align-items :flex-end) (:justify-content :space-between) (:flex-wrap :wrap) (:gap tokens/space-4) (:margin-bottom |22px)
+          :schema $ quote String
         'style-gallery-sheet $ %{} 'CodeEntry
           :code $ quote $ defstyle style-gallery-sheet
             {} $ |& $ {} (:padding |24px) (:border-radius tokens/radius-lg) (:background-size "|16px 16px")
               :border $ str "|1px solid " tokens/color-border
               :background-color tokens/color-bg
-              :background-image $ str "|radial-gradient(" tokens/gray-200 "| 1px, transparent 1px)"
+              :background-image $ str "|radial-gradient(" tokens/color-border "| 1px, transparent 1px)"
           :schema $ quote String
         'style-hero $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero
             {} $ |& $ {} (:padding "|76px 24px 60px") (:text-align :center)
-              :background-image $ str "|radial-gradient(ellipse 72% 65% at 50% 0%, " tokens/blue-50 "|, transparent 72%)"
+              :background-image $ str "|radial-gradient(ellipse 72% 65% at 50% 0%, " tokens/color-primary-soft "|, transparent 72%)"
               :border-bottom $ str "|1px solid " tokens/color-border
           :schema $ quote String
         'style-hero-actions $ %{} 'CodeEntry
@@ -7153,8 +7204,10 @@
           :schema $ quote String
         'style-hero-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-hero-title
-            {} $ |& $ {} (:margin-top |20px) (:font-family ui/font-fancy) (:font-size |64px) (:font-weight |300) (:line-height |1.1) (:letter-spacing |-0.01em) (:color :transparent) (:background-clip |text) (:-webkit-background-clip |text)
-              :background-image $ str "|linear-gradient(120deg, " (hsl 205 90 48) "|, " (hsl 265 70 56) "|)"
+            {}
+              |& $ {} (:margin-top |20px) (:font-family ui/font-fancy) (:font-size |64px) (:font-weight |300) (:line-height |1.1) (:letter-spacing |-0.01em) (:color :transparent) (:background-clip |text) (:-webkit-background-clip |text)
+                :background-image $ str "|linear-gradient(120deg, " (hsl 205 90 48) "|, " (hsl 265 70 56) "|)"
+              "|:root[data-theme=\"dark\"] &" $ {} $ :background-image "|linear-gradient(120deg, hsl(205 88% 72%), hsl(252 80% 78%))"
           :schema $ quote String
         'style-home-heading $ %{} 'CodeEntry
           :code $ quote $ defstyle style-home-heading
@@ -7168,6 +7221,30 @@
           :code $ quote $ defstyle style-home-sub
             {} $ |& $ {} (:margin "|6px 0 22px") (:font-size |15px) (:line-height |1.6) (:color tokens/color-text-secondary)
           :schema $ quote String
+        'style-theme-bar $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-theme-bar
+            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap tokens/space-2) (:margin-top |18px) (:padding "|4px 6px 4px 12px") (:border-radius tokens/radius-md) (:background-color tokens/color-bg)
+              :border $ str "|1px solid " tokens/color-border
+          :schema $ quote String
+        'style-theme-btn $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-theme-btn
+            {}
+              |& $ {} (:appearance :none) (:border :none) (:background-color :transparent) (:padding "|0 10px") (:height |26px) (:line-height |26px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:font-family tokens/font-sans) (:cursor :pointer) (:color tokens/color-text-muted) (:white-space :nowrap) (:transition tokens/transition-colors)
+              |&:hover $ {} $ :color tokens/color-text
+          :schema $ quote String
+        'style-theme-btn-active $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-theme-btn-active
+            {} $ |& $ {} (:appearance :none) (:border :none) (:padding "|0 10px") (:height |26px) (:line-height |26px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:font-family tokens/font-sans) (:cursor :pointer) (:white-space :nowrap) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-xs)
+          :schema $ quote String
+        'style-theme-group $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-theme-group
+            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap |2px) (:padding |2px) (:border-radius tokens/radius-sm) (:background-color tokens/color-surface-muted)
+              :border $ str "|1px solid " tokens/color-border
+          :schema $ quote String
+        'style-theme-label $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-theme-label
+            {} $ |& $ {} (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:color tokens/color-text-muted) (:white-space :nowrap)
+          :schema $ quote String
       :ns $ %{} 'NsEntry $ :code
         quote $ ns respo-ui.comp.home $ :require
           respo.core :refer $ defcomp div a <> keyed-> keyed-element
@@ -7178,7 +7255,7 @@
           respo-ui.core :as ui
           respo-ui.config :as config
           respo-ui.schema :refer $ ButtonOptions InputOptions SelectOptions SwitchOptions CardOptions BadgeOptions TabsOptions TabRoute StepItem AvatarOptions AttributesOptions
-          respo-ui.comp.sidebar :refer $ on-route component-groups group-item-ids
+          respo-ui.comp.sidebar :refer $ on-route on-set-theme component-groups group-item-ids
           respo-ui.comp.components :refer $ ignore-tab-route language-options
           respo-ui.i18n :as i18n
           respo-ui.tokens :as tokens
@@ -7529,7 +7606,7 @@
                 [] $ [] 12 $ render-nav-item |utils.html (i18n/pick lang |Utils "|工具") (= route-name :utils)
           :schema $ quote $ Fn Tag String Tag (-> respo.schema/Component) (:features :io :state)
         'comp-topbar $ %{} 'CodeEntry
-          :code $ quote $ defcomp comp-topbar (route-name lang)
+          :code $ quote $ defcomp comp-topbar (route-name lang theme)
             div
               {} $ :class-name style-topbar
               div
@@ -7553,6 +7630,20 @@
                 render-top-link |utils.html (i18n/pick lang |Utils "|工具") (= route-name :utils)
               div $ {} $ :class-name css/expand
               div
+                {} (:class-name style-lang-switch) (:role |group) (:aria-label "|Theme switcher")
+                respo.core/button
+                  {} (:type |button)
+                    :class-name $ if (= theme :light) style-lang-btn-active style-lang-btn
+                    :aria-pressed $ if (= theme :light) |true |false
+                    :on-click $ on-set-theme :light
+                  <> $ i18n/pick lang "|☀ Light" "|☀ 浅色"
+                respo.core/button
+                  {} (:type |button)
+                    :class-name $ if (= theme :dark) style-lang-btn-active style-lang-btn
+                    :aria-pressed $ if (= theme :dark) |true |false
+                    :on-click $ on-set-theme :dark
+                  <> $ i18n/pick lang "|☾ Dark" "|☾ 深色"
+              div
                 {} (:class-name style-lang-switch) (:role |group) (:aria-label "|Language switcher")
                 respo.core/button
                   {} (:type |button)
@@ -7567,7 +7658,7 @@
                     :on-click $ on-set-lang :zh
                   <> "|中文"
               a $ {} (:href |https://github.com/Respo/respo-ui.calcit) (:target |_blank) (:rel |noreferrer) (:class-name css-nav-link) (:inner-text |GitHub)
-          :schema $ quote $ Fn Tag Tag (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn Tag Tag Tag (-> respo.schema/Component) (:features :io :state)
         'component-groups $ %{} 'CodeEntry
           :code $ quote $ def component-groups
             [] (ComponentGroup :id |form :title "|Form controls") (ComponentGroup :id |navigation :title |Navigation) (ComponentGroup :id |disclosure :title "|Disclosure and hints") (ComponentGroup :id |feedback :title |Feedback) (ComponentGroup :id |data :title "|Data display") (ComponentGroup :id |utilities :title "|Code and utilities")
@@ -7665,6 +7756,18 @@
             -> $ Fn respo.schema/RespoEvent
               Fn respo-ui.schema/Op $ -> Unit
               -> Unit
+        'on-set-theme $ %{} 'CodeEntry
+          :code $ quote $ defn on-set-theme (theme)
+            fn (e d!)
+              fn-type $ Fn respo.schema/RespoEvent
+                Fn respo-ui.schema/Op $ -> Unit
+                -> Unit
+              d! $ respo-ui.schema/Op :ui/set-theme theme
+              , &unit
+          :schema $ quote $ Fn Tag
+            -> $ Fn respo.schema/RespoEvent
+              Fn respo-ui.schema/Op $ -> Unit
+              -> Unit
         'render-entry $ %{} 'CodeEntry
           :code $ quote $ defn render-entry (path title selected?)
             div
@@ -7742,16 +7845,16 @@
         'style-lang-btn $ %{} 'CodeEntry
           :code $ quote $ defstyle style-lang-btn
             {}
-              |& $ {} (:appearance :none) (:border :none) (:background-color :transparent) (:padding "|0 9px") (:height |24px) (:line-height |24px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:font-family tokens/font-sans) (:cursor :pointer) (:color tokens/color-text-muted) (:transition "|background-color 120ms, color 120ms")
+              |& $ {} (:appearance :none) (:border :none) (:background-color :transparent) (:padding "|0 9px") (:height |24px) (:line-height |24px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-medium) (:font-family tokens/font-sans) (:white-space :nowrap) (:flex-shrink 0) (:cursor :pointer) (:color tokens/color-text-muted) (:transition "|background-color 120ms, color 120ms")
               |&:hover $ {} $ :color tokens/color-text
           :schema $ quote String
         'style-lang-btn-active $ %{} 'CodeEntry
           :code $ quote $ defstyle style-lang-btn-active
-            {} $ |& $ {} (:appearance :none) (:border :none) (:padding "|0 9px") (:height |24px) (:line-height |24px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:font-family tokens/font-sans) (:cursor :pointer) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-xs)
+            {} $ |& $ {} (:appearance :none) (:border :none) (:padding "|0 9px") (:height |24px) (:line-height |24px) (:border-radius tokens/radius-sm) (:font-size tokens/text-xs) (:font-weight tokens/weight-semibold) (:font-family tokens/font-sans) (:white-space :nowrap) (:flex-shrink 0) (:cursor :pointer) (:background-color tokens/color-surface) (:color tokens/color-text) (:box-shadow tokens/shadow-xs)
           :schema $ quote String
         'style-lang-switch $ %{} 'CodeEntry
           :code $ quote $ defstyle style-lang-switch
-            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:gap |2px) (:padding |3px) (:border-radius tokens/radius-md) (:background-color tokens/color-bg)
+            {} $ |& $ {} (:display :inline-flex) (:align-items :center) (:flex-shrink 0) (:gap |2px) (:padding |3px) (:border-radius tokens/radius-md) (:background-color tokens/color-bg)
               :border $ str "|1px solid " tokens/color-border
           :schema $ quote String
         'style-logo $ %{} 'CodeEntry
@@ -8197,7 +8300,7 @@
           :code $ quote $ defstyle button-danger
             {} (|$0 ui/button-danger)
               |$0:hover $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-danger-hover) (:border-color tokens/color-danger-hover)
-              |$0:active $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-danger-text) (:border-color tokens/color-danger-text)
+              |$0:active $ {} (:color tokens/color-text-inverse) (:background-color tokens/color-danger-active) (:border-color tokens/color-danger-active)
               |$0:focus-visible $ {} $ :box-shadow tokens/focus-ring
               "|$0:disabled, $0:disabled:hover, $0:disabled:active" $ {} (:cursor :not-allowed) (:color tokens/color-text-disabled) (:border-color tokens/color-border) (:background-color tokens/color-surface-muted) (:box-shadow :none)
           :schema $ quote String
@@ -8567,6 +8670,13 @@
           :code $ quote $ defn pick (lang en zh)
             if (= lang :zh) zh en
           :schema $ quote $ Fn Tag String String (-> String)
+        'theme-of $ %{} 'CodeEntry
+          :code $ quote $ defn theme-of (store)
+            match (:theme store)
+              (:some v)
+                if (= v :dark) :dark :light
+              (:none) :light
+          :schema $ quote $ Fn schema/Store (-> Tag)
         'zh? $ %{} 'CodeEntry
           :code $ quote $ defn zh? (lang) (= lang :zh)
           :schema $ quote $ Fn Tag (-> Bool)
@@ -9017,6 +9127,7 @@
             :router/nav String
             :router/route respo-router.schema/ParsedRouter
             :ui/set-lang Tag
+            :ui/set-theme Tag
           :schema $ quote EnumDef
         'OverlayPlacement $ %{} 'CodeEntry
           :doc "|Closed nominal placement enum for overlay components (drawer, popover, dropdown, tooltip)."
@@ -9149,6 +9260,7 @@
           :code $ quote $ defstruct Store (:router respo-router.schema/ParsedRouter)
             :states $ Map Tag respo-ui.schema/DemoStateNode
             :lang $ Option Tag
+            :theme $ Option Tag
           :schema $ quote StructDef
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-metadata)
             :code $ quote $ do (assert-type Store StructDef) (assert-type store Store)
@@ -9601,6 +9713,9 @@
         'color-danger $ %{} 'CodeEntry (:doc "|Solid danger fill. Default: var(--rui-red-500)")
           :code $ quote $ def color-danger "|var(--rui-color-danger)"
           :schema $ quote String
+        'color-danger-active $ %{} 'CodeEntry
+          :code $ quote $ def color-danger-active "|var(--rui-color-danger-active)"
+          :schema $ quote String
         'color-danger-border $ %{} 'CodeEntry (:doc "|Soft danger border. Default: var(--rui-red-200)")
           :code $ quote $ def color-danger-border "|var(--rui-color-danger-border)"
           :schema $ quote String
@@ -9781,40 +9896,41 @@
           :code $ quote $ def dark-tokens
             []
               DesignToken :group |color :name |color-text :value "|hsl(220 20% 94%)" :note "|Body text and headings in dark mode"
-              DesignToken :group |color :name |color-text-secondary :value "|hsl(220 14% 72%)" :note "|Descriptions and labels in dark mode"
+              DesignToken :group |color :name |color-text-secondary :value "|hsl(220 14% 74%)" :note "|Descriptions and labels in dark mode"
               DesignToken :group |color :name |color-text-muted :value "|hsl(220 12% 56%)" :note "|Hints, placeholders, separators in dark mode"
               DesignToken :group |color :name |color-text-disabled :value "|hsl(220 10% 42%)" :note "|Disabled controls in dark mode"
-              DesignToken :group |color :name |color-text-inverse :value "|hsl(220 25% 12%)" :note "|Text on solid fills in dark mode"
+              DesignToken :group |color :name |color-text-inverse :value "|hsl(220 25% 98%)" :note "|Text on solid fills in dark mode"
               DesignToken :group |color :name |color-bg :value "|hsl(222 24% 10%)" :note "|Page background in dark mode"
               DesignToken :group |color :name |color-surface :value "|hsl(222 22% 14%)" :note "|Controls, cards, popovers in dark mode"
               DesignToken :group |color :name |color-surface-subtle :value "|hsl(222 20% 18%)" :note "|Hover fills and table stripes in dark mode"
-              DesignToken :group |color :name |color-surface-muted :value "|hsl(222 18% 22%)" :note "|Code blocks, skeletons, tracks in dark mode"
+              DesignToken :group |color :name |color-surface-muted :value "|hsl(222 18% 21%)" :note "|Code blocks, skeletons, tracks in dark mode"
               DesignToken :group |color :name |color-border :value "|hsl(222 16% 24%)" :note "|Dividers and card borders in dark mode"
               DesignToken :group |color :name |color-border-strong :value "|hsl(222 15% 32%)" :note "|Control borders in dark mode"
               DesignToken :group |color :name |color-border-hover :value "|hsl(222 14% 44%)" :note "|Hovered control borders in dark mode"
-              DesignToken :group |color :name |color-primary :value "|hsl(217 88% 62%)" :note "|Primary actions, selection, links in dark mode"
-              DesignToken :group |color :name |color-primary-hover :value "|hsl(217 88% 68%)" :note "|Hover on primary fills in dark mode"
-              DesignToken :group |color :name |color-primary-active :value "|hsl(217 85% 54%)" :note "|Pressed primary fills in dark mode"
-              DesignToken :group |color :name |color-primary-soft :value "|hsl(217 50% 20%)" :note "|Selected rows, soft fills in dark mode"
-              DesignToken :group |color :name |color-primary-border :value "|hsl(217 55% 34%)" :note "|Borders of soft primary surfaces in dark mode"
-              DesignToken :group |color :name |color-focus :value "|hsl(217 88% 62% / 0.36)" :note "|Focus ring color in dark mode"
-              DesignToken :group |color :name |color-info :value "|hsl(217 88% 62%)" :note "|Solid info fill in dark mode"
-              DesignToken :group |color :name |color-info-soft :value "|hsl(217 48% 19%)" :note "|Soft info background in dark mode"
-              DesignToken :group |color :name |color-info-border :value "|hsl(217 52% 33%)" :note "|Soft info border in dark mode"
-              DesignToken :group |color :name |color-info-text :value "|hsl(217 85% 78%)" :note "|Info text on soft background in dark mode"
-              DesignToken :group |color :name |color-success :value "|hsl(145 55% 46%)" :note "|Solid success fill in dark mode"
+              DesignToken :group |color :name |color-primary :value "|hsl(216 70% 54%)" :note "|Primary actions, selection, links in dark mode"
+              DesignToken :group |color :name |color-primary-hover :value "|hsl(216 72% 60%)" :note "|Hover on primary fills in dark mode"
+              DesignToken :group |color :name |color-primary-active :value "|hsl(216 68% 48%)" :note "|Pressed primary fills in dark mode"
+              DesignToken :group |color :name |color-primary-soft :value "|hsl(216 45% 19%)" :note "|Selected rows, soft fills in dark mode"
+              DesignToken :group |color :name |color-primary-border :value "|hsl(216 48% 32%)" :note "|Borders of soft primary surfaces in dark mode"
+              DesignToken :group |color :name |color-focus :value "|hsl(216 72% 58% / 0.28)" :note "|Focus ring color in dark mode"
+              DesignToken :group |color :name |color-info :value "|hsl(216 70% 54%)" :note "|Solid info fill in dark mode"
+              DesignToken :group |color :name |color-info-soft :value "|hsl(216 44% 18.5%)" :note "|Soft info background in dark mode"
+              DesignToken :group |color :name |color-info-border :value "|hsl(216 46% 31%)" :note "|Soft info border in dark mode"
+              DesignToken :group |color :name |color-info-text :value "|hsl(215 80% 76%)" :note "|Info text on soft background in dark mode"
+              DesignToken :group |color :name |color-success :value "|hsl(148 48% 44%)" :note "|Solid success fill in dark mode"
               DesignToken :group |color :name |color-success-soft :value "|hsl(145 38% 17%)" :note "|Soft success background in dark mode"
-              DesignToken :group |color :name |color-success-border :value "|hsl(145 42% 30%)" :note "|Soft success border in dark mode"
-              DesignToken :group |color :name |color-success-text :value "|hsl(145 62% 72%)" :note "|Success text on soft background in dark mode"
-              DesignToken :group |color :name |color-warning :value "|hsl(38 92% 54%)" :note "|Solid warning fill in dark mode"
-              DesignToken :group |color :name |color-warning-soft :value "|hsl(38 46% 18%)" :note "|Soft warning background in dark mode"
-              DesignToken :group |color :name |color-warning-border :value "|hsl(38 52% 32%)" :note "|Soft warning border in dark mode"
-              DesignToken :group |color :name |color-warning-text :value "|hsl(42 90% 74%)" :note "|Warning text on soft background in dark mode"
-              DesignToken :group |color :name |color-danger :value "|hsl(4 78% 58%)" :note "|Solid danger fill in dark mode"
-              DesignToken :group |color :name |color-danger-hover :value "|hsl(4 78% 64%)" :note "|Hover on danger fills in dark mode"
-              DesignToken :group |color :name |color-danger-soft :value "|hsl(4 46% 19%)" :note "|Soft danger background in dark mode"
-              DesignToken :group |color :name |color-danger-border :value "|hsl(4 52% 34%)" :note "|Soft danger border in dark mode"
-              DesignToken :group |color :name |color-danger-text :value "|hsl(4 84% 78%)" :note "|Danger text on soft background in dark mode"
+              DesignToken :group |color :name |color-success-border :value "|hsl(148 38% 29%)" :note "|Soft success border in dark mode"
+              DesignToken :group |color :name |color-success-text :value "|hsl(148 56% 72%)" :note "|Success text on soft background in dark mode"
+              DesignToken :group |color :name |color-warning :value "|hsl(38 80% 52%)" :note "|Solid warning fill in dark mode"
+              DesignToken :group |color :name |color-warning-soft :value "|hsl(38 42% 17.5%)" :note "|Soft warning background in dark mode"
+              DesignToken :group |color :name |color-warning-border :value "|hsl(38 46% 30%)" :note "|Soft warning border in dark mode"
+              DesignToken :group |color :name |color-warning-text :value "|hsl(40 82% 74%)" :note "|Warning text on soft background in dark mode"
+              DesignToken :group |color :name |color-danger :value "|hsl(4 64% 54%)" :note "|Solid danger fill in dark mode"
+              DesignToken :group |color :name |color-danger-hover :value "|hsl(4 68% 60%)" :note "|Hover on danger fills in dark mode"
+              DesignToken :group |color :name |color-danger-active :value "|hsl(4 62% 48%)" :note "|Pressed danger fills in dark mode"
+              DesignToken :group |color :name |color-danger-soft :value "|hsl(4 42% 18.5%)" :note "|Soft danger background in dark mode"
+              DesignToken :group |color :name |color-danger-border :value "|hsl(4 46% 32%)" :note "|Soft danger border in dark mode"
+              DesignToken :group |color :name |color-danger-text :value "|hsl(4 76% 76%)" :note "|Danger text on soft background in dark mode"
               DesignToken :group |color :name |color-overlay :value "|hsl(222 35% 4% / 0.68)" :note "|Backdrop behind dialogs in dark mode"
               DesignToken :group |shadow :name |shadow-xs :value "|0 1px 2px hsl(222 40% 2% / 0.32)" :note "|Controls and resting cards in dark mode"
               DesignToken :group |shadow :name |shadow-sm :value "|0 1px 3px hsl(222 40% 2% / 0.42), 0 1px 2px hsl(222 40% 2% / 0.28)" :note "|Hovered cards in dark mode"
@@ -9887,6 +10003,7 @@
               DesignToken :group |color :name |color-warning-text :value "|var(--rui-amber-700)" :note "|Warning text on soft background"
               DesignToken :group |color :name |color-danger :value "|var(--rui-red-500)" :note "|Solid danger fill"
               DesignToken :group |color :name |color-danger-hover :value "|var(--rui-red-600)" :note "|Hover on danger fills"
+              DesignToken :group |color :name |color-danger-active :value "|var(--rui-red-700)" :note "|Pressed danger fills"
               DesignToken :group |color :name |color-danger-soft :value "|var(--rui-red-50)" :note "|Soft danger background"
               DesignToken :group |color :name |color-danger-border :value "|var(--rui-red-200)" :note "|Soft danger border"
               DesignToken :group |color :name |color-danger-text :value "|var(--rui-red-700)" :note "|Danger text on soft background"
@@ -10286,6 +10403,8 @@
               (:router/route route) (.assoc store :router route)
               (:ui/set-lang lang)
                 .assoc store :lang $ Some lang
+              (:ui/set-theme theme)
+                .assoc store :theme $ Some theme
           :schema $ quote $ Fn schema/Store schema/Op (-> schema/Store) (:features :io)
           :tests $ []
             %{} 'TestEntry (:name |typed-store-updates-preserve-input)
