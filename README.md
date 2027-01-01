@@ -4,6 +4,14 @@ Respo UI for calcit-js
 
 在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-ui.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码。
 
+### 0.23.0 / 中英文双语文档站、白底微圆角视觉升级与自绘动画 `comp-select`
+
+配对 Calcit `>=0.80.9`、Respo `0.25.0`、Router `0.13.3` 和 JS-FFI `0.2.59`（100% 向后兼容 `0.22.0`）：
+
+- **自绘顶层动画下拉选择（`comp-select`）**：替换浏览器原生 `<select>` 为自定义触发按钮与 Top-Layer `popover="auto"` 下拉菜单，结合独立实例 CSS Anchor Positioning（`--rui-select-*` + `flip-block, flip-inline`）与 `@starting-style` / `allow-discrete` 160ms 淡入淡出过渡动画，支持旋转箭头、选中勾选标记、禁用项防护、键盘导航与点击外部 / `Escape` 自动收起，保持 `(comp-select value items options)` 签名不变。
+- **微圆角几何与柔和实心功能色阶（`respo-ui.tokens` / `respo-ui.core` / `respo-ui.css` / `respo-ui.comp`）**：全局圆角阶梯收紧为 `2px` / `3px` / `5px`（`999px` 仅用于头像、开关轨道、状态小红点与加载环）；优化中性灰与功能色阶并新增 `red-600` / `color-danger-hover`，主按钮与危险按钮采用清透柔和的实心蓝/珊瑚红填充搭配白色文字，默认按钮、Tag（禁止换行）、Snippet 复制按钮（默认浅灰 + 8px 内边距）、Badge、Pagination、Steps、Switch 与 Tooltip 全面统一视觉语言。
+- **中英文双语文档站与样式件重构（`respo-ui.i18n`）**：顶部栏新增 `EN | 中文` 切换器，覆盖首页、设计系统（新增「白底层级与分区」实景工作台范式）、全部 37 个组件总览与详情页（支持中英文检索）、重构后的 Widgets（样式件与样式键）、Layouts、Fonts 与 Utils 页面，并补齐中文字体栈（`PingFang SC` / `Noto Sans SC`）与中文行高呼吸感。
+
 ### 0.20.0 / 原生 Popover API 顶层浮层、封闭 Enum 变体与高阶 SaaS 组件
 
 配对 Calcit `>=0.80.8`、Respo `0.23.1`、Router `0.13.1` 和 JS-FFI `0.2.59`（100% 向后兼容 `0.19.0`）：

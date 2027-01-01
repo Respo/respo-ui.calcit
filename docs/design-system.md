@@ -34,7 +34,7 @@ both generated from it, so add or change a token there.
 | Font | `font-sans`, `font-mono`, `font-display` | The display font is for brand titles only. |
 | Text | `text-xs` 12 · `sm` 13 · `md` 14 · `lg` 16 · `xl` 20 · `2xl` 24 · `3xl` 32; `leading-tight/normal/relaxed`; `weight-regular/medium/semibold` | Body and controls use `text-md`. |
 | Space | `space-0-5` 2 · `1` 4 · `1-5` 6 · `2` 8 · `3` 12 · `4` 16 · `5` 20 · `6` 24 · `8` 32 · `10` 40 · `12` 48 · `16` 64 | 4px grid. |
-| Radius | `radius-sm` 4 · `md` 6 · `lg` 10 · `full` | Marks, controls, containers, pills. |
+| Radius | `radius-sm` 2 · `md` 3 · `lg` 5 · `full` | Micro-chamfered marks, controls, containers, pills. |
 | Control | `control-sm/md/lg` 24/32/40 and `control-*-padding` 8/12/16 | Every interactive control uses these heights. |
 | Shadow | `shadow-xs/sm/md/lg`, `focus-ring` | Only floating surfaces have shadows. |
 | Motion | `duration-fast/normal/slow`, `ease` | Hover and press use `duration-fast`. |
@@ -49,24 +49,30 @@ at a palette step, so changing one ramp re-colors every role that uses it:
 :root {
   --rui-blue-500: hsl(262 70% 56%);
   --rui-blue-600: hsl(262 64% 48%);
-  --rui-radius-md: 4px;
+  --rui-radius-md: 3px;
 }
 ```
 
 ## Component conventions
 
-- **Sizes.** Controls are `control-md` high with `control-md-padding` and
-  `text-md`, so inputs, selects and buttons line up. `control-sm` (with
-  `text-sm`) suits dense toolbars and table rows; `control-lg` (with `text-lg`)
-  suits prominent actions. Controls use `radius-md`; tags, badges and kbd use
-  `radius-sm`.
+- **Sizes & micro-radius geometry.** Controls are `control-md` high with
+  `control-md-padding` and `text-md`, so inputs, selects and buttons line up.
+  `control-sm` (with `text-sm`) suits dense toolbars and table rows;
+  `control-lg` (with `text-lg`) suits prominent actions. Corners stay crisp
+  and architectural: tags, badges, chips and kbd use `radius-sm` (2px);
+  controls and nav items use `radius-md` (3px); cards and panels use
+  `radius-lg` (5px); `radius-full` is reserved for switches, dots and avatars.
 - **States.** Every interactive element styles hover, active, `:focus-visible`
   and disabled. Focus adds `focus-ring` and never removes the outline without
   a replacement. Disabled uses `color-text-disabled` on `color-surface-muted`,
   `cursor: not-allowed` and has no hover style.
-- **Intent.** `:kind` is `:info`, `:success`, `:warning` or `:error`, mapped to
-  the info, success, warning and danger tokens. Solid fills use `color-*`. Soft
-  surfaces use `color-*-soft`, `color-*-border` and `color-*-text`.
+- **Intent & pale soft-tinted accents.** `:kind` is `:info`, `:success`,
+  `:warning` or `:error`, mapped to the info, success, warning and danger
+  tokens. Functional buttons (`button-primary`, `button-danger`), active
+  navigation and soft surfaces prefer pale tinted fills (`color-*-soft` +
+  `color-*-border` + `color-*-text`) over heavy dark solid blocks for poised,
+  low-glare contrast. Solid fills (`color-*`) are reserved for small status
+  indicators and progress bars.
 - **Validation.** An invalid field has a `color-danger` border and
   `aria-invalid`, with a message in `color-danger-text` below it.
 - **Spacing.** Inner padding and gaps use `space-*`. A component sets no outer

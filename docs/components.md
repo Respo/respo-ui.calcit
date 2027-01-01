@@ -56,7 +56,7 @@ comp-textarea |notes $ respo-ui.schema/opts respo-ui.schema/InputOptions :placeh
 
 ### `comp-select (value items options)`
 
-Render a controlled native select from SelectOption items, each with :value, :label, and optional :disabled. Options: :disabled, :on-change (receives the next value and d!), :class-name, and :style.
+Render a custom-styled dropdown select from SelectOption items (each with :value, :label, and optional :disabled), using an anchored top-layer popover menu with fade-in/out transitions and keyboard navigation. Options: :id, :disabled, :on-change (receives the next value and d!), :class-name, and :style.
 
 ```cirru
 comp-select |calcit
@@ -353,6 +353,49 @@ fn ()
       fn-type $ Fn String Number $ -> schema/Content
       str idx "|: " item
     Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan $ Some 2
+```
+
+### `comp-virtual-list-dynamic (states items estimate-height render-item options)`
+
+Variable-row-height virtual scrolling list backed by dynamic-virtual-list-window and respo.hooks/use-scroll.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-virtual-list-dynamic ({}) ([] |Short |Tall)
+    fn (item _idx)
+      fn-type $ Fn String Number $ -> Number
+      if (&= item |Tall) 72 36
+    fn (item idx)
+      fn-type $ Fn String Number $ -> schema/Content
+      str idx "|: " item
+    Some $ schema/VirtualListOptions :viewport-height (Some 200) :overscan $ Some 2
+```
+
+### `comp-tree (states nodes options)`
+
+Accessible WAI-ARIA collapsible tree with keyboard navigation (ArrowUp/Down/Left/Right) and controlled selection.
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  let
+      leaf $ schema/TreeNode :id |a-1 :label |Leaf :children
+        assert-type ([]) (List schema/TreeNode)
+        , :disabled? false
+      branch $ schema/TreeNode :id |a :label |Root :children ([] leaf) :disabled? false
+    comp-tree ({}) ([] branch)
+      Some $ schema/TreeOptions :selected-id $ Some |a
+```
+
+### `comp-split-pane (states primary secondary options)`
+
+Accessible resizable split pane with WAI-ARIA separator and keyboard resizing (Arrow keys, Home, End).
+
+```cirru
+fn ()
+  fn-type $ Fn (-> respo.schema/Component) (:features :io :state)
+  comp-split-pane ({}) |Left |Right $ Some $ schema/SplitPaneOptions :default-ratio (Some 0.4)
 ```
 
 ### `comp-avatar (text options)`

@@ -24,7 +24,7 @@ const sections = [
   ["Overlays and menus", ["dialog", "drawer", "popover", "dropdown"]],
   ["Disclosure and hints", ["collapse", "tooltip", "kbd"]],
   ["Feedback", ["alert", "toast-list", "progress", "spinner", "skeleton", "empty", "badge"]],
-  ["Data display", ["card", "table", "virtual-list", "avatar", "tag", "attributes", "divider", "time"]],
+  ["Data display", ["card", "table", "virtual-list", "virtual-list-dynamic", "tree", "split-pane", "avatar", "tag", "attributes", "divider", "time"]],
   ["Code and utilities", ["snippet", "cirru-snippet", "copy", "close", "placeholder", "catoptric-text"]],
 ];
 const listed = new Set(sections.flatMap(([, names]) => names.map((n) => `comp-${n}`)));

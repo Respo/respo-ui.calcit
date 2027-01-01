@@ -435,12 +435,25 @@ try {
     const failure = new Error(`${name} dispatch failure`);
     assert.throws(() => handler(respoEvent("{} (:checked true)"), () => { throw failure; }), error => error === failure);
   }
-  const select = eventHandler("select", "select", "change");
-  for (const [input, expected] of [["{}", ""], ["{} (:value nil)", ""], ["{} (:value false)", "false"],
-    ["{} (:value 0)", "0"], ["{} (:value |)", ""], ["{} (:value |中文😀)", "中文😀"]]) {
+  const selectElements = elements(field(components.replay_select_event(), "tree"));
+  const selectTrigger = selectElements.find(element => {
+    if (tagName(field(element, "name")) !== "button") return false;
+    const attrs = core.listToArray(field(element, "attrs"));
+    return attrs.some(([k, v]) => tagName(k) === "aria-haspopup" && v === "listbox");
+  });
+  assert.ok(selectTrigger, "comp-select must render a custom listbox trigger button");
+  const selectOptions = selectElements.filter(element => {
+    if (tagName(field(element, "name")) !== "button") return false;
+    const attrs = core.listToArray(field(element, "attrs"));
+    return attrs.some(([k, v]) => tagName(k) === "role" && v === "option");
+  });
+  assert.equal(selectOptions.length, 2, "comp-select must render one option button per item");
+  for (const [index, expected] of [[0, "a"], [1, "b"]]) {
     const dispatched = [];
-    assert.equal(select(respoEvent(input), value => { dispatched.push(value); }), undefined);
-    assert.deepEqual(dispatched, [expected], `select: ${input}`);
+    const handler = field(selectOptions[index], "event").get(core.newTag("click"));
+    assert.equal(typeof handler, "function", `comp-select option ${index} must attach click handler`);
+    assert.equal(handler(respoEvent("{}"), value => { dispatched.push(value); }), undefined);
+    assert.deepEqual(dispatched, [expected], `select: option ${index}`);
   }
   for (const name of ["input", "textarea"]) {
     const handler = eventHandler(name, name, "input");
@@ -451,7 +464,10 @@ try {
     }
   }
   const failure = new Error("select dispatch failure");
-  assert.throws(() => select(respoEvent("{} (:value |a)"), () => { throw failure; }), error => error === failure);
+  assert.throws(
+    () => field(selectOptions[0], "event").get(core.newTag("click"))(respoEvent("{}"), () => { throw failure; }),
+    error => error === failure
+  );
   // Radio inputs dispatch their own item value, whatever the host event carries.
   const radios = elements(field(components.replay_radio_group_event(), "tree"))
     .filter(element => tagName(field(element, "name")) === "input");
