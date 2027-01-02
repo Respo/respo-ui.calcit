@@ -2735,7 +2735,7 @@
                         (:some on-dismiss)
                           [] $ [] 1 $ button
                             {} (:type |button) (:aria-label |Dismiss) (:data-name |toast-dismiss) (:class-name style-dialog-close)
-                              :on-click $ fn (_e _d!) (on-dismiss item-id)
+                              :on-click $ the respo.schema/EventHandler $ fn (_e _d!) (on-dismiss item-id)
                             <> "|×"
                         (:none) ([])
                       title-nodes $ match (:title item)
@@ -7271,7 +7271,7 @@
                   button $ {}
                     :inner-text $ i18n/pick lang "|Open Echo" "|打开 Echo"
                     :class-name css/button-primary
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (_e _d!)
                       tab-echo! $ {} (:type :message)
                         :demo $ {} $ :a 1
                         :vv $ range $ random-count
@@ -7292,7 +7292,7 @@
                   button $ {}
                     :inner-text $ i18n/pick lang "|Echo JSON" "|输出 JSON"
                     :class-name css/button
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (_e _d!)
                       tab-echo!
                         {} (:type :message)
                           :demo $ {} $ :a 1
@@ -7315,7 +7315,7 @@
                   button $ {}
                     :inner-text $ i18n/pick lang "|Echo EDN" "|输出 EDN"
                     :class-name css/button
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (_e _d!)
                       tab-echo!
                         {} (:type :message)
                           :demo $ {} $ :a 1
