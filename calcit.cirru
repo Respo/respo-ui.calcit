@@ -48,7 +48,7 @@
           :schema $ quote Impl
         'back-top-handler $ %{} 'CodeEntry
           :code $ quote $ defn back-top-handler (scroll options)
-            fn (e d!) (fn-type respo.schema/EventHandler)
+            fn (e d!)
               if
                 not $ respo-ui.schema/field-or options :disabled false
                 do (trigger-back-top! scroll options)
@@ -67,7 +67,7 @@
           :code $ quote $ defn close-click-handler (on-close-opt)
             match on-close-opt
               (:some on-close)
-                Some $ fn (_e _d!) (fn-type respo.schema/EventHandler) (on-close)
+                Some $ fn (_e _d!) (on-close)
               (:none) None
           :schema $ quote $ Fn
             Option $ Fn (-> Unit) (:features :io :state)
@@ -195,9 +195,10 @@
           :schema $ quote $ Fn schema/AttributesOptions (-> respo.schema/Component) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |absence-migration-attributes)
             :code $ quote $ let
-                render $ fn (items)
-                  fn-type $ Fn (List schema/AttributeItem) (-> String)
-                  respo.render.html/make-string $ comp-attributes $ respo-ui.schema/AttributesOptions :items items
+                render $ the
+                  Fn (List schema/AttributeItem) (-> String)
+                  fn (items)
+                    respo.render.html/make-string $ comp-attributes $ respo-ui.schema/AttributesOptions :items items
                 absent-html $ render $ [] (respo-ui.schema/AttributeItem :label None :value None :span None)
                 mixed-html $ render $ []
                   respo-ui.schema/AttributeItem :label (Some |0) :value (Some false) :span $ Some 0
@@ -267,19 +268,20 @@
             :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
               let
                   *states $ ref $ assert-type ({}) (Map Tag schema/DemoStateNode)
-                  build-op $ fn (cursor s)
-                    fn-type $ Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
-                    respo-ui.schema/Op :states cursor s
-                  d! $ fn (op)
-                    fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
-                    match op
-                      (:states cursor s)
-                        match
-                          try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
-                          (:ok next-states)
-                            do (reset! *states next-states) &unit
-                          (:err msg) (raise msg)
-                      _ &unit
+                  build-op $ the
+                    Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
+                    fn (cursor s) (respo-ui.schema/Op :states cursor s)
+                  d! $ the
+                    Fn schema/Op (-> Unit) (:features :io :state)
+                    fn (op)
+                      match op
+                        (:states cursor s)
+                          match
+                            try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
+                            (:ok next-states)
+                              do (reset! *states next-states) &unit
+                            (:err msg) (raise msg)
+                        _ &unit
                   opts $ -> (respo.hooks/scroll-options) (.with-sticky-threshold 10)
                   hook0 $ respo.hooks/use-scroll
                     respo.core/>> (respo.hooks/bind-states-op @*states build-op) :back-top
@@ -544,26 +546,27 @@
                   {} (:type |checkbox) (:class-name css/checkbox) (:checked checked)
                     :disabled $ respo-ui.schema/field-or options :disabled false
                     :on $ {} $ :input
-                      fn (e d!)
-                        fn-type $ Fn respo.schema/RespoEvent
+                      the
+                        Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                           :features :io :state
-                        if-let
-                          on-change $ respo-ui.schema/option-field options :on-change
-                          on-change
-                            match
-                              try-decode-map-as
-                                match
-                                  js-nullish->option $ :checked e
-                                  (:some checked-value) (or checked-value false)
-                                  (:none) false
-                                , 'Bool
-                              (:ok checked-value) checked-value
-                              (:err message) (raise message)
-                            , d!
+                        fn (e d!)
+                          if-let
+                            on-change $ respo-ui.schema/option-field options :on-change
+                            on-change
+                              match
+                                try-decode-map-as
+                                  match
+                                    js-nullish->option $ :checked e
+                                    (:some checked-value) (or checked-value false)
+                                    (:none) false
+                                  , 'Bool
+                                (:ok checked-value) checked-value
+                                (:err message) (raise message)
+                              , d!
+                            , &unit
                           , &unit
-                        , &unit
                 match (respo-ui.schema/option-field options :label)
                   (:some label)
                     [] $ [] 1 $ <> (str label)
@@ -664,9 +667,9 @@
                 placeholder $ schema/field-or options :placeholder |Search...
                 empty-text $ schema/field-or options :empty-text "|No matches"
                 on-select-opt $ schema/option-field options :on-select
-                on-select-fn $ .unwrap-or on-select-opt $ fn (_val)
-                  fn-type $ Fn String (-> Unit) (:features :io :state)
-                  , &unit
+                on-select-fn $ .unwrap-or on-select-opt $ the
+                  Fn String (-> Unit) (:features :io :state)
+                  fn (_val) &unit
                 query $ .get query-slot
                 filtered $ filter-combobox-items items query
                 total $ count filtered
@@ -679,7 +682,7 @@
                 clear-nodes $ if show-clear?
                   [] $ [] 1 $ button
                     {} (:type |button) (:aria-label |Clear) (:data-name |combobox-clear) (:class-name style-combobox-clear)
-                      :on-click $ fn (_e d!) (fn-type respo.schema/EventHandler) (on-select-fn |) (.set! query-slot | d!) (.set! active-slot 0 d!) &unit
+                      :on-click $ the respo.schema/EventHandler $ fn (_e d!) (on-select-fn |) (.set! query-slot | d!) (.set! active-slot 0 d!) &unit
                     <> "|×"
                   []
                 listbox-nodes $ if
@@ -708,7 +711,7 @@
                                     :data-value $ :value item
                                   :class-name opt-class
                                   :on-click $ if item-disabled? None $ Some
-                                    fn (_e d!) (fn-type respo.schema/EventHandler)
+                                    the respo.schema/EventHandler $ fn (_e d!)
                                       on-select-fn $ :value item
                                       .set! query-slot | d!
                                       .close! open-slot d!
@@ -733,60 +736,56 @@
                               , |true |false
                             :aria-autocomplete |list
                           :class-name css/input
-                          :on-focus $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                          :on-focus $ the respo.schema/EventHandler $ fn (_e d!)
                             when (not disabled?) (.open! open-slot d!) (.set! active-slot 0 d!)
                             , &unit
-                          :on-input $ fn (e d!) (fn-type respo.schema/EventHandler)
+                          :on-input $ the respo.schema/EventHandler $ fn (e d!)
                             let
                                 next-q $ event-value-string e
                               .set! query-slot next-q d!
                               .open! open-slot d!
                               .set! active-slot 0 d!
                             , &unit
-                          :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                          :on-keydown $ the respo.schema/EventHandler $ fn (e d!)
                             when
                               and (not disabled?)
                                 not $ :is-composing? e
                               let
                                   key $ event-key-string e
-                                cond
-                                    = key |ArrowDown
-                                    do (prevent-event-default! e)
-                                      if (not open?)
-                                        do (.open! open-slot d!) (.set! active-slot 0 d!)
-                                        when (> total 0)
-                                          .set! active-slot
-                                            if
-                                              >= (+ active-idx 1) total
-                                              , 0 $ + active-idx 1
-                                            , d!
-                                  (= key |ArrowUp)
-                                    do (prevent-event-default! e)
-                                      if (not open?)
-                                        do (.open! open-slot d!)
-                                          .set! active-slot
-                                            if (> total 0) (- total 1) 0
-                                            , d!
-                                        when (> total 0)
-                                          .set! active-slot
-                                            if (<= active-idx 0) (- total 1) (- active-idx 1)
-                                            , d!
-                                  (= key |Enter)
-                                    when
-                                      and open? $ > total 0
-                                      prevent-event-default! e
-                                      match (.get filtered active-idx)
-                                        (:some item)
-                                          when
-                                            not $ .unwrap-or (:disabled? item) false
-                                            on-select-fn $ :value item
-                                            .set! query-slot | d!
-                                            .close! open-slot d!
-                                            .set! active-slot 0 d!
-                                        (:none) &unit
-                                  (= key |Escape)
-                                    when open? (prevent-event-default! e) (.close! open-slot d!) (.set! query-slot | d!)
-                                  true &unit
+                                match key
+                                  |ArrowDown $ do (prevent-event-default! e)
+                                    if (not open?)
+                                      do (.open! open-slot d!) (.set! active-slot 0 d!)
+                                      when (> total 0)
+                                        .set! active-slot
+                                          if
+                                            >= (+ active-idx 1) total
+                                            , 0 $ + active-idx 1
+                                          , d!
+                                  |ArrowUp $ do (prevent-event-default! e)
+                                    if (not open?)
+                                      do (.open! open-slot d!)
+                                        .set! active-slot
+                                          if (> total 0) (- total 1) 0
+                                          , d!
+                                      when (> total 0)
+                                        .set! active-slot
+                                          if (<= active-idx 0) (- total 1) (- active-idx 1)
+                                          , d!
+                                  |Enter $ when
+                                    and open? $ > total 0
+                                    prevent-event-default! e
+                                    match (.get filtered active-idx)
+                                      (:some item)
+                                        when
+                                          not $ .unwrap-or (:disabled? item) false
+                                          on-select-fn $ :value item
+                                          .set! query-slot | d!
+                                          .close! open-slot d!
+                                          .set! active-slot 0 d!
+                                      (:none) &unit
+                                  |Escape $ when open? (prevent-event-default! e) (.close! open-slot d!) (.set! query-slot | d!)
+                                  _ &unit
                             , &unit
                       , clear-nodes
                   , listbox-nodes
@@ -830,25 +829,27 @@
                 on-open-change-opt $ schema/option-field options :on-open-change
                 on-close-opt $ schema/option-field options :on-close
                 on-select-opt $ schema/option-field options :on-select
-                on-select-fn $ .unwrap-or on-select-opt $ fn (_id)
-                  fn-type $ Fn String (-> Unit) (:features :io :state)
-                  , &unit
-                close-fn $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  match on-open-change-opt
-                    (:some cb) (cb false)
-                    (:none) &unit
-                  match on-close-opt
-                    (:some cb) (cb)
-                    (:none) &unit
-                  , &unit
-                toggle-fn $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  if open? (close-fn)
+                on-select-fn $ .unwrap-or on-select-opt $ the
+                  Fn String (-> Unit) (:features :io :state)
+                  fn (_id) &unit
+                close-fn $ the
+                  Fn (-> Unit) (:features :io :state)
+                  fn ()
                     match on-open-change-opt
-                      (:some cb) (cb true)
+                      (:some cb) (cb false)
                       (:none) &unit
-                  , &unit
+                    match on-close-opt
+                      (:some cb) (cb)
+                      (:none) &unit
+                    , &unit
+                toggle-fn $ the
+                  Fn (-> Unit) (:features :io :state)
+                  fn ()
+                    if open? (close-fn)
+                      match on-open-change-opt
+                        (:some cb) (cb true)
+                        (:none) &unit
+                    , &unit
                 meta-k-hook $ respo.hooks/use-keydown (respo.core/>> states :cmd-palette-meta) enable-shortcut?
                   respo.hooks/KeyShortcut :key shortcut-key :meta? true :ctrl? false :shift? false :alt? false :ignore-inputs? false
                   , toggle-fn
@@ -864,7 +865,7 @@
                 raw-active $ .get active-slot
                 active-idx $ if (<= total 0) 0 $ if (>= raw-active total) (- total 1)
                   if (< raw-active 0) 0 raw-active
-                cancel-handler $ fn (e _d!) (fn-type respo.schema/EventHandler) (prevent-event-default! e) (close-fn)
+                cancel-handler $ the respo.schema/EventHandler $ fn (e _d!) (prevent-event-default! e) (close-fn)
               [] (effect-dialog-modal open?)
                 if (not open?)
                   create-list-element :dialog
@@ -880,7 +881,7 @@
                       :aria-label $ Some aria-label
                     []
                       [] 0 $ div $ {} (:role |presentation) (:data-name |command-palette-backdrop) (:class-name style-dialog-backdrop)
-                        :on-click $ fn (_e _d!) (fn-type respo.schema/EventHandler) (close-fn)
+                        :on-click $ the respo.schema/EventHandler $ fn (_e _d!) (close-fn)
                       [] 1 $ create-list-element :div
                         {} (:data-name |command-palette-panel)
                           :class-name $ schema/with-class-name (str-spaced style-dialog-panel style-command-palette-panel) (schema/option-field options :class-name)
@@ -892,44 +893,40 @@
                               :aria-label $ Some aria-label
                               :attrs $ {} (:aria-expanded |true) (:aria-autocomplete |list)
                               :class-name css/input
-                              :on-input $ fn (e d!) (fn-type respo.schema/EventHandler)
+                              :on-input $ the respo.schema/EventHandler $ fn (e d!)
                                 .set! query-slot (event-value-string e) d!
                                 .set! active-slot 0 d!
                                 , &unit
-                              :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                              :on-keydown $ the respo.schema/EventHandler $ fn (e d!)
                                 when
                                   not $ :is-composing? e
                                   let
                                       key $ event-key-string e
-                                    cond
-                                        = key |ArrowDown
-                                        do (prevent-event-default! e)
-                                          when (> total 0)
-                                            .set! active-slot
-                                              if
-                                                >= (+ active-idx 1) total
-                                                , 0 $ + active-idx 1
-                                              , d!
-                                      (= key |ArrowUp)
-                                        do (prevent-event-default! e)
-                                          when (> total 0)
-                                            .set! active-slot
-                                              if (<= active-idx 0) (- total 1) (- active-idx 1)
-                                              , d!
-                                      (= key |Enter)
-                                        when (> total 0) (prevent-event-default! e)
-                                          match (.get filtered active-idx)
-                                            (:some item)
-                                              when
-                                                not $ .unwrap-or (:disabled? item) false
-                                                on-select-fn $ :id item
-                                                .set! query-slot | d!
-                                                .set! active-slot 0 d!
-                                                close-fn
-                                            (:none) &unit
-                                      (= key |Escape)
-                                        do (prevent-event-default! e) (.set! query-slot | d!) (close-fn)
-                                      true &unit
+                                    match key
+                                      |ArrowDown $ do (prevent-event-default! e)
+                                        when (> total 0)
+                                          .set! active-slot
+                                            if
+                                              >= (+ active-idx 1) total
+                                              , 0 $ + active-idx 1
+                                            , d!
+                                      |ArrowUp $ do (prevent-event-default! e)
+                                        when (> total 0)
+                                          .set! active-slot
+                                            if (<= active-idx 0) (- total 1) (- active-idx 1)
+                                            , d!
+                                      |Enter $ when (> total 0) (prevent-event-default! e)
+                                        match (.get filtered active-idx)
+                                          (:some item)
+                                            when
+                                              not $ .unwrap-or (:disabled? item) false
+                                              on-select-fn $ :id item
+                                              .set! query-slot | d!
+                                              .set! active-slot 0 d!
+                                              close-fn
+                                          (:none) &unit
+                                      |Escape $ do (prevent-event-default! e) (.set! query-slot | d!) (close-fn)
+                                      _ &unit
                                 , &unit
                           [] 1 $ create-list-element :div
                             {} (:role |listbox) (:data-name |command-palette-list) (:class-name style-command-palette-list)
@@ -951,7 +948,7 @@
                                           :data-command-id $ :id item
                                         :class-name opt-class
                                         :on-click $ if item-disabled? None $ Some
-                                          fn (_e d!) (fn-type respo.schema/EventHandler)
+                                          the respo.schema/EventHandler $ fn (_e d!)
                                             on-select-fn $ :id item
                                             .set! query-slot | d!
                                             .set! active-slot 0 d!
@@ -1025,11 +1022,11 @@
                 open? $ schema/field-or options :open? false
                 close-on-backdrop? $ schema/field-or options :close-on-backdrop? true
                 on-close-opt $ schema/option-field options :on-close
-                on-close-fn $ .unwrap-or on-close-opt $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  , &unit
+                on-close-fn $ .unwrap-or on-close-opt $ the
+                  Fn (-> Unit) (:features :io :state)
+                  fn () &unit
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :dialog-escape) open? on-close-fn
-                cancel-handler $ fn (e _d!) (fn-type respo.schema/EventHandler) (prevent-event-default! e) (on-close-fn)
+                cancel-handler $ the respo.schema/EventHandler $ fn (e _d!) (prevent-event-default! e) (on-close-fn)
               [] (effect-dialog-modal open?)
                 if (not open?)
                   create-list-element :dialog
@@ -1099,10 +1096,7 @@
             :code $ quote $ let
                 states $ assert-type ({}) (Map Tag schema/DemoStateNode)
                 *closed $ ref 0
-                on-close $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  swap! *closed inc
-                  , &unit
+                on-close $ fn () (swap! *closed inc) &unit
                 closed-html $ respo.render.html/make-string $ comp-dialog states |Body
                   Some $ schema/DialogOptions :open? (Some false) :on-close $ Some on-close
                 open-html $ respo.render.html/make-string $ comp-dialog states |Body
@@ -1146,9 +1140,7 @@
                     , :right
                 close-on-backdrop? $ schema/field-or options :close-on-backdrop? true
                 on-close-opt $ schema/option-field options :on-close
-                on-close-fn $ .unwrap-or on-close-opt $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  , &unit
+                on-close-fn $ .unwrap-or on-close-opt $ fn () &unit
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :drawer-escape) open? on-close-fn
               if (not open?)
                 span
@@ -1247,9 +1239,9 @@
                     warn-log! $ str "|[respo-ui] comp-dropdown received unknown :placement " raw-placement "| (expected :bottom-start, :bottom-end, :top-start, :top-end); falling back to :bottom-start"
                     , :bottom-start
                 on-close-opt $ schema/option-field options :on-close
-                on-close-fn $ .unwrap-or on-close-opt $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  , &unit
+                on-close-fn $ .unwrap-or on-close-opt $ the
+                  Fn (-> Unit) (:features :io :state)
+                  fn () &unit
                 click-hook $ respo.hooks/use-click-outside (respo.core/>> states :dropdown-outside) open? on-close-fn
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :dropdown-escape) open? on-close-fn
                 placement-class $ match placement (:bottom-end style-popover-bottom-end) (:top-start style-popover-top-start) (:top-end style-popover-top-end) (_ style-popover-bottom-start)
@@ -1272,7 +1264,7 @@
                             danger? $ .unwrap-or (:danger? item) false
                             item-class $ if danger? (str-spaced style-dropdown-item style-dropdown-item-danger) (str-spaced style-dropdown-item)
                             click-handler $ if disabled? None $ Some
-                              fn (_e _d!) (fn-type respo.schema/EventHandler)
+                              the respo.schema/EventHandler $ fn (_e _d!)
                                 match (:on-select item)
                                   (:some on-select) (on-select)
                                   (:none) &unit
@@ -1612,9 +1604,7 @@
                     warn-log! $ str "|[respo-ui] comp-popover received unknown :placement " raw-placement "| (expected :bottom-start, :bottom-end, :top-start, :top-end); falling back to :bottom-start"
                     , :bottom-start
                 on-close-opt $ schema/option-field options :on-close
-                on-close-fn $ .unwrap-or on-close-opt $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  , &unit
+                on-close-fn $ .unwrap-or on-close-opt $ fn () &unit
                 click-hook $ respo.hooks/use-click-outside (respo.core/>> states :popover-outside) open? on-close-fn
                 esc-hook $ respo.hooks/use-escape-key (respo.core/>> states :popover-escape) open? on-close-fn
                 anchor-ident $ cursor->anchor-name $ respo.core/state-cursor states
@@ -1726,16 +1716,17 @@
                       :checked $ = value item-value
                       :disabled disabled?
                       :class-name style-radio-input
-                      :on-change $ fn (e d!)
-                        fn-type $ Fn respo.schema/RespoEvent
+                      :on-change $ the
+                        Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                           :features :io :state
-                        if-let
-                          on-change $ respo-ui.schema/option-field options :on-change
-                          on-change item-value d!
+                        fn (e d!)
+                          if-let
+                            on-change $ respo-ui.schema/option-field options :on-change
+                            on-change item-value d!
+                            , &unit
                           , &unit
-                        , &unit
                     span ({}) (<> item.:label)
           :examples $ [] $ quote
             comp-radio-group |calcit
@@ -1816,48 +1807,50 @@
                           :aria-selected $ if selected? |true |false
                           :data-value item-value
                         :class-name $ if selected? (str-spaced style-segmented-item size-class style-segmented-item-active) (str-spaced style-segmented-item size-class)
-                        :on-click $ fn (_e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
+                        :on-click $ the
+                          Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                             :features :io :state
-                          when (not item-disabled?)
-                            match (schema/option-field options :on-change)
-                              (:some on-change)
-                                on-change item-value $ fn (op)
-                                  fn-type $ Fn Op $ -> Unit
-                                  d! op
-                              (:none) &unit
-                          , &unit
-                        :on-keydown $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn Op $ -> Unit
-                            -> Unit
-                            :features :io :state
-                          if
-                            or (:is-composing? e) (<= item-count 0) group-disabled?
-                            , &unit $ let
-                                key $ event-key-string e
-                                next-idx-opt $ match key
-                                  |ArrowRight $ find-enabled-segment-idx items (+ idx 1) 1 group-disabled?
-                                  |ArrowLeft $ find-enabled-segment-idx items (- idx 1) -1 group-disabled?
-                                  |Home $ find-enabled-segment-idx items 0 1 group-disabled?
-                                  |End $ find-enabled-segment-idx items (- item-count 1) -1 group-disabled?
-                                  _ None
-                              match next-idx-opt
-                                (:some target-idx)
-                                  match (.get items target-idx)
-                                    (:some next-item)
-                                      do (focus-tab-at! e target-idx)
-                                        match (schema/option-field options :on-change)
-                                          (:some on-change)
-                                            on-change (:value next-item)
-                                              fn (op)
-                                                fn-type $ Fn Op $ -> Unit
-                                                d! op
-                                          (:none) &unit
-                                    (:none) &unit
+                          fn (_e d!)
+                            when (not item-disabled?)
+                              match (schema/option-field options :on-change)
+                                (:some on-change)
+                                  on-change item-value $ the
+                                    Fn Op $ -> Unit
+                                    fn (op) (d! op)
                                 (:none) &unit
+                            , &unit
+                        :on-keydown $ the
+                          Fn respo.schema/RespoEvent
+                            Fn Op $ -> Unit
+                            -> Unit
+                            :features :io :state
+                          fn (e d!)
+                            if
+                              or (:is-composing? e) (<= item-count 0) group-disabled?
+                              , &unit $ let
+                                  key $ event-key-string e
+                                  next-idx-opt $ match key
+                                    |ArrowRight $ find-enabled-segment-idx items (+ idx 1) 1 group-disabled?
+                                    |ArrowLeft $ find-enabled-segment-idx items (- idx 1) -1 group-disabled?
+                                    |Home $ find-enabled-segment-idx items 0 1 group-disabled?
+                                    |End $ find-enabled-segment-idx items (- item-count 1) -1 group-disabled?
+                                    _ None
+                                match next-idx-opt
+                                  (:some target-idx)
+                                    match (.get items target-idx)
+                                      (:some next-item)
+                                        do (focus-tab-at! e target-idx)
+                                          match (schema/option-field options :on-change)
+                                            (:some on-change)
+                                              on-change (:value next-item)
+                                                the
+                                                  Fn Op $ -> Unit
+                                                  fn (op) (d! op)
+                                            (:none) &unit
+                                      (:none) &unit
+                                  (:none) &unit
                       <> $ :label item
           :examples $ [] $ quote
             comp-segmented
@@ -1887,21 +1880,22 @@
                       :disabled disabled?
                       :class-name style-select-trigger
                       :attrs $ {} (:aria-haspopup |listbox) (:aria-expanded |false)
-                      :on-click $ fn (e _d!)
-                        fn-type $ Fn respo.schema/RespoEvent
+                      :on-click $ the
+                        Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                           :features :io :js-ffi :state
-                        when
-                          and (not disabled?)
-                            not $ js-nullish? $ :original-event e
-                          let
-                              orig $ :original-event e
-                            match
-                              js-nullish->option $ orig :target
-                              (:some target) (select-toggle-open! target)
-                              (:none) &unit
-                        , &unit
+                        fn (e _d!)
+                          when
+                            and (not disabled?)
+                              not $ js-nullish? $ :original-event e
+                            let
+                                orig $ :original-event e
+                              match
+                                js-nullish->option $ orig :target
+                                (:some target) (select-toggle-open! target)
+                                (:none) &unit
+                          , &unit
                     span
                       {} $ :class-name style-select-label
                       <> display-label
@@ -1923,26 +1917,27 @@
                                 :aria-selected $ if selected? |true |false
                                 :data-value option-value
                               :on-click $ if item-disabled? None $ Some
-                                fn (e d!)
-                                  fn-type $ Fn respo.schema/RespoEvent
+                                the
+                                  Fn respo.schema/RespoEvent
                                     Fn Op $ -> Unit
                                     -> Unit
                                     :features :io :js-ffi :state
-                                  when
-                                    not $ js-nullish? $ :original-event e
-                                    let
-                                        orig $ :original-event e
-                                      match
-                                        js-nullish->option $ orig :target
-                                        (:some target) (select-set-open! target false)
-                                        (:none) &unit
-                                  if-let
-                                    on-change $ respo-ui.schema/option-field options :on-change
-                                    on-change option-value $ fn (op)
-                                      fn-type $ Fn Op $ -> Unit
-                                      d! op
+                                  fn (e d!)
+                                    when
+                                      not $ js-nullish? $ :original-event e
+                                      let
+                                          orig $ :original-event e
+                                        match
+                                          js-nullish->option $ orig :target
+                                          (:some target) (select-set-open! target false)
+                                          (:none) &unit
+                                    if-let
+                                      on-change $ respo-ui.schema/option-field options :on-change
+                                      on-change option-value $ the
+                                        Fn Op $ -> Unit
+                                        fn (op) (d! op)
+                                      , &unit
                                     , &unit
-                                  , &unit
                             span
                               {} $ :class-name style-select-label
                               <> item.:label
@@ -2034,10 +2029,10 @@
                     , :right
                 close-on-backdrop? $ schema/field-or options :close-on-backdrop? true
                 on-close-opt $ schema/option-field options :on-close
-                on-close-fn $ .unwrap-or on-close-opt $ fn ()
-                  fn-type $ Fn (-> Unit) (:features :io :state)
-                  , &unit
-                cancel-handler $ fn (e _d!) (fn-type respo.schema/EventHandler) (prevent-event-default! e) (on-close-fn)
+                on-close-fn $ .unwrap-or on-close-opt $ the
+                  Fn (-> Unit) (:features :io :state)
+                  fn () &unit
+                cancel-handler $ the respo.schema/EventHandler $ fn (e _d!) (prevent-event-default! e) (on-close-fn)
               [] (effect-dialog-modal open?)
                 if (not open?)
                   create-list-element :dialog
@@ -2207,7 +2202,7 @@
                     :aria-valuenow $ str pct
                     :aria-valuemin $ str $ round (* min-r 100)
                     :aria-valuemax $ str $ round (* max-r 100)
-                  :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                  :on-keydown $ the respo.schema/EventHandler $ fn (e d!)
                     let
                         k $ event-key-string e
                         dec-key $ if vertical? |ArrowUp |ArrowLeft
@@ -2319,19 +2314,20 @@
             :code $ quote $ do (respo.hooks/clear-all-ephemeral-refs!)
               let
                   *states $ ref $ assert-type ({}) (Map Tag schema/DemoStateNode)
-                  build-op $ fn (cursor s)
-                    fn-type $ Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
-                    respo-ui.schema/Op :states cursor s
-                  d! $ fn (op)
-                    fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
-                    match op
-                      (:states cursor s)
-                        match
-                          try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
-                          (:ok next-states)
-                            do (reset! *states next-states) &unit
-                          (:err msg) (raise msg)
-                      _ &unit
+                  build-op $ the
+                    Fn (List respo.schema/CoordKey) schema/DemoStateNode (-> schema/Op) (:features :state)
+                    fn (cursor s) (respo-ui.schema/Op :states cursor s)
+                  d! $ the
+                    Fn schema/Op (-> Unit) (:features :io :state)
+                    fn (op)
+                      match op
+                        (:states cursor s)
+                          match
+                            try-decode-map-as (respo.cursor/update-state-tree @*states cursor s) (Map Tag respo-ui.schema/DemoStateNode)
+                            (:ok next-states)
+                              do (reset! *states next-states) &unit
+                            (:err msg) (raise msg)
+                        _ &unit
                   opts $ -> (respo.hooks/scroll-options) (.with-sticky-threshold 10)
                   hook0 $ respo.hooks/use-scroll
                     respo.core/>> (respo.hooks/bind-states-op @*states build-op) :sticky
@@ -2385,28 +2381,29 @@
                     :disabled $ respo-ui.schema/field-or options :disabled false
                     :aria-label $ respo-ui.schema/option-field options :label
                     :class-name style-switch-input
-                    :on-input $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
+                    :on-input $ the
+                      Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                         :features :io :state
-                      if-let
-                        on-change $ respo-ui.schema/option-field options :on-change
-                        on-change
-                          match
-                            try-decode-map-as
-                              match
-                                js-nullish->option $ :checked e
-                                (:some checked-value) (or checked-value false)
-                                (:none) false
-                              , 'Bool
-                            (:ok checked-value) checked-value
-                            (:err message) (raise message)
-                          fn (op)
-                            fn-type $ Fn Op $ -> Unit
-                            d! op
+                      fn (e d!)
+                        if-let
+                          on-change $ respo-ui.schema/option-field options :on-change
+                          on-change
+                            match
+                              try-decode-map-as
+                                match
+                                  js-nullish->option $ :checked e
+                                  (:some checked-value) (or checked-value false)
+                                  (:none) false
+                                , 'Bool
+                              (:ok checked-value) checked-value
+                              (:err message) (raise message)
+                            the
+                              Fn Op $ -> Unit
+                              fn (op) (d! op)
+                          , &unit
                         , &unit
-                      , &unit
                 [] $ [] 1 $ span
                   {} $ :class-name $ if checked (str-spaced style-switch-track style-switch-track-checked) (str-spaced style-switch-track)
                 if
@@ -2512,12 +2509,12 @@
           :tests $ [] $ %{} 'TestEntry (:name |renders-columns-rows-and-empty-state)
             :code $ quote $ let
                 cols $ []
-                  schema/TableColumn :key |name :title |Name :width (Some |160px) :render $ fn (row)
-                    fn-type $ Fn String $ -> schema/Content
-                    , row
-                  schema/TableColumn :key |len :title |Length :align (Some :right) :render $ fn (row)
-                    fn-type $ Fn String $ -> schema/Content
-                    count row
+                  schema/TableColumn :key |name :title |Name :width (Some |160px) :render $ the
+                    Fn String $ -> schema/Content
+                    fn (row) row
+                  schema/TableColumn :key |len :title |Length :align (Some :right) :render $ the
+                    Fn String $ -> schema/Content
+                    fn (row) (count row)
                 filled-html $ respo.render.html/make-string $ comp-table cols ([] |Ada |Grace)
                   Some $ schema/TableOptions :compact? (Some true) :striped? (Some true) :aria-label $ Some |Users
                 empty-html $ respo.render.html/make-string $ comp-table cols ([])
@@ -2556,64 +2553,67 @@
                   div $ {} $ :class-name
                     if vertical? (str-spaced style-tab-highlight style-tab-vertical-highlight) (str-spaced style-tab-highlight)
                   , & $ -> tabs $ map-indexed
-                    fn (idx item)
-                      fn-type $ Fn Number (schema/TabRoute Value) (-> respo.schema/Element)
-                      match item $
-                        :tab value display
-                        let
-                            selected? $ match selected
-                              (:some s) (&= s value)
-                              (:none) false
-                          button
-                            {} (:type |button) (:role |tab)
-                              :tab-index $ if selected? 0 -1
-                              :attrs $ {} $ :aria-selected (if selected? |true |false)
-                              :class-name $ if selected?
-                                str-spaced css-tab (.unwrap-or options.:tab-class-name |) style-selected-tab
-                                str-spaced css-tab $ .unwrap-or options.:tab-class-name |
-                              :style $ ui/merge-styles
-                                .unwrap-or options.:tab-style $ {}
-                                if selected?
-                                  .unwrap-or options.:selected-tab-style $ {}
-                                  {}
-                              :on-click $ fn (_e d!)
-                                fn-type $ Fn respo.schema/RespoEvent
-                                  Fn Op $ -> Unit
-                                  -> Unit
-                                on-route item $ fn (op)
-                                  fn-type $ Fn Op $ -> Unit
-                                  d! op
-                              :on-keydown $ fn (e d!)
-                                fn-type $ Fn respo.schema/RespoEvent
-                                  Fn Op $ -> Unit
-                                  -> Unit
-                                if
-                                  or (:is-composing? e) (<= tab-count 0)
-                                  , &unit $ let
-                                      key $ event-key-string e
-                                      next-idx $ if
-                                        >= (+ idx 1) tab-count
-                                        , 0 $ + idx 1
-                                      prev-idx $ if (<= idx 0) (- tab-count 1) (- idx 1)
-                                      next-idx-opt $ match key
-                                        |ArrowRight $ Some next-idx
-                                        |ArrowLeft $ Some prev-idx
-                                        |ArrowDown $ if vertical? (Some next-idx) None
-                                        |ArrowUp $ if vertical? (Some prev-idx) None
-                                        |Home $ Some 0
-                                        |End $ Some $ - tab-count 1
-                                        _ None
-                                    match next-idx-opt
-                                      (:some target-idx)
-                                        match (.get tabs target-idx)
-                                          (:some next-item)
-                                            do (focus-tab-at! e target-idx)
-                                              on-route next-item $ fn (op)
-                                                fn-type $ Fn Op $ -> Unit
-                                                d! op
+                    the
+                      Fn Number (schema/TabRoute Value) (-> respo.schema/Element)
+                      fn (idx item)
+                        match item $
+                          :tab value display
+                          let
+                              selected? $ match selected
+                                (:some s) (&= s value)
+                                (:none) false
+                            button
+                              {} (:type |button) (:role |tab)
+                                :tab-index $ if selected? 0 -1
+                                :attrs $ {} $ :aria-selected (if selected? |true |false)
+                                :class-name $ if selected?
+                                  str-spaced css-tab (.unwrap-or options.:tab-class-name |) style-selected-tab
+                                  str-spaced css-tab $ .unwrap-or options.:tab-class-name |
+                                :style $ ui/merge-styles
+                                  .unwrap-or options.:tab-style $ {}
+                                  if selected?
+                                    .unwrap-or options.:selected-tab-style $ {}
+                                    {}
+                                :on-click $ the
+                                  Fn respo.schema/RespoEvent
+                                    Fn Op $ -> Unit
+                                    -> Unit
+                                  fn (_e d!)
+                                    on-route item $ the
+                                      Fn Op $ -> Unit
+                                      fn (op) (d! op)
+                                :on-keydown $ the
+                                  Fn respo.schema/RespoEvent
+                                    Fn Op $ -> Unit
+                                    -> Unit
+                                  fn (e d!)
+                                    if
+                                      or (:is-composing? e) (<= tab-count 0)
+                                      , &unit $ let
+                                          key $ event-key-string e
+                                          next-idx $ if
+                                            >= (+ idx 1) tab-count
+                                            , 0 $ + idx 1
+                                          prev-idx $ if (<= idx 0) (- tab-count 1) (- idx 1)
+                                          next-idx-opt $ match key
+                                            |ArrowRight $ Some next-idx
+                                            |ArrowLeft $ Some prev-idx
+                                            |ArrowDown $ if vertical? (Some next-idx) None
+                                            |ArrowUp $ if vertical? (Some prev-idx) None
+                                            |Home $ Some 0
+                                            |End $ Some $ - tab-count 1
+                                            _ None
+                                        match next-idx-opt
+                                          (:some target-idx)
+                                            match (.get tabs target-idx)
+                                              (:some next-item)
+                                                do (focus-tab-at! e target-idx)
+                                                  on-route next-item $ the
+                                                    Fn Op $ -> Unit
+                                                    fn (op) (d! op)
+                                              (:none) &unit
                                           (:none) &unit
-                                      (:none) &unit
-                            <> display
+                              <> display
           :examples $ [] $ quote
             comp-tabs
               respo-ui.schema/TabsOptions :selected $ Some :book
@@ -2633,11 +2633,11 @@
             :features :io :state
           :tests $ [] $ %{} 'TestEntry (:name |conditional-absence)
             :code $ quote $ let
-                callback $ fn (route d!)
-                  fn-type $ Fn (schema/TabRoute Tag)
+                callback $ the
+                  Fn (schema/TabRoute Tag)
                     Fn Tag $ -> Unit
                     -> Unit
-                  , &unit
+                  fn (route d!) &unit
                 horizontal $ respo.render.html/make-string $ comp-tabs
                   assert-type (respo-ui.schema/TabsOptions) (schema/TabsOptions Tag)
                   [] $ respo-ui.schema/TabRoute :tab :a |Alpha
@@ -2735,7 +2735,7 @@
                         (:some on-dismiss)
                           [] $ [] 1 $ button
                             {} (:type |button) (:aria-label |Dismiss) (:data-name |toast-dismiss) (:class-name style-dialog-close)
-                              :on-click $ fn (_e _d!) (fn-type respo.schema/EventHandler) (on-dismiss item-id)
+                              :on-click $ fn (_e _d!) (on-dismiss item-id)
                             <> "|×"
                         (:none) ([])
                       title-nodes $ match (:title item)
@@ -2768,10 +2768,7 @@
                   schema/ToastItem :id |t2 :kind (Some :error) :message "|Network timeout"
                 html $ respo.render.html/make-string $ comp-toast-list items
                   Some $ schema/ToastListOptions :placement (Some :bottom-left) :on-dismiss $ Some
-                    fn (id)
-                      fn-type $ Fn String (-> Unit) (:features :io :state)
-                      reset! *dismissed id
-                      , &unit
+                    fn (id) (reset! *dismissed id) &unit
               assert= true $ .includes? html "|role=\"region\""
               assert= true $ .includes? html "|aria-live=\"polite\""
               assert= true $ .includes? html "|data-placement=\"bottom-left\""
@@ -2848,7 +2845,7 @@
                   :aria-label $ schema/option-field options :aria-label
                   :style $ schema/option-field options :style
                   :attrs $ {} $ :tabindex |0
-                  :on-keydown $ fn (e d!) (fn-type respo.schema/EventHandler)
+                  :on-keydown $ the respo.schema/EventHandler $ fn (e d!)
                     let
                         k $ event-key-string e
                         cur-idx $ match (.index-of visible-ids selected-id)
@@ -2928,7 +2925,7 @@
                 class-str $ schema/with-class-name (str-spaced style-virtual-list) (schema/option-field options :class-name)
                 base-props $ respo.schema/DomProps :role (Some |list) :data-name (Some |virtual-list) :aria-label (schema/option-field options :aria-label) :class-name (Some class-str) :style $ Some (to-dom-style base-style)
                 attached-props $ -> base-props (.attach-behavior scroll-hook)
-                  .chain-on :scroll $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                  .chain-on :scroll $ the respo.schema/EventHandler $ fn (_e d!)
                     let
                         next-row $ floor $ / (.raw-top scroll-hook) safe-item-height
                       if
@@ -2974,9 +2971,9 @@
                   states $ assert-type ({}) (Map Tag schema/DemoStateNode)
                   items $ map (range 100)
                     fn (i) (str |item- i)
-                  render-row $ fn (item _idx)
-                    fn-type $ Fn String Number $ -> schema/Content
-                    , item
+                  render-row $ the
+                    Fn String Number $ -> schema/Content
+                    fn (item _idx) item
                   opts $ Some $ schema/VirtualListOptions :item-height (Some 40) :viewport-height (Some 200) :overscan (Some 1) :aria-label (Some |Logs)
                   empty-html $ respo.render.html/make-string $ comp-virtual-list states ([]) render-row opts
                   top-html $ respo.render.html/make-string $ comp-virtual-list states items render-row opts
@@ -2988,9 +2985,9 @@
                 assert= false $ .includes? top-html |item-20
                 let
                     scroll-hook $ respo.hooks/use-scroll (respo.core/>> states :virtual-scroll) (respo.hooks/scroll-options)
-                    noop-d! $ fn (_op)
-                      fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
-                      , &unit
+                    noop-d! $ the
+                      Fn schema/Op (-> Unit) (:features :io :state)
+                      fn (_op) &unit
                   respo.hooks/sync-scroll-metrics! scroll-hook 800 4000 200 noop-d!
                   let
                       mid-html $ respo.render.html/make-string $ comp-virtual-list states items render-row opts
@@ -3018,7 +3015,7 @@
                 class-str $ schema/with-class-name (str-spaced style-virtual-list) (schema/option-field options :class-name)
                 base-props $ respo.schema/DomProps :role (Some |list) :data-name (Some |virtual-list-dynamic) :aria-label (schema/option-field options :aria-label) :class-name (Some class-str) :style $ Some (to-dom-style base-style)
                 attached-props $ -> base-props (.attach-behavior scroll-hook)
-                  .chain-on :scroll $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                  .chain-on :scroll $ the respo.schema/EventHandler $ fn (_e d!)
                     let
                         next-bucket $ floor $ / (.raw-top scroll-hook) 24
                       if
@@ -3076,7 +3073,7 @@
             :tags $ #{} :unit
         'copy-handler $ %{} 'CodeEntry
           :code $ quote $ defn copy-handler (code)
-            fn (_e _d!) (fn-type respo.schema/EventHandler) (write-clipboard-safe! code)
+            fn (_e _d!) (write-clipboard-safe! code)
           :schema $ quote $ Fn String (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
         'css-item-label $ %{} 'CodeEntry
           :code $ quote $ defstyle css-item-label
@@ -3199,30 +3196,42 @@
           :code $ quote $ defeffect effect-dialog-modal (open?) (action el _at?)
             let
                 root $ respo-browser/host-element el
-              cond
-                  = action :unmount
+              match action
+                :unmount $ do
+                  when (browser/dialog-open? root)
+                    let
+                        _ $ browser/dialog-close! root |
+                      , &unit
+                  , &unit
+                :mount $ if open?
+                  do
+                    when
+                      not $ browser/dialog-open? root
+                      let
+                          _ $ browser/dialog-show-modal! root
+                        , &unit
+                    , &unit
                   do
                     when (browser/dialog-open? root)
                       let
                           _ $ browser/dialog-close! root |
                         , &unit
                     , &unit
-                (or (= action :mount) (= action :update))
-                  if open?
-                    do
-                      when
-                        not $ browser/dialog-open? root
-                        let
-                            _ $ browser/dialog-show-modal! root
-                          , &unit
-                      , &unit
-                    do
-                      when (browser/dialog-open? root)
-                        let
-                            _ $ browser/dialog-close! root |
-                          , &unit
-                      , &unit
-                true &unit
+                :update $ if open?
+                  do
+                    when
+                      not $ browser/dialog-open? root
+                      let
+                          _ $ browser/dialog-show-modal! root
+                        , &unit
+                    , &unit
+                  do
+                    when (browser/dialog-open? root)
+                      let
+                          _ $ browser/dialog-close! root |
+                        , &unit
+                    , &unit
+                _ &unit
           :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
         'effect-popover-layer $ %{} 'CodeEntry
           :doc "|Promote a floating panel element into the browser top layer via the HTML Popover API (showPopover/hidePopover) when supported, gracefully falling back to CSS positioning when unavailable."
@@ -3230,61 +3239,67 @@
             when (browser/popover-supported?)
               let
                   root $ respo-browser/host-element el
-                cond
-                    = action :unmount
+                match action
+                  :unmount $ do
+                    let
+                        _ $ browser/popover-hide! root
+                      , &unit
+                    , &unit
+                  :mount $ if open?
+                    do
+                      let
+                          _ $ browser/popover-show! root
+                        , &unit
+                      , &unit
                     do
                       let
                           _ $ browser/popover-hide! root
                         , &unit
                       , &unit
-                  (or (= action :mount) (= action :update))
-                    if open?
-                      do
-                        let
-                            _ $ browser/popover-show! root
-                          , &unit
+                  :update $ if open?
+                    do
+                      let
+                          _ $ browser/popover-show! root
                         , &unit
-                      do
-                        let
-                            _ $ browser/popover-hide! root
-                          , &unit
+                      , &unit
+                    do
+                      let
+                          _ $ browser/popover-hide! root
                         , &unit
-                  true &unit
+                      , &unit
+                  _ &unit
           :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
         'effect-select-anchor $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-select-anchor () (action el _at?)
             let
                 root $ respo-browser/host-element el
-              cond
-                  = action :mount
-                  do (swap! *select-anchor-counter inc)
-                    let
-                        anchor-name $ str |--rui-select- $ to-string (deref *select-anchor-counter)
-                      match (browser/element-query-selector root "|[data-name=\"select-trigger\"]")
-                        (:some trigger)
-                          match (browser/element-query-selector root "|[data-name=\"select-menu\"]")
-                            (:some menu)
-                              do (browser/style-set-property! trigger |anchor-name anchor-name) (browser/style-set-property! menu |position-anchor anchor-name)
-                                browser/element-add-event-listener! menu |toggle $ fn (_ev)
-                                  fn-type $ Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
-                                  let
-                                      is-open? $ and (browser/popover-supported?) (browser/element-matches? menu |:popover-open)
-                                      state-str $ if is-open? |true |false
-                                    browser/element-set-attribute! root |data-open state-str
-                                    browser/element-set-attribute! trigger |aria-expanded state-str
-                                    , &unit
-                                , &unit
-                            (:none) &unit
-                        (:none) &unit
-                (= action :unmount)
-                  when (browser/popover-supported?)
-                    match (browser/element-query-selector root "|[data-name=\"select-menu\"]")
-                      (:some menu)
-                        let
-                            _ $ browser/popover-hide! menu
-                          , &unit
+              match action
+                :mount $ do (swap! *select-anchor-counter inc)
+                  let
+                      anchor-name $ str |--rui-select- $ to-string (deref *select-anchor-counter)
+                    match (browser/element-query-selector root "|[data-name=\"select-trigger\"]")
+                      (:some trigger)
+                        match (browser/element-query-selector root "|[data-name=\"select-menu\"]")
+                          (:some menu)
+                            do (browser/style-set-property! trigger |anchor-name anchor-name) (browser/style-set-property! menu |position-anchor anchor-name)
+                              browser/element-add-event-listener! menu |toggle $ fn (_ev)
+                                let
+                                    is-open? $ and (browser/popover-supported?) (browser/element-matches? menu |:popover-open)
+                                    state-str $ if is-open? |true |false
+                                  browser/element-set-attribute! root |data-open state-str
+                                  browser/element-set-attribute! trigger |aria-expanded state-str
+                                  , &unit
+                              , &unit
+                          (:none) &unit
                       (:none) &unit
-                true &unit
+                :unmount $ when (browser/popover-supported?)
+                  match (browser/element-query-selector root "|[data-name=\"select-menu\"]")
+                    (:some menu)
+                      let
+                          _ $ browser/popover-hide! menu
+                        , &unit
+                    (:none) &unit
+                _ &unit
           :schema $ quote $ Fn (-> respo.schema/Effect) (:features :io :js-ffi :state)
         'effect-tab-highlight $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-tab-highlight (selected vertical?) (action el at?)
@@ -3680,23 +3695,24 @@
               (:some o)
                 match o.:on-change
                   (:some on-change)
-                    Some $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
+                    Some $ the
+                      Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                         :features :io :state
-                      on-change
-                        match
-                          js-nullish->option $ :value e
-                          (:some event-value)
-                            match event-value
-                              (String s) s
-                              (Number n) (to-string n)
-                              (Bool b) (to-string b)
-                              (Tag t) (to-string t)
-                              _ |
-                          (:none) |
-                        , d!
+                      fn (e d!)
+                        on-change
+                          match
+                            js-nullish->option $ :value e
+                            (:some event-value)
+                              match event-value
+                                (String s) s
+                                (Number n) (to-string n)
+                                (Bool b) (to-string b)
+                                (Tag t) (to-string t)
+                                _ |
+                            (:none) |
+                          , d!
                   (:none) o.:on-input
               (:none) None
           :schema $ quote $ Fn
@@ -3735,11 +3751,10 @@
                     start $ &max 2 $ &min (- page siblings) (- total window)
                     end $ dec $ + start window
                   concat ([] 1)
-                    cond
-                        = start 2
-                        []
-                      (= start 3) ([] 2)
-                      true $ [] 0
+                    match start
+                      2 $ []
+                      3 $ [] 2
+                      _ $ [] 0
                     range start $ inc end
                     cond
                         = end $ dec total
@@ -3841,19 +3856,20 @@
               button $ .merge
                 {} (:type |button) (:inner-text text) (:aria-label label) (:disabled disabled?)
                   :class-name $ if current? (str-spaced style-pagination-item style-pagination-current) (str-spaced style-pagination-item)
-                  :on-click $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
+                  :on-click $ the
+                    Fn respo.schema/RespoEvent
                       Fn Op $ -> Unit
                       -> Unit
                       :features :io :state
-                    if-let
-                      on-change $ respo-ui.schema/option-field options :on-change
-                      if
-                        and (not current?) (not disabled?)
-                        on-change target d!
+                    fn (e d!)
+                      if-let
+                        on-change $ respo-ui.schema/option-field options :on-change
+                        if
+                          and (not current?) (not disabled?)
+                          on-change target d!
+                          , &unit
                         , &unit
                       , &unit
-                    , &unit
                 if current?
                   {} $ :aria-current |page
                   {}
@@ -3889,7 +3905,7 @@
                       {} (:role |treeitem) (:data-name |tree-item) (:class-name item-class)
                         :style $ {} $ :padding-left indent-px
                         :attrs item-attrs
-                        :on-click $ fn (_e d!) (fn-type respo.schema/EventHandler)
+                        :on-click $ the respo.schema/EventHandler $ fn (_e d!)
                           when
                             not $ :disabled? node
                             when has-children? $ let
@@ -5205,12 +5221,12 @@
                   comp-segmented mode-options mode $ Some $ SegmentedOptions :aria-label
                     Some $ i18n/pick lang "|Workspace density" "|工作区密度"
                     , :on-change
-                      Some $ fn (next-mode d!)
-                        fn-type $ Fn String
+                      Some $ the
+                        Fn String
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                           :features :io :state
-                        .set! mode-slot next-mode d!
+                        fn (next-mode d!) (.set! mode-slot next-mode d!)
                   Some $ SettingRowOptions :description
                     Some $ i18n/pick lang "|2–5 mutually exclusive modes belong in comp-segmented." "|2–5 个互斥选项优先使用 comp-segmented。"
                     , :hint $ Some (i18n/pick lang "|Try arrow keys (Left / Right / Home / End)" "|支持键盘方向键与 Home / End 切换")
@@ -5218,12 +5234,12 @@
                   comp-switch stack? $ Some $ SwitchOptions :label
                     Some $ i18n/pick lang "|Enable :mobile-stack?" "|开启 :mobile-stack?"
                     , :on-change
-                      Some $ fn (next-v d!)
-                        fn-type $ Fn Bool
+                      Some $ the
+                        Fn Bool
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                           :features :io :state
-                        .set! stack-slot next-v d!
+                        fn (next-v d!) (.set! stack-slot next-v d!)
                   Some $ SettingRowOptions :description $ Some
                     i18n/pick lang "|Stacks table cells vertically with data-label below 640px." "|在 640px 以下自动转为带字段标签的卡片。"
                 comp-setting-row (i18n/pick lang "|L3 responsive inspector" "|L3 响应式检查器")
@@ -5263,28 +5279,28 @@
           :code $ quote $ defcomp comp-ai-page (states lang)
             let
                 l-cols $ []
-                  TableColumn :key |layer :title (i18n/pick lang |Layer "|层级") :render $ fn (row)
-                    fn-type $ Fn LayerRow $ -> Content
-                    , row.:layer
-                  TableColumn :key |role :title (i18n/pick lang |Role "|职责") :render $ fn (row)
-                    fn-type $ Fn LayerRow $ -> Content
-                    , row.:role
-                  TableColumn :key |components :title (i18n/pick lang |Components "|核心组件") :render $ fn (row)
-                    fn-type $ Fn LayerRow $ -> Content
-                    , row.:components
-                  TableColumn :key |mobile :title (i18n/pick lang "|Mobile adaptation" "|移动端适配") :render $ fn (row)
-                    fn-type $ Fn LayerRow $ -> Content
-                    , row.:mobile
+                  TableColumn :key |layer :title (i18n/pick lang |Layer "|层级") :render $ the
+                    Fn LayerRow $ -> Content
+                    fn (row) row.:layer
+                  TableColumn :key |role :title (i18n/pick lang |Role "|职责") :render $ the
+                    Fn LayerRow $ -> Content
+                    fn (row) row.:role
+                  TableColumn :key |components :title (i18n/pick lang |Components "|核心组件") :render $ the
+                    Fn LayerRow $ -> Content
+                    fn (row) row.:components
+                  TableColumn :key |mobile :title (i18n/pick lang "|Mobile adaptation" "|移动端适配") :render $ the
+                    Fn LayerRow $ -> Content
+                    fn (row) row.:mobile
                 c-cols $ []
-                  TableColumn :key |pattern :title (i18n/pick lang "|Pattern / Cardinality" "|场景 / 选项数量") :render $ fn (row)
-                    fn-type $ Fn CardinalityRow $ -> Content
-                    , row.:pattern
-                  TableColumn :key |component :title (i18n/pick lang |Component "|推荐组件") :render $ fn (row)
-                    fn-type $ Fn CardinalityRow $ -> Content
-                    , row.:component
-                  TableColumn :key |notes :title (i18n/pick lang |Guidance "|选型说明") :render $ fn (row)
-                    fn-type $ Fn CardinalityRow $ -> Content
-                    , row.:notes
+                  TableColumn :key |pattern :title (i18n/pick lang "|Pattern / Cardinality" "|场景 / 选项数量") :render $ the
+                    Fn CardinalityRow $ -> Content
+                    fn (row) row.:pattern
+                  TableColumn :key |component :title (i18n/pick lang |Component "|推荐组件") :render $ the
+                    Fn CardinalityRow $ -> Content
+                    fn (row) row.:component
+                  TableColumn :key |notes :title (i18n/pick lang |Guidance "|选型说明") :render $ the
+                    Fn CardinalityRow $ -> Content
+                    fn (row) row.:notes
               div
                 {} $ :class-name style-ai-page
                 comp-page-header (i18n/pick lang "|AI UI Guide & Guardrails" "|AI 界面指南与护栏规范")
@@ -6489,12 +6505,12 @@
                   comp-input query $ Some $ InputOptions :id (Some |component-search) :type (Some |search) :placeholder
                     Some $ i18n/pick lang "|Search components by name or purpose" "|按组件名或用途搜索（支持中英文）"
                     , :class-name (Some style-search-input) :on-change
-                      Some $ fn (text d!)
-                        fn-type $ Fn String
+                      Some $ the
+                        Fn String
                           Fn respo-ui.schema/Op $ -> Unit
                           -> Unit
                           :features :io :state
-                        .set! query-slot text d!
+                        fn (text d!) (.set! query-slot text d!)
                   div
                     {} $ :class-name style-search-count
                     <> $ if (blank? query)
@@ -6585,12 +6601,12 @@
               div
                 {} $ :class-name $ str-spaced css/column css/gap8
                 comp-segmented items mode $ Some $ SegmentedOptions :size (Some :md) :aria-label (Some "|Workspace mode") :on-change
-                  Some $ fn (next-val d!)
-                    fn-type $ Fn String
+                  Some $ the
+                    Fn String
                       Fn respo-ui.schema/Op $ -> Unit
                       -> Unit
                       :features :io :state
-                    .set! mode-slot next-val d!
+                    fn (next-val d!) (.set! mode-slot next-val d!)
                 div ({})
                   <> $ str "|Selected: " mode
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
@@ -6600,12 +6616,12 @@
                 selected-slot $ use-state states String |calcit
                 selected $ .get selected-slot
               comp-select selected language-options $ Some $ SelectOptions :on-change
-                Some $ fn (next-val d!)
-                  fn-type $ Fn String
+                Some $ the
+                  Fn String
                     Fn respo-ui.schema/Op $ -> Unit
                     -> Unit
                     :features :io :state
-                  .set! selected-slot next-val d!
+                  fn (next-val d!) (.set! selected-slot next-val d!)
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'comp-setting-row-demo $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-setting-row-demo (states)
@@ -6616,12 +6632,12 @@
                 {} $ :style $ {} (:width |100%) (:max-width |520px)
                 comp-setting-row "|Stream responses"
                   comp-switch stream? $ Some $ SwitchOptions :label (Some "|Stream responses") :on-change
-                    Some $ fn (next-v d!)
-                      fn-type $ Fn Bool
+                    Some $ the
+                      Fn Bool
                         Fn respo-ui.schema/Op $ -> Unit
                         -> Unit
                         :features :io :state
-                      .set! stream-slot next-v d!
+                      fn (next-v d!) (.set! stream-slot next-v d!)
                   Some $ SettingRowOptions :description (Some "|Display tokens incrementally as they arrive.") :hint $ Some "|Recommended for interactive chat"
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'comp-sheet-demo $ %{} 'CodeEntry
@@ -6642,25 +6658,25 @@
                 stack-slot $ use-state (>> states :table-mobile-stack) Bool true
                 stack? $ .get stack-slot
                 cols $ []
-                  TableColumn :key |name :title |Component :render $ fn (row)
-                    fn-type $ Fn DemoTableRow $ -> Content
-                    , row.:name
-                  TableColumn :key |role :title |Layer :render $ fn (row)
-                    fn-type $ Fn DemoTableRow $ -> Content
-                    , row.:role
-                  TableColumn :key |status :title |Status :render $ fn (row)
-                    fn-type $ Fn DemoTableRow $ -> Content
-                    , row.:status
+                  TableColumn :key |name :title |Component :render $ the
+                    Fn DemoTableRow $ -> Content
+                    fn (row) row.:name
+                  TableColumn :key |role :title |Layer :render $ the
+                    Fn DemoTableRow $ -> Content
+                    fn (row) row.:role
+                  TableColumn :key |status :title |Status :render $ the
+                    Fn DemoTableRow $ -> Content
+                    fn (row) row.:status
                 rows $ [] (DemoTableRow :name |comp-app-shell :role |L0 :status |Ready) (DemoTableRow :name |comp-segmented :role |L2 :status |Ready) (DemoTableRow :name |comp-sheet :role |L3 :status |Ready)
               div
                 {} $ :class-name $ str-spaced css/column css/gap8
                 comp-switch stack? $ Some $ SwitchOptions :label (Some "|Enable :mobile-stack? (< 640px cards)") :on-change
-                  Some $ fn (next-v d!)
-                    fn-type $ Fn Bool
+                  Some $ the
+                    Fn Bool
                       Fn respo-ui.schema/Op $ -> Unit
                       -> Unit
                       :features :io :state
-                    .set! stack-slot next-v d!
+                    fn (next-v d!) (.set! stack-slot next-v d!)
                 comp-table cols rows $ Some $ TableOptions :compact? (Some true) :striped? (Some true) :aria-label (Some "|Sample component table") :mobile-stack? (Some stack?)
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'comp-toast-list-demo $ %{} 'CodeEntry
@@ -6865,19 +6881,14 @@
                 {} $ :style $ {} (:width |100%) (:max-width |360px)
                 comp-virtual-list (>> states :vlist)
                   [] |Row-0 |Row-1 |Row-2 |Row-3 |Row-4 |Row-5 |Row-6 |Row-7
-                  fn (item idx)
-                    fn-type $ Fn String Number $ -> Content
-                    str idx "|: " item
+                  fn (item idx) (str idx "|: " item)
                   Some $ VirtualListOptions :item-height (Some 36) :viewport-height (Some 160) :overscan $ Some 2
               |virtual-list-dynamic $ demo-example $ div
                 {} $ :style $ {} (:width |100%) (:max-width |360px)
                 comp-virtual-list-dynamic (>> states :vlist-dyn) ([] "|Short row" "|Medium row with more detail" "|Tall row with extra context" "|Another short row")
                   fn (_item idx)
-                    fn-type $ Fn String Number $ -> Number
                     if (= idx 1) 36 52
-                  fn (item idx)
-                    fn-type $ Fn String Number $ -> Content
-                    str idx "|: " item
+                  fn (item idx) (str idx "|: " item)
                   Some $ VirtualListOptions :viewport-height (Some 160) :overscan $ Some 2
               |tree $ demo-example $ comp-tree (>> states :tree)
                 []
@@ -7129,9 +7140,9 @@
                 router $ respo-ui.schema/route-from-parsed $ :router store
                 lang $ i18n/lang-of store
                 theme $ i18n/theme-of store
-                states $ bind-states-op store.:states $ fn (cursor s)
-                  fn-type $ Fn (List respo.schema/CoordKey) respo-ui.schema/DemoStateNode (-> respo-ui.schema/Op) (:features :state)
-                  respo-ui.schema/Op :states cursor s
+                states $ bind-states-op store.:states $ the
+                  Fn (List respo.schema/CoordKey) respo-ui.schema/DemoStateNode (-> respo-ui.schema/Op) (:features :state)
+                  fn (cursor s) (respo-ui.schema/Op :states cursor s)
                 content-scroll $ use-scroll (>> states :content-scroll) (scroll-options)
                 route-name $ match router
                   (:index) :index
@@ -7261,9 +7272,6 @@
                     :inner-text $ i18n/pick lang "|Open Echo" "|打开 Echo"
                     :class-name css/button-primary
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn respo-ui.schema/Op $ -> Unit
-                        -> Unit
                       tab-echo! $ {} (:type :message)
                         :demo $ {} $ :a 1
                         :vv $ range $ random-count
@@ -7285,9 +7293,6 @@
                     :inner-text $ i18n/pick lang "|Echo JSON" "|输出 JSON"
                     :class-name css/button
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn respo-ui.schema/Op $ -> Unit
-                        -> Unit
                       tab-echo!
                         {} (:type :message)
                           :demo $ {} $ :a 1
@@ -7311,9 +7316,6 @@
                     :inner-text $ i18n/pick lang "|Echo EDN" "|输出 EDN"
                     :class-name css/button
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn respo-ui.schema/Op $ -> Unit
-                        -> Unit
                       tab-echo!
                         {} (:type :message)
                           :demo $ {} $ :a 1
@@ -8414,12 +8416,12 @@
                 selected-slot $ use-state states String |calcit
                 selected $ .get selected-slot
               comp-select selected language-options $ Some $ SelectOptions :on-change
-                Some $ fn (next-val d!)
-                  fn-type $ Fn String
+                Some $ the
+                  Fn String
                     Fn respo-ui.schema/Op $ -> Unit
                     -> Unit
                     :features :io :state
-                  .set! selected-slot next-val d!
+                  fn (next-val d!) (.set! selected-slot next-val d!)
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'render-cat-card $ %{} 'CodeEntry
           :code $ quote $ defn render-cat-card (group)
@@ -9148,9 +9150,6 @@
         'on-set-lang $ %{} 'CodeEntry
           :code $ quote $ defn on-set-lang (lang)
             fn (e d!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn respo-ui.schema/Op $ -> Unit
-                -> Unit
               d! $ respo-ui.schema/Op :ui/set-lang lang
               , &unit
           :schema $ quote $ Fn Tag
@@ -9160,9 +9159,6 @@
         'on-set-theme $ %{} 'CodeEntry
           :code $ quote $ defn on-set-theme (theme)
             fn (e d!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn respo-ui.schema/Op $ -> Unit
-                -> Unit
               d! $ respo-ui.schema/Op :ui/set-theme theme
               , &unit
           :schema $ quote $ Fn Tag
@@ -10830,9 +10826,9 @@
             :align $ Option Tag
             :render $ Fn Row $ -> respo-ui.schema/Content
           :examples $ [] $ quote
-            TableColumn :key |name :title |Name :render $ fn (row)
-              fn-type $ Fn String $ -> Content
-              , row
+            TableColumn :key |name :title |Name :render $ the
+              Fn String $ -> Content
+              fn (row) row
           :schema $ quote StructDef
         'TableOptions $ %{} 'CodeEntry
           :doc "|Typed options for comp-table: compact density, striped rows, empty state text, aria-label, class-name, style, and mobile-stack? card mode."
